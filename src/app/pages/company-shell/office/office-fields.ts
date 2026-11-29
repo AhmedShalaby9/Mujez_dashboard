@@ -101,7 +101,7 @@ export const clientFields: OfficeField[] = [
   },
 ];
 export const propertyFields: OfficeField[] = [
-  { key: 'title', en: 'Property title', ar: 'اسم العقار', required: true },
+  { key: 'title', en: 'Property code', ar: 'كود العقار', required: true },
   { key: 'ownerName', en: 'Owner name', ar: 'اسم المالك', required: true },
   {
     key: 'ownerPhone',

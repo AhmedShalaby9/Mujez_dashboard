@@ -114,6 +114,8 @@ export class Deals {
   view = signal<'list' | 'board'>('list');
   status = signal<string>('');
   approval = signal<string>('');
+  /** Agent filter, for anyone who sees more than their own deals. */
+  agentFilter = signal<string>('');
   search = '';
   page = signal(1);
   step = signal(0);
@@ -251,6 +253,7 @@ export class Deals {
       const q: Record<string, string> = { page: String(this.page()), limit: '30' };
       if (this.status()) q['status'] = this.status();
       if (this.approval()) q['approval'] = this.approval();
+      if (this.agentFilter()) q['agentId'] = this.agentFilter();
       if (this.search.trim()) q['search'] = this.search.trim();
       const r = await this.api.list(q);
       this.rows.set(r.items);
@@ -264,6 +267,11 @@ export class Deals {
   }
   filter(status: string) {
     this.status.set(status);
+    this.page.set(1);
+    void this.reload();
+  }
+  filterAgent(id: string) {
+    this.agentFilter.set(id);
     this.page.set(1);
     void this.reload();
   }

@@ -177,6 +177,19 @@
           <option value="approved">{{ label('approved') }}</option>
           <option value="rejected">{{ label('rejected') }}</option>
         </select>
+        @if (!isSales() && (options()?.agents?.length ?? 0) > 1) {
+          <select
+            class="agent-filter"
+            [attr.aria-label]="t('Filter by agent', 'التصفية حسب المندوب')"
+            [ngModel]="agentFilter()"
+            (ngModelChange)="filterAgent($event)"
+          >
+            <option value="">{{ t('All agents', 'كل المناديب') }}</option>
+            @for (a of options()?.agents ?? []; track a.id) {
+              <option [value]="a.id">{{ a.name }}</option>
+            }
+          </select>
+        }
       </section>
       <nav class="status-tabs">
         <button [class.active]="status() === ''" (click)="filter('')">

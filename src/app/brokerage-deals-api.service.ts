@@ -61,6 +61,7 @@ export class BrokerageDealsApi {
       items: Deal[];
       total: number;
       summary: Record<DealStatus, number>;
+      periods?: { month: number; year: number; lastYear: number };
     }>;
   }
   detail(id: string) {

@@ -33,7 +33,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 async function setup(params: Record<string, string>, query: Record<string, string> = {}) {
-  const list = vi.fn(async () => ({ items: [deal], total: 1, summary: {} }));
+  const list = vi.fn(async (_q?: Record<string, string>): Promise<any> => ({
+    items: [deal],
+    total: 1,
+    summary: {},
+  }));
   const detail = vi.fn(async (): Promise<any> => deal);
   vi.stubGlobal(
     'fetch',
@@ -118,6 +122,46 @@ describe('agent filter', () => {
     c.filterAgent('a2');
     await f.whenStable();
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ agentId: 'a2' }));
+  });
+});
+
+describe('deal filters', () => {
+  it('combines statuses, date ranges and my deals, and shows the project column', async () => {
+    const { c, f, el, list } = await setup({});
+    list.mockResolvedValue({
+      items: [deal],
+      total: 1,
+      summary: { eoi: 4, reservation: 21, contracted: 94, cancelled: 67 },
+      periods: { month: 14, year: 53, lastYear: 39 },
+    } as any);
+    await c.reload();
+    f.detectChanges();
+    const text = el.querySelector('.deal-filters')!.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('This month 14');
+    expect(text).toContain('Last year 39');
+    expect(text).toContain('All 186');
+    expect(el.querySelector('.row.header')!.textContent).toContain('Project');
+    expect(el.querySelector('.deal-row')!.textContent).toContain('Sodic');
+    c.toggleStatus('reservation');
+    c.toggleStatus('contracted');
+    await f.whenStable();
+    expect(list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ statuses: 'reservation,contracted' }),
+    );
+    c.toggleMyMonth();
+    await f.whenStable();
+    expect(list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mine: 'true', period: 'month' }),
+    );
+    // From my month, "This month" widens to everyone's month.
+    c.togglePeriod('month');
+    await f.whenStable();
+    const last = list.mock.calls.at(-1)![0] as Record<string, string>;
+    expect(last['period']).toBe('month');
+    expect(last['mine']).toBeUndefined();
+    c.togglePeriod('month');
+    await f.whenStable();
+    expect((list.mock.calls.at(-1)![0] as Record<string, string>)['period']).toBeUndefined();
   });
 });
 

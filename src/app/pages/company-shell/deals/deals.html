@@ -189,15 +189,61 @@
           />
         }
       </section>
-      <nav class="status-tabs">
-        <button [class.active]="status() === ''" (click)="filter('')">
-          {{ t('All', 'الكل') }}
-        </button>
-        @for (s of statuses; track s) {
-          <button [class.active]="status() === s" (click)="filter(s)">
-            <i [class]="s"></i>{{ label(s) }} <small>{{ count(s) }}</small>
+      <nav class="deal-filters" [attr.aria-label]="t('Deal filters', 'فلاتر الصفقات')">
+        <div class="deal-filters__group">
+          @if (!isSales()) {
+            <button
+              type="button"
+              class="chip"
+              [class.chip--on]="myMonth()"
+              [attr.aria-pressed]="myMonth()"
+              (click)="toggleMyMonth()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 3h6M10 3v6l-3 4h10l-3-4V3M12 13v8" />
+              </svg>
+              {{ t('My deals this month', 'صفقاتي الشهر ده') }}
+            </button>
+          }
+          @for (c of periodChips; track c.key) {
+            <button
+              type="button"
+              class="chip"
+              [class.chip--on]="period() === c.key && !myMonth()"
+              [attr.aria-pressed]="period() === c.key && !myMonth()"
+              (click)="togglePeriod(c.key)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="5" width="16" height="15" rx="2" />
+                <path d="M4 10h16M8 3v4M16 3v4M8 14h1M12 14h1M16 14h1M8 17h1M12 17h1" />
+              </svg>
+              {{ t(c.en, c.ar) }} <small>{{ periodCount(c.count) }}</small>
+            </button>
+          }
+        </div>
+        <span class="deal-filters__rule" aria-hidden="true"></span>
+        <div class="deal-filters__group">
+          <button
+            type="button"
+            class="chip chip--plain"
+            [class.chip--on]="!statusFilter().length"
+            [attr.aria-pressed]="!statusFilter().length"
+            (click)="filter('')"
+          >
+            {{ t('All', 'الكل') }} <small>{{ allCount() }}</small>
           </button>
-        }
+          @for (s of statuses; track s) {
+            <button
+              type="button"
+              class="chip chip--plain"
+              [class.chip--on]="statusFilter().includes(s)"
+              [attr.aria-pressed]="statusFilter().includes(s)"
+              (click)="toggleStatus(s)"
+            >
+              <i class="dot" [class]="'dot ' + s"></i>{{ label(s) }} <small>{{ count(s) }}</small>
+            </button>
+          }
+        </div>
       </nav>
       @if (error() && step() === 0) {
         <p class="error" role="alert">{{ error() }}</p>
@@ -205,7 +251,8 @@
       @if (view() === 'list') {
         <section class="panel list">
           <div class="row header">
-            <span>{{ t('Client / project', 'المشتري / المشروع') }}</span
+            <span>{{ t('Client / unit', 'المشتري / الوحدة') }}</span
+            ><span>{{ t('Project', 'المشروع') }}</span
             ><span>{{ t('Lead / agent', 'العميل المحتمل / المندوب') }}</span
             ><span>{{ t('Status', 'الحالة') }}</span
             ><span>{{ t('Approval', 'الموافقة') }}</span
@@ -216,7 +263,9 @@
             <button class="row deal-row" (click)="show(d.id)">
               <span
                 ><b>{{ d.clientName }}</b
-                ><small>{{ d.project }} · {{ d.details['unitNumber'] || '—' }}</small></span
+                ><small>{{ d.details['unitNumber'] || '—' }}</small></span
+              ><span
+                >{{ d.project }}<small>{{ d.developer }}</small></span
               ><span
                 >{{ d.lead }}<small>{{ d.agent }}</small></span
               ><span

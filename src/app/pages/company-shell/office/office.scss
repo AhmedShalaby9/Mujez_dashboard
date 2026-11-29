@@ -136,8 +136,6 @@
   color: var(--danger, #a13b2d);
 }
 .office-drawer {
-  width: min(760px, 95vw);
-  max-width: 95vw;
   display: flex;
   flex-direction: column;
 }

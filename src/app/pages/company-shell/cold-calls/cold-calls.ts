@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../auth.service';
 import { RUNTIME_CONFIG } from '../../../runtime-config';
 import { CompanyUiState } from '../company-ui-state';
+import { activityTone } from '../activity-tone';
 @Component({
   selector: 'app-cold-calls',
   imports: [FormsModule, RouterLink],
@@ -12,6 +13,7 @@ import { CompanyUiState } from '../company-ui-state';
     '../../admin-shell/admin-ui.scss',
     '../../admin-shell/admin-table.scss',
     '../company-ui.scss',
+    '../activity-feed.scss',
     './cold-calls.scss',
   ],
 })
@@ -51,7 +53,9 @@ export class ColdCalls {
   source = '';
   readonly sources = signal<string[]>([]);
   filterOwner = '';
-  activityMode: 'call' | 'note' | 'follow_up' = 'call';
+  activityMode: 'call' | 'follow_up' = 'call';
+  comment = '';
+  private commentRequest = '';
   callOutcome = 'no_answer';
   notes = '';
   followUpAt = '';
@@ -73,11 +77,12 @@ export class ColdCalls {
     const v = this.outcomes.find((x) => x.key === key);
     return v ? this.t(v.en, v.ar) : this.t('Not called', 'لم يتم الاتصال');
   }
+  readonly tone = activityTone;
   activityLabel(kind: string) {
     return (
       {
         call: this.t('Call', 'مكالمة'),
-        note: this.t('Note', 'ملاحظة'),
+        note: this.t('Comment', 'تعليق'),
         follow_up: this.t('Callback updated', 'تعديل المتابعة'),
         assigned: this.t('Assignment', 'إسناد'),
         unassigned: this.t('Assignment removed', 'إلغاء الإسناد'),
@@ -313,18 +318,20 @@ export class ColdCalls {
       this.saving.set(false);
     }
   }
-  async openDetail(row: any, mode: 'call' | 'note' | 'follow_up' = 'call') {
+  async openDetail(row: any, mode: 'call' | 'follow_up' = 'call') {
     const n = ++this.detailSerial;
     this.historyLoading.set(true);
     this.error.set('');
     this.notice.set('');
     this.leadId.set('');
     this.historyPage = 1;
+    this.comment = '';
+    this.commentChanged();
     try {
       const r = await this.auth.request('/api/v1/cold-calls/' + row.id + '/history?page=1');
       if (n === this.detailSerial) {
         this.detail.set(r);
-        this.setActivityMode(r.item.leadId ? 'note' : mode);
+        this.setActivityMode(mode);
       }
     } catch (e) {
       this.error.set((e as Error).message);
@@ -344,7 +351,7 @@ export class ColdCalls {
     this.detailSerial++;
     this.detail.set(null);
   }
-  setActivityMode(mode: 'call' | 'note' | 'follow_up') {
+  setActivityMode(mode: 'call' | 'follow_up') {
     this.activityMode = mode;
     this.callOutcome = 'no_answer';
     this.notes = '';
@@ -361,7 +368,6 @@ export class ColdCalls {
       this.error.set(this.t('Choose a callback date and time.', 'اختر موعد إعادة الاتصال.'));
       return;
     }
-    if (this.activityMode === 'note' && !this.notes.trim()) return;
     if (this.activityMode === 'follow_up' && !cancelCallback && !this.followUpAt) return;
     this.saving.set(true);
     this.error.set('');
@@ -373,7 +379,6 @@ export class ColdCalls {
         notes: this.notes.trim(),
         followUpAt: this.followUpAt || null,
       });
-    else if (kind === 'note') b.notes = this.notes.trim();
     else
       Object.assign(b, {
         followUpAt: cancelCallback ? null : this.followUpAt,
@@ -381,17 +386,14 @@ export class ColdCalls {
       });
     try {
       await this.auth.request(
-        '/api/v1/cold-calls/' +
-          d.item.id +
-          '/' +
-          { call: 'calls', note: 'notes', follow_up: 'follow-up' }[kind],
+        '/api/v1/cold-calls/' + d.item.id + '/' + { call: 'calls', follow_up: 'follow-up' }[kind],
         b,
       );
       this.detail.set(
         await this.auth.request('/api/v1/cold-calls/' + d.item.id + '/history?page=1'),
       );
       this.historyPage = 1;
-      this.setActivityMode(d.item.leadId ? 'note' : kind);
+      this.setActivityMode(kind);
       this.notice.set(this.t('Call activity saved.', 'تم حفظ المتابعة.'));
       this.leadId.set('');
       await this.load();
@@ -401,15 +403,63 @@ export class ColdCalls {
       this.saving.set(false);
     }
   }
-  async historyPageChange(delta: number) {
+  commentChanged() {
+    this.commentRequest = crypto.randomUUID();
+  }
+  /** The newest loaded entry that carries a written comment. */
+  latestComment() {
+    return this.detail()?.history.find((a: any) => a.notes) ?? null;
+  }
+  async addComment() {
     const d = this.detail();
-    if (!d || this.historyLoading()) return;
+    const text = this.comment.trim();
+    if (!d || !text || this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      await this.auth.request('/api/v1/cold-calls/' + d.item.id + '/notes', {
+        requestId: this.commentRequest,
+        version: d.item.version,
+        notes: text,
+      });
+      this.comment = '';
+      this.commentChanged();
+      this.detail.set(
+        await this.auth.request('/api/v1/cold-calls/' + d.item.id + '/history?page=1'),
+      );
+      this.historyPage = 1;
+      this.notice.set(this.t('Comment saved.', 'تم حفظ التعليق.'));
+      await this.load();
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+  /** Load the next history page as the panel nears its bottom. */
+  historyScrolled(event: Event) {
+    const el = event.target as HTMLElement;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 150) void this.loadMoreHistory();
+  }
+  async loadMoreHistory() {
+    const d = this.detail();
+    if (!d || this.historyLoading() || this.saving() || d.history.length >= d.total) return;
+    const n = this.detailSerial;
     this.historyLoading.set(true);
     try {
-      const page = this.historyPage + delta;
-      this.detail.set(
-        await this.auth.request('/api/v1/cold-calls/' + d.item.id + '/history?page=' + page),
+      const page = this.historyPage + 1;
+      const r = await this.auth.request(
+        '/api/v1/cold-calls/' + d.item.id + '/history?page=' + page,
       );
+      // Ignore a page that arrives after the panel moved on or was refreshed.
+      if (n !== this.detailSerial || this.detail() !== d) return;
+      // Newer activity can shift entries between pages.
+      const seen = new Set(d.history.map((a: any) => a.id));
+      this.detail.set({
+        ...d,
+        total: r.total,
+        history: [...d.history, ...r.history.filter((a: any) => !seen.has(a.id))],
+      });
       this.historyPage = page;
     } catch (e) {
       this.error.set((e as Error).message);

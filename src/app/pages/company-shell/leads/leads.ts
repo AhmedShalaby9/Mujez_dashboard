@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CompanyUiState } from '../company-ui-state';
+import { activityTone } from '../activity-tone';
 import { AuthService, ApiError, aiModuleEnabled, canCreateLead } from '../../../auth.service';
 import {
   SalesApi,
@@ -38,6 +39,7 @@ import { InventoryApi } from '../../../inventory-api.service';
     '../../admin-shell/admin-ui.scss',
     '../../admin-shell/admin-table.scss',
     '../company-ui.scss',
+    '../activity-feed.scss',
     './leads.scss',
   ],
 })
@@ -546,7 +548,9 @@ export class Leads {
       if (serial === this.detailSerial) this.detailLoading.set(false);
     }
   }
-  activityText(a: SalesActivity) {
+  readonly tone = activityTone;
+  /** An activity split into its title, written comment and detail lines. */
+  activityParts(a: SalesActivity) {
     const labels: Record<string, [string, string]> = {
       'task.created': ['Task created', 'تم إنشاء مهمة'],
       'task.updated': ['Task updated', 'تم تعديل مهمة'],
@@ -595,24 +599,26 @@ export class Leads {
       'deal.updated': ['Pipeline opportunity updated', 'تم تعديل الفرصة'],
     };
     const d = a.details;
-    return (
-      (labels[a.kind]?.[this.ar() ? 1 : 0] ?? a.kind) +
-      (d['from']
-        ? ' · ' +
-          this.stageNames()[d['from'] as SalesStage] +
+    const details: string[] = [];
+    if (d['from'])
+      details.push(
+        this.stageNames()[d['from'] as SalesStage] +
           ' → ' +
-          this.stageNames()[d['to'] as SalesStage]
-        : '') +
-      (d['ownerName'] ? ' · ' + d['ownerName'] : '') +
-      (d['toUserName']
-        ? ' · ' + (d['fromUserName'] ?? this.t('Unassigned', 'دون مسؤول')) + ' → ' + d['toUserName']
-        : '') +
-      (d['note'] ? ' · ' + d['note'] : '') +
-      (d['taskTitle']
-        ? ' · ' + d['taskTitle'][this.lang()] + ' · ' + this.taskStatus(d['status'])
-        : '') +
-      (d['reason'] ? ' · ' + d['reason'] : '')
-    );
+          this.stageNames()[d['to'] as SalesStage],
+      );
+    if (d['ownerName']) details.push(d['ownerName']);
+    if (d['toUserName'])
+      details.push(
+        (d['fromUserName'] ?? this.t('Unassigned', 'دون مسؤول')) + ' → ' + d['toUserName'],
+      );
+    if (d['taskTitle'])
+      details.push(d['taskTitle'][this.lang()] + ' · ' + this.taskStatus(d['status']));
+    if (d['reason']) details.push(d['reason']);
+    return {
+      title: labels[a.kind]?.[this.ar() ? 1 : 0] ?? a.kind,
+      note: d['note'] ? String(d['note']) : '',
+      details,
+    };
   }
   openNew(l?: SalesLead) {
     if (!l && !this.canCreate()) return;

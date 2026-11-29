@@ -858,15 +858,23 @@
           }
           <div class="tl">
             @for (a of timeline(); track a.id) {
-              <div class="tl__row">
-                <span class="tl__dot"></span>
-                <div>
-                  <span>{{ activityText(a) }}</span
-                  ><span class="sub"
-                    >{{ a.actor || t('System', 'النظام') }} · {{ date(a.at) }}</span
-                  >
+              @let entry = activityParts(a);
+              <article class="tl__row" [class]="'tl__row tl__row--' + tone(a.kind)">
+                <span class="tl__icon" aria-hidden="true"></span>
+                <div class="tl__card">
+                  <div class="tl__head">
+                    <span class="tl__title">{{ entry.title }}</span>
+                    <time class="tl__time">{{ date(a.at) }}</time>
+                  </div>
+                  @if (entry.note) {
+                    <span class="tl__text">{{ entry.note }}</span>
+                  }
+                  @for (line of entry.details; track $index) {
+                    <span class="tl__meta">{{ line }}</span>
+                  }
+                  <span class="tl__by">{{ a.actor || t('System', 'النظام') }}</span>
                 </div>
-              </div>
+              </article>
             } @empty {
               <p class="muted">{{ t('No recorded activity', 'لا توجد أنشطة مسجلة') }}</p>
             }

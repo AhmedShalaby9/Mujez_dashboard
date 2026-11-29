@@ -125,13 +125,12 @@
           <div class="commission-row">
             <label class="field"
               ><span>{{ t('Person', 'الشخص') }}</span
-              ><select [(ngModel)]="row.userId" [ngModelOptions]="{ standalone: true }">
-                <option value="">{{ t('Choose a person', 'اختر الشخص') }}</option>
-                @for (p of options()?.people ?? []; track p.id) {
-                  <option [value]="p.id">{{ p.name }}</option>
-                }
-              </select></label
-            >
+              ><app-person-picker
+                [(ngModel)]="row.userId"
+                [ngModelOptions]="{ standalone: true }"
+                [people]="options()?.people ?? []"
+                [placeholder]="t('Choose a person', 'اختر الشخص')"
+            /></label>
             <label class="field"
               ><span>{{ t('Amount (EGP)', 'المبلغ (جنيه)') }}</span
               ><input

@@ -1,3 +1,4 @@
+import { PersonPicker } from '../../../shared/person-picker';
 import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +22,7 @@ interface Activity {
 
 @Component({
   selector: 'app-contacts',
-  imports: [FormsModule],
+  imports: [PersonPicker, FormsModule],
   templateUrl: './contacts.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

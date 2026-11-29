@@ -1,3 +1,4 @@
+import { PersonPicker } from '../../../shared/person-picker';
 import { CompactAmountDirective } from '../../../compact-amount.directive';
 import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -83,7 +84,7 @@ const COPY: Record<Lang, Copy> = {
 
 @Component({
   selector: 'app-lead-routing',
-  imports: [CompactAmountDirective, FormsModule],
+  imports: [PersonPicker, CompactAmountDirective, FormsModule],
   templateUrl: './lead-routing.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

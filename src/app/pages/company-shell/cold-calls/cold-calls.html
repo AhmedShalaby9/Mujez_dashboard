@@ -190,16 +190,13 @@
         @if (distributeTarget === 'agent') {
           <label class="field"
             ><span>{{ t('Agent', 'المندوب') }}</span
-            ><select
+            ><app-person-picker
               [(ngModel)]="distributeOwner"
               (ngModelChange)="distributeChanged()"
               [disabled]="saving()"
-            >
-              <option value="">{{ t('Select agent', 'اختر المندوب') }}</option>
-              @for (o of owners(); track o.id) {
-                <option [value]="o.id">{{ o.name }}</option>
-              }
-            </select></label
+              [people]="owners()"
+              [placeholder]="t('Select agent', 'اختر المندوب')"
+            /></label
           >
         } @else {
           <label class="field"
@@ -262,12 +259,12 @@
         }
         <label class="field"
           ><span>{{ t('Salesperson', 'مسؤول المبيعات') }}</span
-          ><select [(ngModel)]="assignOwner" [disabled]="saving()">
-            <option value="">{{ t('Select salesperson', 'اختر مسؤول المبيعات') }}</option>
-            @for (o of owners(); track o.id) {
-              <option [value]="o.id">{{ o.name }}</option>
-            }
-          </select></label
+          ><app-person-picker
+            [(ngModel)]="assignOwner"
+            [disabled]="saving()"
+            [people]="owners()"
+            [placeholder]="t('Select salesperson', 'اختر مسؤول المبيعات')"
+          /></label
         >
       </div>
       <div class="dialog__foot">
@@ -561,15 +558,16 @@
         <div class="import-fields">
           <label class="field"
             ><span>{{ t('Assign imported contacts to', 'إسناد السجلات المستوردة إلى') }}</span
-            ><select [(ngModel)]="ownerId" (ngModelChange)="ownerChanged()">
-              <option value="">{{ t('Me', 'أنا') }}</option>
-              @if (options().canDistribute) {
-                <option value="unassigned">{{ t('Unassigned', 'بدون إسناد') }}</option>
-              }
-              @for (o of owners(); track o.id) {
-                <option [value]="o.id">{{ o.name }}</option>
-              }
-            </select></label
+            ><app-person-picker
+              [(ngModel)]="ownerId"
+              (ngModelChange)="ownerChanged()"
+              [people]="owners()"
+              [choices]="
+                options().canDistribute
+                  ? [{ id: '', name: t('Me', 'أنا') }, { id: 'unassigned', name: t('Unassigned', 'بدون إسناد') }]
+                  : [{ id: '', name: t('Me', 'أنا') }]
+              "
+            /></label
           >
           <label class="field"
             ><span>{{ t('Source', 'المصدر') }} <em>*</em></span
@@ -796,15 +794,16 @@
     @if (options().canAssign && view !== 'mine') {
       <label class="field"
         ><span>{{ t('Owner', 'المسؤول') }}</span
-        ><select [(ngModel)]="filterOwner" (ngModelChange)="apply()">
-          <option value="">{{ t('All permitted owners', 'كل المسؤولين المتاحين') }}</option>
-          @if (options().canDistribute) {
-            <option value="unassigned">{{ t('Unassigned', 'بدون إسناد') }}</option>
-          }
-          @for (o of owners(); track o.id) {
-            <option [value]="o.id">{{ o.name }}</option>
-          }
-        </select></label
+        ><app-person-picker
+          [(ngModel)]="filterOwner"
+          (ngModelChange)="apply()"
+          [people]="owners()"
+          [choices]="
+            options().canDistribute
+              ? [{ id: '', name: t('All permitted owners', 'كل المسؤولين المتاحين') }, { id: 'unassigned', name: t('Unassigned', 'بدون إسناد') }]
+              : [{ id: '', name: t('All permitted owners', 'كل المسؤولين المتاحين') }]
+          "
+        /></label
       >
     }
     <label class="field"

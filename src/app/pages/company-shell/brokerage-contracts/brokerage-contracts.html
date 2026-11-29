@@ -27,13 +27,13 @@
     @if (!ownScope()) {
       <label class="field"
         ><span>{{ t('Agent', 'المندوب') }}</span
-        ><select name="agentId" [(ngModel)]="filters.agentId" (change)="apply()">
-          <option value="">{{ t('All agents', 'كل المندوبين') }}</option>
-          @for (a of agents(); track a.id) {
-            <option [value]="a.id">{{ a.name }}</option>
-          }
-        </select></label
-      >
+        ><app-person-picker
+          name="agentId"
+          [(ngModel)]="filters.agentId"
+          (ngModelChange)="apply()"
+          [people]="agents()"
+          [choices]="[{ id: '', name: t('All agents', 'كل المندوبين') }]"
+      /></label>
     }
     <label class="field"
       ><span>{{ t('Find a lead', 'ابحث عن عميل محتمل') }}</span

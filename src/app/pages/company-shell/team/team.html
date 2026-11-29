@@ -492,25 +492,24 @@
         /></label>
         <label class="field"
           ><span>{{ t('Team lead', 'قائد الفريق') }}</span
-          ><select name="teamLead" [(ngModel)]="teamLead" required [disabled]="teamSaving()">
-            <option value="">{{ t('Choose an employee', 'اختر موظفًا') }}</option>
-            @for (m of eligible(); track m.userId) {
-              @if (m.status !== 'disabled') {
-                <option [value]="m.userId">{{ m.name }} · {{ roleNames[m.role][lang()] }}</option>
-              }
-            }
-          </select></label
-        >
+          ><app-person-picker
+            name="teamLead"
+            [(ngModel)]="teamLead"
+            required
+            [disabled]="teamSaving()"
+            [people]="leadChoices()"
+            [placeholder]="t('Choose an employee', 'اختر موظفًا')"
+        /></label>
         @if (hierarchy()) {
           <label class="field"
             ><span>{{ t('Sales Manager', 'مدير المبيعات') }}</span
-            ><select name="teamManager" [(ngModel)]="teamManager" [disabled]="teamSaving()">
-              <option value="">{{ t('No manager yet', 'من غير مدير دلوقتي') }}</option>
-              @for (m of salesManagers(); track m.userId) {
-                <option [value]="m.userId">{{ m.name }}</option>
-              }
-            </select></label
-          >
+            ><app-person-picker
+              name="teamManager"
+              [(ngModel)]="teamManager"
+              [disabled]="teamSaving()"
+              [people]="salesManagers()"
+              [choices]="[{ id: '', name: t('No manager yet', 'من غير مدير دلوقتي') }]"
+          /></label>
         }
         <fieldset class="team-members" [disabled]="teamSaving()">
           <legend>{{ t('Team members', 'أعضاء الفريق') }}</legend>

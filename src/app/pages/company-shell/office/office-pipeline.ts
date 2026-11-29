@@ -1,3 +1,4 @@
+import { PersonPicker } from '../../../shared/person-picker';
 import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -7,7 +8,7 @@ import { salesMoney } from '../../../sales-api.service';
 import { clientStatuses } from './office-fields';
 @Component({
   selector: 'app-office-pipeline',
-  imports: [FormsModule, RouterLink],
+  imports: [PersonPicker, FormsModule, RouterLink],
   templateUrl: './office-pipeline.html',
   styleUrls: ['../../admin-shell/admin-ui.scss', '../company-ui.scss', './office-pipeline.scss'],
 })

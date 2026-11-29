@@ -397,16 +397,13 @@
       <span class="p-label">{{ t('SPLIT', 'التقسيم') }} · {{ splitTotal() }}%</span>
       @for (s of splits; track $index; let i = $index) {
         <div class="split-row">
-          <select
+          <app-person-picker
             [(ngModel)]="s.payeeId"
             (ngModelChange)="changed()"
-            [attr.aria-label]="t('Payee', 'المستفيد')"
-          >
-            <option value="">{{ t('Company share', 'حصة الشركة') }}</option>
-            @for (p of payees(); track p.id) {
-              <option [value]="p.id">{{ p.name }}</option>
-            }
-          </select>
+            [ariaLabel]="t('Payee', 'المستفيد')"
+            [people]="payees()"
+            [choices]="[{ id: '', name: t('Company share', 'حصة الشركة') }]"
+          />
           <input
             class="mono rate"
             inputmode="decimal"

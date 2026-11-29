@@ -1,3 +1,4 @@
+import { PersonPicker } from '../../../shared/person-picker';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -17,7 +18,7 @@ const emptyRow = (): EntryRow => ({ userId: '', amount: '', note: '' });
 
 @Component({
   selector: 'app-deal-commissions',
-  imports: [FormsModule, DatePipe, CompactAmountDirective],
+  imports: [PersonPicker, FormsModule, DatePipe, CompactAmountDirective],
   templateUrl: './deal-commissions.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

@@ -1,0 +1,73 @@
+<button
+  type="button"
+  class="pp__toggle"
+  [class.pp__toggle--pill]="look() === 'pill'"
+  [class.pp__toggle--empty]="empty()"
+  [disabled]="disabled()"
+  aria-haspopup="listbox"
+  [attr.aria-expanded]="open()"
+  [attr.aria-label]="ariaLabel() ? ariaLabel() + ': ' + label() : null"
+  (click)="toggle()"
+>
+  @if (look() === 'pill') {
+    <svg class="pp__person" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20c0-4 3.5-7 8-7s8 3 8 7" />
+    </svg>
+  }
+  <span class="pp__label">{{ label() }}</span>
+  <svg class="pp__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+</button>
+@if (open() && panel(); as at) {
+  <div
+    class="pp__panel"
+    [class.pp__panel--up]="at.up"
+    [style.top.px]="at.top"
+    [style.left.px]="at.left"
+    [style.width.px]="at.width"
+    [attr.dir]="ar() ? 'rtl' : 'ltr'"
+  >
+    <div class="pp__search">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
+      </svg>
+      <input
+        #search
+        type="search"
+        autocomplete="off"
+        [attr.aria-label]="t('Search', 'بحث')"
+        [placeholder]="t('Search by name…', 'ابحث بالاسم…')"
+        [value]="query()"
+        (input)="find($any($event.target).value)"
+        (keydown)="keydown($event)"
+      />
+    </div>
+    <div class="pp__list" role="listbox" [attr.aria-label]="ariaLabel() || label()">
+      @for (row of rows(); track row.id; let i = $index) {
+        <button
+          type="button"
+          class="pp__item"
+          role="option"
+          [class.pp__item--active]="i === active()"
+          [attr.aria-selected]="row.id === value()"
+          (mouseenter)="active.set(i)"
+          (click)="pick(row.id)"
+        >
+          <span class="pp__name">{{ row.name }}</span>
+          <span class="pp__end">
+            @if (row.hint) {
+              <span class="pp__hint">{{ row.hint }}</span>
+            }
+            @if (row.id === value()) {
+              <svg class="pp__check" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 13l4 4L19 7" />
+              </svg>
+            }
+          </span>
+        </button>
+      } @empty {
+        <p class="pp__none">{{ t('No matches', 'لا توجد نتائج') }}</p>
+      }
+    </div>
+  </div>
+}

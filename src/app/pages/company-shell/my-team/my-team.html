@@ -506,23 +506,15 @@
         <p>{{ t('Current owner: ', 'المسؤول الحالي: ') }}{{ lead.owner.name }}</p>
         <label class="field"
           ><span>{{ t('Assign to', 'تعيين إلى') }}</span
-          ><select
+          ><app-person-picker
             name="owner"
             [ngModel]="ownerId"
             (ngModelChange)="targetChanged($event)"
             required
             [disabled]="busy()"
-          >
-            <option value="">
-              {{ t('Choose an active team member', 'اختر عضوًا نشطًا من الفريق') }}
-            </option>
-            @for (m of targets(); track m.id) {
-              @if (m.id !== lead.owner.id) {
-                <option [value]="m.id">{{ m.name }}</option>
-              }
-            }
-          </select></label
-        >
+            [people]="assignable(lead.owner.id)"
+            [placeholder]="t('Choose an active team member', 'اختر عضوًا نشطًا من الفريق')"
+        /></label>
         <p class="muted">
           {{
             t(
@@ -624,17 +616,14 @@
         @if (mode === 'create' || mode === 'assign') {
           <label class="field"
             ><span>{{ t('Assign to', 'تعيين إلى') }}</span
-            ><select name="taskAssignee" [(ngModel)]="taskAssignee" required [disabled]="busy()">
-              <option value="">
-                {{ t('Choose an active team member', 'اختر عضوًا نشطًا من الفريق') }}
-              </option>
-              @for (m of targets(); track m.id) {
-                @if (mode === 'create' || m.id !== taskRow()?.assignee?.id) {
-                  <option [value]="m.id">{{ m.name }}</option>
-                }
-              }
-            </select></label
-          >
+            ><app-person-picker
+              name="taskAssignee"
+              [(ngModel)]="taskAssignee"
+              required
+              [disabled]="busy()"
+              [people]="assignable(mode === 'create' ? null : taskRow()?.assignee?.id)"
+              [placeholder]="t('Choose an active team member', 'اختر عضوًا نشطًا من الفريق')"
+          /></label>
         }
         @if (mode === 'create') {
           <div class="field">

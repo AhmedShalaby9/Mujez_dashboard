@@ -1,3 +1,4 @@
+import { PersonPicker } from '../../../shared/person-picker';
 import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -6,7 +7,7 @@ import { AuthService, officeWorkspace } from '../../../auth.service';
 import { TasksApi, TASK_GROUPS, type CompanyTask } from '../../../tasks-api.service';
 @Component({
   selector: 'app-tasks',
-  imports: [FormsModule, RouterLink],
+  imports: [PersonPicker, FormsModule, RouterLink],
   templateUrl: './tasks.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

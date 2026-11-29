@@ -1,3 +1,4 @@
+import { PersonPicker } from '../../../shared/person-picker';
 import { CompactAmountDirective } from '../../../compact-amount.directive';
 import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -108,7 +109,7 @@ const COPY: Record<Lang, Copy> = {
 
 @Component({
   selector: 'app-reservations',
-  imports: [CompactAmountDirective, FormsModule, RouterLink],
+  imports: [PersonPicker, CompactAmountDirective, FormsModule, RouterLink],
   templateUrl: './reservations.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

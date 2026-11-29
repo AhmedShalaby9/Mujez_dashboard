@@ -120,14 +120,19 @@
               </p>
             }
             <div class="office-actions">
-              <button
-                type="button"
-                class="btn office-share"
-                [disabled]="sharing()"
-                (click)="shareProperty(d)"
-              >
-                {{ t('Share on WhatsApp', 'مشاركة على واتساب') }}
-              </button>
+              @if (shareable(d)) {
+                <button
+                  type="button"
+                  class="btn office-whatsapp"
+                  [disabled]="sharing()"
+                  (click)="shareProperty(d)"
+                >
+                  <svg class="office-whatsapp__icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path [attr.d]="whatsappIcon" />
+                  </svg>
+                  {{ t('Share on WhatsApp', 'مشاركة على واتساب') }}
+                </button>
+              }
               @if (d.canEdit) {
                 <button class="btn" (click)="begin('property', d)">
                   {{ t('Edit property', 'تعديل العقار') }}
@@ -319,6 +324,14 @@
         <p class="muted" role="status">{{ t('Loading…', 'جارٍ التحميل…') }}</p>
       }
       @if (view === 'properties') {
+        @if (shareLink()) {
+          <a class="btn" [href]="shareLink()" target="_blank" rel="noopener noreferrer">{{
+            t('Open WhatsApp', 'افتح واتساب')
+          }}</a>
+        }
+        @if (shareNote()) {
+          <p class="note note--bad" role="alert">{{ shareNote() }}</p>
+        }
         <div class="office-property-grid">
           @for (p of rows(); track p.id) {
             <article class="card office-property">
@@ -374,6 +387,22 @@
                   @if (canBook() && p.status === 'available') {
                     <button class="btn btn--sm btn--dark" (click)="begin('book', p)">
                       {{ t('Book', 'حجز') }}
+                    </button>
+                  }
+                  @if (shareable(p)) {
+                    <button
+                      type="button"
+                      class="btn btn--sm office-whatsapp office-whatsapp--icon"
+                      [disabled]="sharing()"
+                      [attr.aria-label]="
+                        t('Share on WhatsApp', 'مشاركة على واتساب') + ' · ' + p.title
+                      "
+                      [title]="t('Share on WhatsApp', 'مشاركة على واتساب')"
+                      (click)="shareProperty(p)"
+                    >
+                      <svg class="office-whatsapp__icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path [attr.d]="whatsappIcon" />
+                      </svg>
                     </button>
                   }
                 </div>

@@ -91,6 +91,18 @@ describe('office property page', () => {
       'https://wa.me/?text=Nice flat\n\nhttps://api.test/api/v1/shared/properties/c.t',
     );
   });
+  it('shares from a list card, only while the property is offered', async () => {
+    const tab = { opener: 1 as unknown, location: { href: '' }, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+    const { c, f, el } = await setup({});
+    c.rows.set([property, { ...property, id: 'p2', status: 'sold' }]);
+    f.detectChanges();
+    const buttons = el.querySelectorAll<HTMLButtonElement>('.office-property .office-whatsapp');
+    expect(buttons.length).toBe(1);
+    buttons[0].click();
+    await f.whenStable();
+    expect(decodeURIComponent(tab.location.href)).toContain('/api/v1/shared/properties/c.t');
+  });
   it('offers a link to tap when the new tab is blocked', async () => {
     vi.spyOn(window, 'open').mockReturnValue(null);
     const { c, f, el } = await setup({ id: 'p1' });

@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from './auth.service';
+import type { Hierarchy, Placement } from './sales-hierarchy';
 /** Real-estate offices use these two; every other company type uses the
  * brokerage ladder below instead (see BROKERAGE_SALES_ROLES). */
 export const OFFICE_SALES_ROLES = ['agent', 'team_lead'] as const;
@@ -54,6 +55,7 @@ export interface SalesTeam {
   id: string;
   name: string;
   leadUserId: string;
+  managerUserId?: string | null;
   version: number;
   members: { id: string; name: string; email: string; role: TeamRole; status: string }[];
 }
@@ -61,6 +63,7 @@ export interface SalesTeamInput {
   name: string;
   leadUserId: string;
   memberUserIds: string[];
+  managerUserId?: string | null;
   version?: number;
 }
 export interface TeamWorkLead {
@@ -224,11 +227,21 @@ export class TeamApi {
   role(id: string, role: TeamRole) {
     return this.auth.request('/api/v1/team/' + encodeURIComponent(id) + '/role', { role });
   }
-  assignRoles(id: string, roles: TeamRole[], version: number) {
+  assignRoles(id: string, roles: TeamRole[], version: number, placement?: Placement) {
     return this.auth.request('/api/v1/team/' + encodeURIComponent(id) + '/roles', {
       roles,
       version,
+      ...(placement ? { placement } : {}),
     });
+  }
+  hierarchy() {
+    return this.auth.request('/api/v1/team/hierarchy') as Promise<Hierarchy>;
+  }
+  place(userId: string, placement: Placement) {
+    return this.auth.request(
+      '/api/v1/team/hierarchy/' + encodeURIComponent(userId),
+      placement,
+    ) as Promise<{ status: string }>;
   }
   invite(body: {
     name: string;
@@ -237,6 +250,7 @@ export class TeamApi {
     roles?: TeamRole[];
     department?: 'marketing' | 'sales' | 'hr' | 'finance';
     salaryMinor?: string;
+    placement?: Placement;
   }) {
     return this.auth.request('/api/v1/team/invite', body) as Promise<{
       status: string;

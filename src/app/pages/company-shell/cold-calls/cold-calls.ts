@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../auth.service';
@@ -317,6 +317,8 @@ export class ColdCalls {
     const n = ++this.detailSerial;
     this.historyLoading.set(true);
     this.error.set('');
+    this.notice.set('');
+    this.leadId.set('');
     this.historyPage = 1;
     try {
       const r = await this.auth.request('/api/v1/cold-calls/' + row.id + '/history?page=1');
@@ -329,6 +331,13 @@ export class ColdCalls {
     } finally {
       if (n === this.detailSerial) this.historyLoading.set(false);
     }
+  }
+  openRow(row: any) {
+    if (!this.saving() && !this.historyLoading()) void this.openDetail(row);
+  }
+  @HostListener('document:keydown.escape')
+  closeOnEscape() {
+    if (this.detail() && !this.assignOpen() && !this.distributeOpen()) this.closeDetail();
   }
   closeDetail() {
     if (this.saving()) return;

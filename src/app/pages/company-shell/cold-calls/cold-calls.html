@@ -285,20 +285,38 @@
     </div>
   }
   @if (detail(); as d) {
-    <section class="card import-panel" aria-labelledby="cold-history-title">
-      <div class="detail-head">
-        <div>
-          <h2 id="cold-history-title">{{ d.item.name }}</h2>
-          <p>
+    <div class="scrim" (click)="closeDetail()"></div>
+    <aside class="drawer cold-drawer" role="dialog" aria-modal="true" aria-labelledby="cold-history-title">
+      <div class="drawer__head">
+        <div class="drawer__title">
+          <span class="drawer__name" id="cold-history-title">{{ d.item.name }}</span>
+          <span class="muted">
             <span dir="ltr">{{ d.item.phone }}</span> · {{ outcomeLabel(d.item.outcome) }}
             @if (d.item.source) {
               · {{ t('Source', 'المصدر') }}: {{ d.item.source }}
             }
-          </p>
+          </span>
         </div>
-        <button type="button" class="btn" [disabled]="saving()" (click)="closeDetail()">
-          {{ t('Close', 'إغلاق') }}
+        <button
+          type="button"
+          class="x"
+          [disabled]="saving()"
+          (click)="closeDetail()"
+          [attr.aria-label]="t('Close', 'إغلاق')"
+        >
+          ×
         </button>
+      </div>
+      <div class="drawer__body">
+      @if (error()) {
+        <p class="note note--bad" role="alert">{{ error() }}</p>
+      }
+      @if (notice()) {
+        <p class="note" role="status">{{ notice() }}</p>
+      }
+      <div class="quick">
+        <a class="btn btn--dark" [href]="'tel:' + d.item.phone">{{ t('Call', 'اتصال') }}</a>
+        <a class="btn" [href]="whatsappLink(d.item)" target="_blank" rel="noopener">WhatsApp</a>
       </div>
       @if (canManage()) {
         <div class="actions mode-tabs">
@@ -464,7 +482,8 @@
           {{ t('Next', 'التالي') }}
         </button>
       </div>
-    </section>
+      </div>
+    </aside>
   }
   @if (uploading()) {
     <section class="card import-panel" aria-labelledby="cold-import-title">
@@ -840,9 +859,9 @@
       </thead>
       <tbody>
         @for (r of rows(); track r.id) {
-          <tr>
+          <tr class="row" [class.row--open]="detail()?.item.id === r.id" (click)="openRow(r)">
             @if (options().canAssign) {
-              <td>
+              <td (click)="$event.stopPropagation()">
                 @if (!r.leadId) {
                   <input
                     type="checkbox"
@@ -869,7 +888,7 @@
                 <small>{{ t('Due / overdue', 'مستحق أو متأخر') }}</small>
               }
             </td>
-            <td>
+            <td (click)="$event.stopPropagation()">
               <button
                 type="button"
                 class="btn btn--sm"

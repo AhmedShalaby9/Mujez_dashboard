@@ -221,6 +221,24 @@ describe('Cold call follow-ups and team assignment', () => {
       items: [{ id: 'a', version: 2 }],
     });
   });
+  it('opens a side panel from the row but not from its controls, and closes it', async () => {
+    const { f, c, request } = await setup();
+    await vi.waitFor(() => expect(c.options().canAssign).toBe(true));
+    f.detectChanges();
+    const history = () => request.mock.calls.filter(([p]) => p.includes('/history')).length;
+    const panel = () => f.nativeElement.querySelector('.cold-drawer');
+    f.nativeElement.querySelector('tbody input[type="checkbox"]').click();
+    expect(history()).toBe(0);
+    f.nativeElement.querySelector('tbody tr.row td:nth-child(2)').click();
+    await vi.waitFor(() => expect(c.detail()).toBeTruthy());
+    f.detectChanges();
+    expect(history()).toBe(1);
+    expect(panel().textContent).toContain('Old contact');
+    expect(panel().getAttribute('aria-modal')).toBe('true');
+    c.closeOnEscape();
+    f.detectChanges();
+    expect(panel()).toBeNull();
+  });
   it('assigns selected records with their current versions and preserves history', async () => {
     const { c, request } = await setup();
     c.toggleSelected('cold-1', true);

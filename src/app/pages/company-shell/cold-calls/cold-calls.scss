@@ -229,3 +229,50 @@ details {
   margin-top: 4px;
   color: var(--ink-muted, #6b6b73);
 }
+.row {
+  cursor: pointer;
+}
+.row:hover,
+.row--open {
+  background: var(--surface-alt, #fafaf8);
+}
+// Half the screen for the call history; the whole screen on small devices.
+.cold-drawer {
+  width: 50vw;
+}
+.cold-drawer .drawer__body > * {
+  flex: none;
+}
+.cold-drawer .import-fields,
+.cold-drawer .mode-tabs {
+  margin: 0;
+}
+.cold-drawer h3 {
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+.cold-drawer p {
+  margin: 6px 0 0;
+}
+.cold-drawer .drawer__body > .note,
+.cold-drawer .drawer__body > .muted {
+  margin: 0;
+}
+.cold-drawer .activity-item {
+  padding: 0 0 14px;
+}
+.cold-drawer .pagination {
+  margin-top: 0;
+}
+.quick {
+  display: flex;
+  gap: 8px;
+}
+.quick a {
+  text-decoration: none;
+}
+@media (max-width: 900px) {
+  .cold-drawer {
+    width: 100vw;
+  }
+}

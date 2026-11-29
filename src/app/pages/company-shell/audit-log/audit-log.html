@@ -110,8 +110,8 @@
           <span class="ell">{{ verb(e) }}</span>
         </span>
         <span class="cell">
-          <span class="strong ell">{{ e.resourceType.replace('_', ' ') }}</span>
-          <span class="sub mono ell">{{ e.resourceId }}</span>
+          <span class="strong ell">{{ recordName(e) || type(e) }}</span>
+          <span class="sub ell">{{ recordName(e) ? type(e) : e.resourceId.slice(0, 8) }}</span>
         </span>
         <span class="small muted2 change">{{ change(e) }}</span>
       </button>
@@ -144,11 +144,11 @@
 
 @if (selected(); as e) {
   <div class="scrim" (click)="close()"></div>
-  <aside class="drawer" role="dialog" aria-modal="true" [attr.aria-label]="e.action">
+  <aside class="drawer" role="dialog" aria-modal="true" [attr.aria-label]="title(e)">
     <div class="drawer__head">
       <div class="drawer__title">
-        <span class="drawer__name">{{ verb(e) }}</span>
-        <span class="muted small mono">{{ e.action }} · {{ date(e.at) }}</span>
+        <span class="drawer__name title-case">{{ title(e) }}</span>
+        <span class="muted small">{{ date(e.at) }}</span>
       </div>
       <button type="button" class="x" (click)="close()" [attr.aria-label]="L().close">×</button>
     </div>
@@ -159,8 +159,38 @@
           ><b>{{ actor(e) }}</b>
         </div>
         <div class="kv">
-          <span>{{ t('Record type', 'نوع السجل') }}</span
-          ><b>{{ e.resourceType }}</b>
+          <span>{{ type(e) }}</span
+          ><b>{{ recordName(e) || e.resourceId.slice(0, 8) }}</b>
+        </div>
+      </div>
+      <div class="sect">
+        <span class="sect__label">{{ t('CHANGES', 'التغييرات') }}</span>
+        @for (c of changes(e); track $index) {
+          <div class="chg">
+            <span class="chg__label">{{ c.label }}</span>
+            <span class="chg__values">
+              @if (c.from !== undefined) {
+                <span class="chg__from">{{ c.from }}</span>
+              }
+              @if (c.from !== undefined && c.to !== undefined) {
+                <span class="chg__arrow" aria-hidden="true">{{ ar() ? '←' : '→' }}</span>
+              }
+              @if (c.to !== undefined) {
+                <span class="chg__to">{{ c.to }}</span>
+              }
+            </span>
+          </div>
+        } @empty {
+          <p class="muted">
+            {{ t('No field changes were recorded.', 'لم يتم تسجيل تغييرات في الحقول.') }}
+          </p>
+        }
+      </div>
+      <details class="tech">
+        <summary>{{ t('Technical details', 'تفاصيل تقنية') }}</summary>
+        <div class="kv">
+          <span>{{ L().thAction }}</span
+          ><b class="mono">{{ e.action }}</b>
         </div>
         <div class="kv">
           <span>{{ t('Record ID', 'معرف السجل') }}</span
@@ -175,20 +205,7 @@
           <span>{{ t('Event ID', 'معرف الحدث') }}</span
           ><b class="mono">{{ e.id }}</b>
         </div>
-      </div>
-      @if (change(e)) {
-        <p class="note">{{ change(e) }}</p>
-      }
-      <div class="diff">
-        <div class="diff__box diff__box--before">
-          <span class="sect__label">{{ L().drawerBefore.toUpperCase() }}</span>
-          <pre class="mono">{{ json(e.before) }}</pre>
-        </div>
-        <div class="diff__box diff__box--after">
-          <span class="sect__label">{{ L().drawerAfter.toUpperCase() }}</span>
-          <pre class="mono">{{ json(e.after) }}</pre>
-        </div>
-      </div>
+      </details>
     </div>
   </aside>
 }

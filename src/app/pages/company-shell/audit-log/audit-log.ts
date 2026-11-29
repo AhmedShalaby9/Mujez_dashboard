@@ -7,6 +7,7 @@ import {
   type AuditEntry,
   type AuditPage,
 } from '../../../company-insights-api.service';
+import { auditChanges, auditLabel, type AuditNames } from './audit-format';
 interface Copy {
   eyebrow: string;
   title: string;
@@ -17,8 +18,6 @@ interface Copy {
   thResource: string;
   thActor: string;
   thAt: string;
-  drawerBefore: string;
-  drawerAfter: string;
   close: string;
   emptyTitle: string;
 }
@@ -34,8 +33,6 @@ const COPY: Record<Lang, Copy> = {
     thResource: 'Resource',
     thActor: 'User',
     thAt: 'When',
-    drawerBefore: 'Before',
-    drawerAfter: 'After',
     close: 'Close',
     emptyTitle: 'No entries match this filter.',
   },
@@ -49,8 +46,6 @@ const COPY: Record<Lang, Copy> = {
     thResource: 'السجل',
     thActor: 'المستخدم',
     thAt: 'الوقت',
-    drawerBefore: 'قبل',
-    drawerAfter: 'بعد',
     close: 'إغلاق',
     emptyTitle: 'لا توجد سجلات مطابقة.',
   },
@@ -79,6 +74,7 @@ export class AuditLog {
   readonly L = computed(() => COPY[this.lang()]);
   readonly entries = signal<AuditEntry[]>([]);
   readonly selected = signal<AuditEntry | null>(null);
+  readonly names = signal<AuditNames>({});
   readonly error = signal('');
   readonly busy = signal(false);
   readonly options = signal<{
@@ -125,6 +121,7 @@ export class AuditLog {
     try {
       const d = await this.api.get<AuditPage>('/company-audit', q);
       if (n !== this.generation) return;
+      this.names.update((old) => ({ ...old, ...d.names }));
       this.entries.update((old) => (more ? [...old, ...d.items] : d.items));
       this.total.set(d.total);
       this.nextCursor.set(d.nextCursor);
@@ -229,35 +226,32 @@ export class AuditLog {
       .join('')
       .toUpperCase();
   }
-  private fmt(v: unknown): string {
-    if (v === null || v === undefined) return '—';
-    if (typeof v === 'object') {
-      const o = v as Record<string, unknown>;
-      if (typeof o['en'] === 'string') return String(o[this.lang()] ?? o['en']);
-      return JSON.stringify(v).slice(0, 40);
-    }
-    return String(v).slice(0, 60);
+  changes(e: AuditEntry) {
+    return auditChanges(e, this.names(), this.lang());
   }
-  /** Short "field: old → new" summary from before / after. */
+  /** Short "field: old → new" summary for the table. */
   change(e: AuditEntry) {
-    const b = (e.before && typeof e.before === 'object' ? e.before : {}) as Record<string, unknown>;
-    const a = (e.after && typeof e.after === 'object' ? e.after : {}) as Record<string, unknown>;
-    const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])].filter(
-      (k) =>
-        !['version', 'updatedAt', 'updated_at', 'id'].includes(k) &&
-        JSON.stringify(b[k]) !== JSON.stringify(a[k]),
-    );
-    if (!keys.length) return e.before || e.after ? '' : '—';
-    const parts = keys
+    const all = this.changes(e);
+    if (!all.length) return e.before || e.after ? '' : '—';
+    const parts = all
       .slice(0, 3)
-      .map((k) =>
-        k in b && k in a
-          ? `${k}: ${this.fmt(b[k])} → ${this.fmt(a[k])}`
-          : k in a
-            ? `${k}: ${this.fmt(a[k])}`
-            : `${k} ${this.t('removed', 'حُذف')}`,
+      .map((c) =>
+        c.from !== undefined && c.to !== undefined
+          ? `${c.label}: ${c.from} → ${c.to}`
+          : c.to !== undefined
+            ? `${c.label}: ${c.to}`
+            : `${c.label} ${this.t('removed', 'حُذف')}`,
       );
-    return parts.join(' · ') + (keys.length > 3 ? ` · +${keys.length - 3}` : '');
+    return parts.join(' · ') + (all.length > 3 ? ` · +${all.length - 3}` : '');
+  }
+  type(e: AuditEntry) {
+    return auditLabel(e.resourceType, this.lang());
+  }
+  recordName(e: AuditEntry) {
+    return this.names()[e.resourceId?.toLowerCase()] ?? '';
+  }
+  title(e: AuditEntry) {
+    return this.type(e) + ' · ' + this.verb(e);
   }
   when(v: string) {
     return new Intl.DateTimeFormat(this.ar() ? 'ar-EG' : 'en-GB', {
@@ -277,13 +271,12 @@ export class AuditLog {
   date(v: string) {
     return new Date(v).toLocaleString(this.ar() ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' });
   }
-  json(v: unknown) {
-    return JSON.stringify(v, null, 2) ?? '—';
-  }
   async open(e: AuditEntry) {
     this.selected.set(null);
     try {
-      this.selected.set(await this.api.get('/company-audit/' + e.id));
+      const detail = await this.api.get<AuditEntry>('/company-audit/' + e.id);
+      this.names.update((old) => ({ ...old, ...detail.names }));
+      this.selected.set(detail);
     } catch (err) {
       this.error.set((err as Error).message);
     }

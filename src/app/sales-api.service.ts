@@ -31,6 +31,7 @@ export const BROKERAGE_LEAD_STATUSES = [
   'closed_deal',
   'closed_outside',
   'eoi',
+  'reserved',
   'meeting_scheduled',
   'meeting_done',
 ] as const;
@@ -63,6 +64,7 @@ export const STAGE_COLORS: Record<string, string> = {
   closed_deal: '#2FA35F',
   closed_outside: '#8A8A90',
   eoi: '#8BB33A',
+  reserved: '#C27C0E',
   meeting_scheduled: '#D99A28',
   meeting_done: '#2FA35F',
 };
@@ -174,6 +176,7 @@ export const STAGE_NAMES = {
     closed_deal: 'Closed Deal',
     closed_outside: 'Closed Outside',
     eoi: 'EOI',
+    reserved: 'Reserved',
     meeting_scheduled: 'Meeting Scheduled',
     meeting_done: 'Meeting Done',
   },
@@ -204,6 +207,7 @@ export const STAGE_NAMES = {
     closed_deal: 'صفقة مغلقة',
     closed_outside: 'أُغلقت خارج المكتب',
     eoi: 'إبداء اهتمام',
+    reserved: 'محجوز',
     meeting_scheduled: 'اجتماع مجدول',
     meeting_done: 'تم الاجتماع',
   },

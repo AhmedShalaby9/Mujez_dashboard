@@ -826,6 +826,7 @@ export class Leads {
     closed_deal: '#2FA35F',
     closed_outside: '#8A8A90',
     eoi: '#8BB33A',
+    reserved: '#C27C0E',
     meeting_scheduled: '#D99A28',
     meeting_done: '#2FA35F',
   };

@@ -1,0 +1,52 @@
+<div class="viewer__scrim" (click)="close()"></div>
+<section
+  class="viewer"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="fileName()"
+  [attr.dir]="lang() === 'ar' ? 'rtl' : 'ltr'"
+>
+  <header class="viewer__head">
+    <strong class="viewer__name" dir="auto">{{ fileName() }}</strong>
+    <div class="viewer__actions">
+      <button type="button" [disabled]="!url()" (click)="share()">
+        {{ t('Share', 'مشاركة') }}
+      </button>
+      @if (link()) {
+        <button type="button" (click)="copyLink()">{{ t('Copy link', 'نسخ اللينك') }}</button>
+      }
+      @if (url() && previewable()) {
+        <a [href]="url()" target="_blank" rel="noopener">{{
+          t('Open in new tab', 'فتح في تبويب جديد')
+        }}</a>
+      }
+      <button type="button" class="viewer__primary" [disabled]="!url()" (click)="download()">
+        {{ t('Download', 'تنزيل') }}
+      </button>
+      <button type="button" (click)="close()">{{ t('Close', 'إغلاق') }}</button>
+    </div>
+  </header>
+  @if (note()) {
+    <p class="viewer__note" role="status">{{ note() }}</p>
+  }
+  <div class="viewer__body">
+    @if (loading()) {
+      <p role="status">{{ t('Loading…', 'جارٍ التحميل…') }}</p>
+    } @else if (failed()) {
+      <p role="alert">{{ t('Could not open the document.', 'تعذر فتح المستند.') }}</p>
+    } @else if (!previewable()) {
+      <p>
+        {{
+          t(
+            'This file type cannot be previewed here. Download it to open it.',
+            'لا يمكن عرض هذا النوع هنا. نزّل الملف لفتحه.'
+          )
+        }}
+      </p>
+    } @else if (isImage()) {
+      <img [src]="url()" [alt]="fileName()" />
+    } @else if (frame()) {
+      <iframe [src]="frame()" [title]="fileName()"></iframe>
+    }
+  </div>
+</section>

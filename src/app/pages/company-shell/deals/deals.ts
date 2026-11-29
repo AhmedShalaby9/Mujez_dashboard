@@ -8,7 +8,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DocumentViewer } from '../document-viewer/document-viewer';
 import { PhoneInput } from '../../../phone-input';
 import { RUNTIME_CONFIG } from '../../../runtime-config';
 import { FormsModule } from '@angular/forms';
@@ -16,6 +17,7 @@ import { AuthService, officeWorkspace, type User } from '../../../auth.service';
 import {
   BrokerageDealsApi,
   type Deal,
+  type DealDocument,
   type DealOptions,
   type DealStatus,
 } from '../../../brokerage-deals-api.service';
@@ -63,7 +65,7 @@ const empty = () => ({
 });
 @Component({
   selector: 'app-brokerage-deals',
-  imports: [FormsModule, DatePipe, RouterLink, PhoneInput],
+  imports: [FormsModule, DatePipe, RouterLink, PhoneInput, DocumentViewer],
   templateUrl: './deals.html',
   styleUrls: ['../company-ui.scss', './deals.scss'],
 })
@@ -74,6 +76,12 @@ export class Deals {
   readonly dealCommissions = signal<CommissionEntry[]>([]);
   readonly auth = inject(AuthService);
   readonly ui = inject(CompanyUiState);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  /** Set on a deal's own page, `deals/:id`. */
+  readonly dealId: string | null = this.route.snapshot.params?.['id'] ?? null;
+  /** The document open in the viewer. */
+  readonly viewing = signal<DealDocument | null>(null);
   readonly ar = computed(() => this.ui.lang() === 'ar');
   readonly isBrokerage = computed(
     () =>
@@ -196,10 +204,7 @@ export class Deals {
   async downloadDocument(dealId: string, doc: { id: string; fileName: string }) {
     this.error.set('');
     try {
-      const response = await fetch(
-        this.config.apiUrl + '/api/v1/brokerage/deals/' + dealId + '/documents/' + doc.id,
-        { credentials: 'include' },
-      );
+      const response = await fetch(this.documentUrl(dealId, doc.id), { credentials: 'include' });
       if (!response.ok) throw new Error(this.t('Document download failed.', 'تعذر تنزيل المستند.'));
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement('a');
@@ -211,6 +216,16 @@ export class Deals {
       this.error.set(this.message(e));
     }
   }
+  eventLabel(action: string) {
+    const x: Record<string, [string, string]> = {
+      created: ['Created', 'تم الإنشاء'],
+      updated: ['Updated', 'تم التعديل'],
+      approved: ['Approved', 'تمت الموافقة'],
+      rejected: ['Rejected', 'تم الرفض'],
+    };
+    const value = x[action] ?? [action, action];
+    return this.t(value[0], value[1]);
+  }
   count(s: DealStatus) {
     return this.counts()[s] ?? 0;
   }
@@ -218,13 +233,17 @@ export class Deals {
     try {
       this.options.set(await this.api.options());
       this.leadOptions.set(this.options()?.leads ?? []);
-      await this.reload();
+      if (!this.dealId) return await this.reload();
+      await this.open(this.dealId);
+      const linked = this.route.snapshot.queryParamMap?.get('doc');
+      this.viewing.set(this.selected()?.documents?.find((d) => d.id === linked) ?? null);
     } catch (e) {
       this.error.set(this.message(e));
     }
   }
   async reload() {
-    if (!this.isBrokerage()) return;
+    // A deal's own page has no list to refresh.
+    if (!this.isBrokerage() || this.dealId) return;
     this.loading.set(true);
     this.error.set('');
     try {
@@ -349,6 +368,18 @@ export class Deals {
   closeWizard() {
     this.step.set(0);
     this.error.set('');
+  }
+  show(id: string) {
+    return this.router.navigate(['/company/deals', id]);
+  }
+  documentUrl(dealId: string, documentId: string) {
+    return this.config.apiUrl + '/api/v1/brokerage/deals/' + dealId + '/documents/' + documentId;
+  }
+  documentLink(dealId: string, documentId: string) {
+    const path = this.router.serializeUrl(
+      this.router.createUrlTree(['/company/deals', dealId], { queryParams: { doc: documentId } }),
+    );
+    return location.origin + path;
   }
   async open(id: string) {
     this.dealCommissions.set([]);
@@ -545,8 +576,8 @@ export class Deals {
       }
       const r = await this.api.save(body, id ?? undefined);
       this.closeWizard();
-      await this.reload();
-      await this.open(r.id);
+      if (r.id !== this.dealId) await this.show(r.id);
+      else await this.open(r.id);
     } catch (e) {
       this.error.set(this.message(e));
     } finally {

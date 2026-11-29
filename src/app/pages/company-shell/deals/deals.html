@@ -6,187 +6,29 @@
       }}
     </section>
   } @else {
-    <header class="page-head">
-      <div>
-        <span class="eyebrow">{{ t('BROKERAGE CRM', 'الوساطة العقارية') }}</span>
-        <h1>{{ t('Deals', 'الصفقات') }}</h1>
-        <p>
-          {{ total() }} {{ t('deals', 'صفقة') }} ·
-          {{
-            t('From EOI to contract, in one place', 'من إبداء الاهتمام حتى التعاقد في مكان واحد')
-          }}
-        </p>
-      </div>
-      <button class="primary" (click)="newDeal()">＋ {{ t('New deal', 'صفقة جديدة') }}</button>
-    </header>
-    <section class="panel toolbar">
-      <div class="view-switch">
-        <button [class.active]="view() === 'list'" (click)="view.set('list')">
-          {{ t('List', 'قائمة') }}</button
-        ><button [class.active]="view() === 'board'" (click)="view.set('board')">
-          {{ t('Board', 'لوحة') }}
-        </button>
-      </div>
-      <input
-        type="search"
-        [(ngModel)]="search"
-        (keydown.enter)="reload()"
-        [placeholder]="t('Search clients or projects', 'بحث باسم المشتري أو المشروع')"
-      /><button (click)="reload()">{{ t('Search', 'بحث') }}</button>
-      <select [ngModel]="approval()" (ngModelChange)="approvalFilter($event)">
-        <option value="">{{ t('All approvals', 'كل الموافقات') }}</option>
-        <option value="pending">{{ label('pending') }}</option>
-        <option value="approved">{{ label('approved') }}</option>
-        <option value="rejected">{{ label('rejected') }}</option>
-      </select>
-    </section>
-    <nav class="status-tabs">
-      <button [class.active]="status() === ''" (click)="filter('')">{{ t('All', 'الكل') }}</button>
-      @for (s of statuses; track s) {
-        <button [class.active]="status() === s" (click)="filter(s)">
-          <i [class]="s"></i>{{ label(s) }} <small>{{ count(s) }}</small>
-        </button>
+    @if (dealId) {
+      <a class="deal-back" routerLink="/company/deals">
+        {{ ar() ? '→' : '←' }} {{ t('Deals', 'الصفقات') }}
+      </a>
+      @if (error() && step() === 0) {
+        <p class="error" role="alert">{{ error() }}</p>
       }
-    </nav>
-    @if (error() && step() === 0) {
-      <p class="error" role="alert">{{ error() }}</p>
-    }
-    @if (view() === 'list') {
-      <section class="panel list">
-        <div class="row header">
-          <span>{{ t('Client / project', 'المشتري / المشروع') }}</span
-          ><span>{{ t('Lead / agent', 'العميل المحتمل / المندوب') }}</span
-          ><span>{{ t('Status', 'الحالة') }}</span
-          ><span>{{ t('Approval', 'الموافقة') }}</span
-          ><span>{{ t('Price', 'السعر') }}</span
-          ><span>{{ t('Updated', 'آخر تعديل') }}</span>
-        </div>
-        @for (d of rows(); track d.id) {
-          <button class="row deal-row" (click)="open(d.id)">
-            <span
-              ><b>{{ d.clientName }}</b
-              ><small>{{ d.project }} · {{ d.details['unitNumber'] || '—' }}</small></span
-            ><span
-              >{{ d.lead }}<small>{{ d.agent }}</small></span
-            ><span
-              ><em [class]="d.status">{{ label(d.status) }}</em></span
-            ><span
-              ><em [class]="d.approvalStatus">{{ label(d.approvalStatus) }}</em></span
-            ><span>{{ d.details['reservationPrice'] || '—' }} EGP</span
-            ><span>{{ d.updatedAt | date: 'mediumDate' }}</span>
-          </button>
-        }
-        @if (!loading() && !rows().length) {
-          <div class="empty">{{ t('No deals match these filters.', 'لا توجد صفقات مطابقة.') }}</div>
-        }
-      </section>
-    } @else {
-      <section class="board">
-        @for (s of statuses; track s) {
-          <div class="board-column">
-            <h3>
-              <i [class]="s"></i>{{ label(s) }} <small>{{ count(s) }}</small>
-            </h3>
-            @for (d of rows(); track d.id) {
-              @if (d.status === s) {
-                <button class="board-card" (click)="open(d.id)">
-                  <b>{{ d.clientName }}</b
-                  ><small>{{ d.project }} · {{ d.details['unitNumber'] || '—' }}</small
-                  ><span>{{ label(d.approvalStatus) }}</span>
-                </button>
+      @if (selected(); as d) {
+        <header class="panel deal-head">
+          <div>
+            <span class="eyebrow">{{ label(d.sellingType) }} · {{ label(d.status) }}</span>
+            <h1>{{ d.clientName }}</h1>
+            <p>{{ d.project }} · {{ d.developer }}</p>
+            <div class="badges">
+              <em [class]="d.approvalStatus">{{ label(d.approvalStatus) }}</em>
+              @if (d.rejectionReason) {
+                <span>{{ d.rejectionReason }}</span>
               }
-            }
-          </div>
-        }
-      </section>
-    }
-    @if (total() > rows().length) {
-      <div class="pagination">
-        <button [disabled]="page() <= 1" (click)="page.set(page() - 1); reload()">
-          {{ t('Previous', 'السابق') }}</button
-        ><span>{{ page() }}</span
-        ><button [disabled]="page() * 30 >= total()" (click)="page.set(page() + 1); reload()">
-          {{ t('Next', 'التالي') }}
-        </button>
-      </div>
-    }
-    @if (selected() && step() === 0) {
-      <div class="overlay" (click)="selected.set(null)">
-        <aside class="detail panel" (click)="$event.stopPropagation()">
-          <div class="detail-head">
-            <div>
-              <span class="eyebrow"
-                >{{ label(selected()!.sellingType) }} · {{ label(selected()!.status) }}</span
-              >
-              <h2>{{ selected()!.clientName }}</h2>
-              <p>{{ selected()!.project }} · {{ selected()!.developer }}</p>
             </div>
-            <button (click)="selected.set(null)">✕</button>
           </div>
-          <div class="badges">
-            <em [class]="selected()!.approvalStatus">{{ label(selected()!.approvalStatus) }}</em>
-            @if (selected()!.rejectionReason) {
-              <span>{{ selected()!.rejectionReason }}</span>
-            }
-          </div>
-          <div class="commission-status">
-            @if (options()?.canApprove) {
-              <em [class]="dealCommissions().length ? 'approved' : 'pending'">
-                {{
-                  dealCommissions().length
-                    ? t('Commissions added', 'تمت إضافة العمولات')
-                    : t('No commissions added yet', 'لم تُضف عمولات بعد')
-                }}
-              </em>
-              <a
-                routerLink="/company/deal-commissions"
-                [queryParams]="{ dealId: selected()!.id, new: '1' }"
-              >
-                {{ t('Add commission →', 'إضافة عمولة ←') }}
-              </a>
-            } @else {
-              <em [class]="dealCommissions().length ? 'approved' : 'pending'">
-                {{
-                  dealCommissions().length
-                    ? t('Your commission was added', 'عمولتك أُضيفت')
-                    : t(
-                        'Your commission was not added yet by Sales Admin',
-                        'عمولتك لم تُضف بعد من مسؤول المبيعات'
-                      )
-                }}
-              </em>
-            }
-          </div>
-          @if (error()) {
-            <p class="error" role="alert">{{ error() }}</p>
-          }
-          <dl>
-            <dt>{{ t('Lead', 'العميل المحتمل') }}</dt>
-            <dd>{{ selected()!.lead }}</dd>
-            <dt>{{ t('Buyer phone', 'هاتف المشتري') }}</dt>
-            <dd>{{ selected()!.clientPhone }}</dd>
-            <dt>{{ t('Agent', 'المندوب') }}</dt>
-            <dd>{{ selected()!.agent }}</dd>
-            @for (f of detailFields; track f[0]) {
-              @if (selected()!.details[f[0]]) {
-                <dt>{{ t(f[1], f[2]) }}</dt>
-                <dd>{{ selected()!.details[f[0]] }}</dd>
-              }
-            }
-          </dl>
-          <h3>{{ t('Documents', 'المستندات') }}</h3>
-          @for (doc of selected()!.documents ?? []; track doc.id) {
-            <button class="doc-link" (click)="downloadDocument(selected()!.id, doc)">
-              {{ doc.fileName }} · {{ doc.kind }}
-            </button>
-          }
-          <h3>{{ t('History', 'السجل') }}</h3>
-          @for (ev of selected()!.events ?? []; track ev.createdAt) {
-            <p class="event">{{ ev.action }} · {{ ev.createdAt | date: 'medium' }}</p>
-          }
-          <div class="detail-actions">
+          <div class="detail detail-actions">
             <button (click)="editDeal()">{{ t('Edit deal', 'تعديل الصفقة') }}</button>
-            @if (options()?.canApprove && selected()!.approvalStatus === 'pending') {
+            @if (options()?.canApprove && d.approvalStatus === 'pending') {
               <button class="primary" [disabled]="saving()" (click)="decide('approved')">
                 {{ t('Approve', 'موافقة') }}</button
               ><input
@@ -197,8 +39,214 @@
               </button>
             }
           </div>
-        </aside>
-      </div>
+        </header>
+        <div class="deal-sheet">
+          <div class="deal-sheet__main">
+            <section class="panel deal-card">
+              <h2>{{ t('Deal details', 'تفاصيل الصفقة') }}</h2>
+              <dl class="deal-specs">
+                <div>
+                  <dt>{{ t('Lead', 'العميل المحتمل') }}</dt>
+                  <dd>{{ d.lead }}</dd>
+                </div>
+                <div>
+                  <dt>{{ t('Buyer phone', 'هاتف المشتري') }}</dt>
+                  <dd>
+                    <span dir="ltr">{{ d.clientPhone }}</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ t('Agent', 'المندوب') }}</dt>
+                  <dd>{{ d.agent }}</dd>
+                </div>
+                @for (f of detailFields; track f[0]) {
+                  @if (d.details[f[0]]) {
+                    <div>
+                      <dt>{{ t(f[1], f[2]) }}</dt>
+                      <dd>{{ d.details[f[0]] }}</dd>
+                    </div>
+                  }
+                }
+              </dl>
+            </section>
+          </div>
+          <aside class="deal-sheet__side">
+            <section class="panel deal-card commission-status">
+              @if (options()?.canApprove) {
+                <em [class]="dealCommissions().length ? 'approved' : 'pending'">
+                  {{
+                    dealCommissions().length
+                      ? t('Commissions added', 'تمت إضافة العمولات')
+                      : t('No commissions added yet', 'لم تُضف عمولات بعد')
+                  }}
+                </em>
+                <a
+                  routerLink="/company/deal-commissions"
+                  [queryParams]="{ dealId: d.id, new: '1' }"
+                >
+                  {{ t('Add commission →', 'إضافة عمولة ←') }}
+                </a>
+              } @else {
+                <em [class]="dealCommissions().length ? 'approved' : 'pending'">
+                  {{
+                    dealCommissions().length
+                      ? t('Your commission was added', 'عمولتك أُضيفت')
+                      : t(
+                          'Your commission was not added yet by Sales Admin',
+                          'عمولتك لم تُضف بعد من مسؤول المبيعات'
+                        )
+                  }}
+                </em>
+              }
+            </section>
+            <section class="panel deal-card">
+              <h2>{{ t('Documents', 'المستندات') }}</h2>
+              @for (doc of d.documents ?? []; track doc.id) {
+                <div class="deal-doc">
+                  <button type="button" class="doc-link" (click)="viewing.set(doc)">
+                    <span dir="auto">{{ doc.fileName }}</span>
+                    <small>{{ doc.kind }}</small>
+                  </button>
+                  <button type="button" class="deal-doc__get" (click)="downloadDocument(d.id, doc)">
+                    {{ t('Download', 'تنزيل') }}
+                  </button>
+                </div>
+              } @empty {
+                <p class="hint">{{ t('No documents.', 'لا توجد مستندات.') }}</p>
+              }
+            </section>
+            <section class="panel deal-card">
+              <h2>{{ t('History', 'السجل') }}</h2>
+              @for (ev of d.events ?? []; track ev.createdAt) {
+                <p class="event">
+                  {{ eventLabel(ev.action) }} · {{ ev.createdAt | date: 'medium' }}
+                </p>
+              }
+            </section>
+          </aside>
+        </div>
+        @if (viewing(); as doc) {
+          <app-document-viewer
+            [source]="documentUrl(d.id, doc.id)"
+            [fileName]="doc.fileName"
+            [mimeType]="doc.mimeType"
+            [link]="documentLink(d.id, doc.id)"
+            [lang]="ar() ? 'ar' : 'en'"
+            (closed)="viewing.set(null)"
+          />
+        }
+      } @else if (!error()) {
+        <p class="hint" role="status">{{ t('Loading…', 'جارٍ التحميل…') }}</p>
+      }
+    } @else {
+      <header class="page-head">
+        <div>
+          <span class="eyebrow">{{ t('BROKERAGE CRM', 'الوساطة العقارية') }}</span>
+          <h1>{{ t('Deals', 'الصفقات') }}</h1>
+          <p>
+            {{ total() }} {{ t('deals', 'صفقة') }} ·
+            {{
+              t('From EOI to contract, in one place', 'من إبداء الاهتمام حتى التعاقد في مكان واحد')
+            }}
+          </p>
+        </div>
+        <button class="primary" (click)="newDeal()">＋ {{ t('New deal', 'صفقة جديدة') }}</button>
+      </header>
+      <section class="panel toolbar">
+        <div class="view-switch">
+          <button [class.active]="view() === 'list'" (click)="view.set('list')">
+            {{ t('List', 'قائمة') }}</button
+          ><button [class.active]="view() === 'board'" (click)="view.set('board')">
+            {{ t('Board', 'لوحة') }}
+          </button>
+        </div>
+        <input
+          type="search"
+          [(ngModel)]="search"
+          (keydown.enter)="reload()"
+          [placeholder]="t('Search clients or projects', 'بحث باسم المشتري أو المشروع')"
+        /><button (click)="reload()">{{ t('Search', 'بحث') }}</button>
+        <select [ngModel]="approval()" (ngModelChange)="approvalFilter($event)">
+          <option value="">{{ t('All approvals', 'كل الموافقات') }}</option>
+          <option value="pending">{{ label('pending') }}</option>
+          <option value="approved">{{ label('approved') }}</option>
+          <option value="rejected">{{ label('rejected') }}</option>
+        </select>
+      </section>
+      <nav class="status-tabs">
+        <button [class.active]="status() === ''" (click)="filter('')">
+          {{ t('All', 'الكل') }}
+        </button>
+        @for (s of statuses; track s) {
+          <button [class.active]="status() === s" (click)="filter(s)">
+            <i [class]="s"></i>{{ label(s) }} <small>{{ count(s) }}</small>
+          </button>
+        }
+      </nav>
+      @if (error() && step() === 0) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      @if (view() === 'list') {
+        <section class="panel list">
+          <div class="row header">
+            <span>{{ t('Client / project', 'المشتري / المشروع') }}</span
+            ><span>{{ t('Lead / agent', 'العميل المحتمل / المندوب') }}</span
+            ><span>{{ t('Status', 'الحالة') }}</span
+            ><span>{{ t('Approval', 'الموافقة') }}</span
+            ><span>{{ t('Price', 'السعر') }}</span
+            ><span>{{ t('Updated', 'آخر تعديل') }}</span>
+          </div>
+          @for (d of rows(); track d.id) {
+            <button class="row deal-row" (click)="show(d.id)">
+              <span
+                ><b>{{ d.clientName }}</b
+                ><small>{{ d.project }} · {{ d.details['unitNumber'] || '—' }}</small></span
+              ><span
+                >{{ d.lead }}<small>{{ d.agent }}</small></span
+              ><span
+                ><em [class]="d.status">{{ label(d.status) }}</em></span
+              ><span
+                ><em [class]="d.approvalStatus">{{ label(d.approvalStatus) }}</em></span
+              ><span>{{ d.details['reservationPrice'] || '—' }} EGP</span
+              ><span>{{ d.updatedAt | date: 'mediumDate' }}</span>
+            </button>
+          }
+          @if (!loading() && !rows().length) {
+            <div class="empty">
+              {{ t('No deals match these filters.', 'لا توجد صفقات مطابقة.') }}
+            </div>
+          }
+        </section>
+      } @else {
+        <section class="board">
+          @for (s of statuses; track s) {
+            <div class="board-column">
+              <h3>
+                <i [class]="s"></i>{{ label(s) }} <small>{{ count(s) }}</small>
+              </h3>
+              @for (d of rows(); track d.id) {
+                @if (d.status === s) {
+                  <button class="board-card" (click)="show(d.id)">
+                    <b>{{ d.clientName }}</b
+                    ><small>{{ d.project }} · {{ d.details['unitNumber'] || '—' }}</small
+                    ><span>{{ label(d.approvalStatus) }}</span>
+                  </button>
+                }
+              }
+            </div>
+          }
+        </section>
+      }
+      @if (total() > rows().length) {
+        <div class="pagination">
+          <button [disabled]="page() <= 1" (click)="page.set(page() - 1); reload()">
+            {{ t('Previous', 'السابق') }}</button
+          ><span>{{ page() }}</span
+          ><button [disabled]="page() * 30 >= total()" (click)="page.set(page() + 1); reload()">
+            {{ t('Next', 'التالي') }}
+          </button>
+        </div>
+      }
     }
     @if (step() > 0) {
       <div class="overlay wizard-overlay">

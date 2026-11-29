@@ -1,3 +1,4 @@
+import { PersonPicker } from '../../../shared/person-picker';
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -7,7 +8,7 @@ import { CompanyUiState } from '../company-ui-state';
 import { activityTone } from '../activity-tone';
 @Component({
   selector: 'app-cold-calls',
-  imports: [FormsModule, RouterLink],
+  imports: [PersonPicker, FormsModule, RouterLink],
   templateUrl: './cold-calls.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

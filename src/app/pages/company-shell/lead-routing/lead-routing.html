@@ -390,17 +390,14 @@
         }
         @for (target of form.targets; track $index; let i = $index) {
           <div class="target">
-            <select
+            <app-person-picker
               [(ngModel)]="target.userId"
               [name]="'user' + i"
               (ngModelChange)="changed()"
-              [attr.aria-label]="t('User', 'المستخدم')"
-            >
-              <option value="">—</option>
-              @for (u of users(); track u.id) {
-                <option [value]="u.id">{{ u.name }}</option>
-              }
-            </select>
+              [ariaLabel]="t('User', 'المستخدم')"
+              [people]="users()"
+              [placeholder]="'—'"
+            />
             @if (form.strategy === 'weighted') {
               <input
                 class="mono weight"

@@ -1,11 +1,12 @@
 import { Component, computed, input, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PersonPicker } from '../../../shared/person-picker';
 import { isMemberRank, type Hierarchy, type PlacementDraft } from '../../../sales-hierarchy';
 
 /** The hierarchy questions that match someone's roles. */
 @Component({
   selector: 'app-placement-fields',
-  imports: [FormsModule],
+  imports: [FormsModule, PersonPicker],
   templateUrl: './placement-fields.html',
   styleUrls: ['../../admin-shell/admin-ui.scss', './placement-fields.scss'],
 })
@@ -26,6 +27,9 @@ export class PlacementFields {
   readonly isDirector = computed(() => this.roles().includes('sales_director'));
   readonly directors = computed(() => this.withRole('sales_director'));
   readonly managers = computed(() => this.withRole('sales_manager'));
+  readonly directorPeople = computed(() =>
+    this.directors().map((d) => ({ id: d.userId, name: d.name })),
+  );
 
   t(en: string, ar: string) {
     return this.lang() === 'ar' ? ar : en;

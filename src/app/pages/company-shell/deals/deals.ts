@@ -1,3 +1,4 @@
+import { PersonPicker } from '../../../shared/person-picker';
 import {
   Component,
   ElementRef,
@@ -65,7 +66,7 @@ const empty = () => ({
 });
 @Component({
   selector: 'app-brokerage-deals',
-  imports: [FormsModule, DatePipe, RouterLink, PhoneInput, DocumentViewer],
+  imports: [PersonPicker, FormsModule, DatePipe, RouterLink, PhoneInput, DocumentViewer],
   templateUrl: './deals.html',
   styleUrls: ['../company-ui.scss', './deals.scss'],
 })
@@ -100,19 +101,26 @@ export class Deals {
   leadOpen = signal(false);
   private leadSerial = 0;
   private leadTimer?: ReturnType<typeof setTimeout>;
-  agentOpen = signal(false);
-  agentQuery = signal('');
-  readonly filteredAgents = computed(() => {
-    const q = this.agentQuery().trim().toLowerCase();
-    const list = this.options()?.agents ?? [];
-    return q ? list.filter((a) => a.name.toLowerCase().includes(q)) : list;
-  });
   selected = signal<Deal | null>(null);
   loading = signal(false);
   saving = signal(false);
   error = signal('');
   view = signal<'list' | 'board'>('list');
-  status = signal<string>('');
+  /** Statuses to show; empty shows them all. */
+  readonly statusFilter = signal<DealStatus[]>([]);
+  readonly period = signal<'' | 'month' | 'year' | 'last_year'>('');
+  /** Only the signed-in person's own deals. */
+  readonly mine = signal(false);
+  readonly periods = signal<{ month: number; year: number; lastYear: number }>({
+    month: 0,
+    year: 0,
+    lastYear: 0,
+  });
+  readonly periodChips = [
+    { key: 'month', en: 'This month', ar: 'الشهر ده', count: 'month' },
+    { key: 'year', en: 'This year', ar: 'السنة دي', count: 'year' },
+    { key: 'last_year', en: 'Last year', ar: 'السنة اللي فاتت', count: 'lastYear' },
+  ] as const;
   approval = signal<string>('');
   /** Agent filter, for anyone who sees more than their own deals. */
   agentFilter = signal<string>('');
@@ -232,6 +240,35 @@ export class Deals {
   count(s: DealStatus) {
     return this.counts()[s] ?? 0;
   }
+  /** Every status together, within the other filters. */
+  allCount() {
+    return this.statuses.reduce((n, s) => n + this.count(s), 0);
+  }
+  periodCount(key: 'month' | 'year' | 'lastYear') {
+    return this.periods()[key];
+  }
+  readonly myMonth = computed(() => this.mine() && this.period() === 'month');
+  toggleMyMonth() {
+    const on = !this.myMonth();
+    this.mine.set(on);
+    this.period.set(on ? 'month' : '');
+    this.page.set(1);
+    void this.reload();
+  }
+  togglePeriod(key: 'month' | 'year' | 'last_year') {
+    const wasOn = this.period() === key && !this.mine();
+    this.mine.set(false);
+    this.period.set(wasOn ? '' : key);
+    this.page.set(1);
+    void this.reload();
+  }
+  /** Status chips combine: choose one or several. */
+  toggleStatus(s: DealStatus) {
+    const on = this.statusFilter();
+    this.statusFilter.set(on.includes(s) ? on.filter((x) => x !== s) : [...on, s]);
+    this.page.set(1);
+    void this.reload();
+  }
   async refreshAll() {
     try {
       this.options.set(await this.api.options());
@@ -251,7 +288,9 @@ export class Deals {
     this.error.set('');
     try {
       const q: Record<string, string> = { page: String(this.page()), limit: '30' };
-      if (this.status()) q['status'] = this.status();
+      if (this.statusFilter().length) q['statuses'] = this.statusFilter().join(',');
+      if (this.period()) q['period'] = this.period();
+      if (this.mine()) q['mine'] = 'true';
       if (this.approval()) q['approval'] = this.approval();
       if (this.agentFilter()) q['agentId'] = this.agentFilter();
       if (this.search.trim()) q['search'] = this.search.trim();
@@ -259,6 +298,7 @@ export class Deals {
       this.rows.set(r.items);
       this.total.set(r.total);
       this.counts.set(r.summary ?? {});
+      if (r.periods) this.periods.set(r.periods);
     } catch (e) {
       this.error.set(this.message(e));
     } finally {
@@ -266,7 +306,7 @@ export class Deals {
     }
   }
   filter(status: string) {
-    this.status.set(status);
+    this.statusFilter.set(status ? [status as DealStatus] : []);
     this.page.set(1);
     void this.reload();
   }
@@ -333,29 +373,6 @@ export class Deals {
     this.form.leadId = id;
     this.chooseLead();
     this.leadOpen.set(false);
-  }
-  readonly agentPickerEl = viewChild<ElementRef<HTMLElement>>('agentPicker');
-  toggleAgentPicker() {
-    if (this.isSales()) return;
-    this.agentOpen.update((v) => !v);
-    if (this.agentOpen()) this.agentQuery.set('');
-  }
-  closeAgentPicker() {
-    this.agentOpen.set(false);
-  }
-  @HostListener('document:click', ['$event'])
-  onDocumentClickForAgentPicker(e: MouseEvent) {
-    if (!this.agentOpen()) return;
-    const el = this.agentPickerEl()?.nativeElement;
-    if (el && !el.contains(e.target as Node)) this.closeAgentPicker();
-  }
-  @HostListener('document:keydown.escape')
-  onEscapeForAgentPicker() {
-    if (this.agentOpen()) this.closeAgentPicker();
-  }
-  pickAgent(id: string) {
-    this.form.agentId = id;
-    this.agentOpen.set(false);
   }
   copyLead() {
     const l = this.leadOptions().find((x) => x.id === this.form.leadId);

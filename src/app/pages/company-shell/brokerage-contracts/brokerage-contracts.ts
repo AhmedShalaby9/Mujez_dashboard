@@ -1,3 +1,4 @@
+import { PersonPicker } from '../../../shared/person-picker';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService, type User } from '../../../auth.service';
@@ -24,7 +25,7 @@ const emptyFilters = () => ({ search: '', agentId: '', leadId: '', from: '', to:
 /** A brokerage's contracts are the deals approved as contracted, with their documents. */
 @Component({
   selector: 'app-brokerage-contracts',
-  imports: [FormsModule],
+  imports: [PersonPicker, FormsModule],
   templateUrl: './brokerage-contracts.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

@@ -1,3 +1,4 @@
+import { PersonPicker } from '../../../shared/person-picker';
 import { CompactAmountDirective } from '../../../compact-amount.directive';
 import { PhoneInput } from '../../../phone-input';
 import { LeadUnitRecommendations } from './lead-unit-recommendations';
@@ -33,7 +34,7 @@ import {
 import { InventoryApi } from '../../../inventory-api.service';
 @Component({
   selector: 'app-leads',
-  imports: [CompactAmountDirective, PhoneInput, FormsModule, LeadUnitRecommendations],
+  imports: [PersonPicker, CompactAmountDirective, PhoneInput, FormsModule, LeadUnitRecommendations],
   templateUrl: './leads.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
@@ -107,19 +108,6 @@ export class Leads {
   readonly bulkAssignOwner = signal('');
   readonly bulkTagText = signal('');
   readonly bulkWhatsappMessage = signal('');
-  readonly bulkAssignPickerOpen = signal(false);
-  readonly bulkAssignQuery = signal('');
-  readonly bulkAssignFiltered = computed(() => {
-    const q = this.bulkAssignQuery().trim().toLowerCase();
-    const list = this.owners();
-    return q ? list.filter((o) => o.name.toLowerCase().includes(q)) : list;
-  });
-  readonly bulkAssignOwnerName = computed(
-    () =>
-      this.owners().find((o) => o.id === this.bulkAssignOwner())?.name ??
-      this.t('Pick an agent', 'اختر مندوبًا'),
-  );
-  readonly bulkAssignPickerEl = viewChild<ElementRef<HTMLElement>>('bulkAssignPicker');
   get bulkSelectedLeads() {
     const ids = new Set(this.checkedIds());
     return this.leads().filter((l) => ids.has(l.id));
@@ -129,34 +117,13 @@ export class Leads {
   }
   toggleBulkPanel(panel: 'stage' | 'assign' | 'tags' | 'whatsapp') {
     this.bulkPanel.set(this.bulkPanel() === panel ? null : panel);
-    this.bulkAssignPickerOpen.set(false);
   }
   closeBulkPanel() {
     this.bulkPanel.set(null);
-    this.bulkAssignPickerOpen.set(false);
   }
   cancelBulk() {
     this.checkedIds.set([]);
     this.bulkPanel.set(null);
-    this.bulkAssignPickerOpen.set(false);
-  }
-  toggleBulkAssignPicker() {
-    this.bulkAssignPickerOpen.update((v) => !v);
-    if (this.bulkAssignPickerOpen()) this.bulkAssignQuery.set('');
-  }
-  chooseBulkAssignOwner(id: string) {
-    this.bulkAssignOwner.set(id);
-    this.bulkAssignPickerOpen.set(false);
-  }
-  @HostListener('document:click', ['$event'])
-  onDocumentClickForBulkAssignPicker(e: MouseEvent) {
-    if (!this.bulkAssignPickerOpen()) return;
-    const el = this.bulkAssignPickerEl()?.nativeElement;
-    if (el && !el.contains(e.target as Node)) this.bulkAssignPickerOpen.set(false);
-  }
-  @HostListener('document:keydown.escape')
-  onEscapeForBulkAssignPicker() {
-    if (this.bulkAssignPickerOpen()) this.bulkAssignPickerOpen.set(false);
   }
   private async runBulk(path: string, body: Record<string, unknown>, closePanel = true) {
     this.bulkBusy.set(true);
@@ -268,40 +235,16 @@ export class Leads {
   readonly owners = signal<Array<{ id: string; name: string; leadCount: number }>>([]);
   /** A plain sales agent only ever sees their own leads, so the person filter is moot for them. */
   readonly ownScope = computed(() => this.auth.user()?.scope === 'own');
-  readonly personOpen = signal(false);
-  readonly personQuery = signal('');
-  readonly filteredOwners = computed(() => {
-    const q = this.personQuery().trim().toLowerCase();
-    const list = this.owners();
-    return q ? list.filter((o) => o.name.toLowerCase().includes(q)) : list;
-  });
-  readonly selectedOwnerName = computed(
-    () =>
-      this.owners().find((o) => o.id === this.ownerFilter())?.name ??
-      this.t('Any person', 'أي شخص'),
+  /** People for the salesperson filter, with how many leads each holds. */
+  readonly ownerPeople = computed(() =>
+    this.owners().map((o) => ({
+      id: o.id,
+      name: o.name,
+      hint: o.leadCount + ' ' + this.t('leads', 'عميل'),
+    })),
   );
-  readonly personFilterEl = viewChild<ElementRef<HTMLElement>>('personFilter');
-  togglePersonFilter() {
-    this.personOpen.update((v) => !v);
-    if (this.personOpen()) this.personQuery.set('');
-  }
-  closePersonFilter() {
-    this.personOpen.set(false);
-  }
-  /** No backdrop: that would block scrolling the rest of the page while the panel is open. */
-  @HostListener('document:click', ['$event'])
-  onDocumentClickForPersonFilter(e: MouseEvent) {
-    if (!this.personOpen()) return;
-    const el = this.personFilterEl()?.nativeElement;
-    if (el && !el.contains(e.target as Node)) this.closePersonFilter();
-  }
-  @HostListener('document:keydown.escape')
-  onEscapeForPersonFilter() {
-    if (this.personOpen()) this.closePersonFilter();
-  }
   choosePerson(id: string) {
     this.ownerFilter.set(id);
-    this.personOpen.set(false);
     void this.reload();
   }
   readonly selected = signal<SalesLead | null>(null);

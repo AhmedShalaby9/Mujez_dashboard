@@ -50,11 +50,6 @@
   flex-direction: column;
   gap: 2px;
 }
-.bulk-pick > .btn {
-  width: 100%;
-  justify-content: flex-start;
-  text-align: start;
-}
 .dialog__main--tall {
   min-height: 260px;
 }
@@ -165,9 +160,6 @@
 }
 .filters .search {
   max-width: 280px;
-}
-.person-filter {
-  position: relative;
 }
 table {
   min-width: 1000px;

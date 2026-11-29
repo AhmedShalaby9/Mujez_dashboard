@@ -1,3 +1,4 @@
+import { PersonPicker } from '../../../shared/person-picker';
 import { AuthService, aiModuleEnabled } from '../../../auth.service';
 import { TeamAiInsights } from './ai-insights/team-ai-insights';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -14,7 +15,7 @@ import { salesMoney, STAGE_NAMES } from '../../../sales-api.service';
 import { CompanyUiState } from '../company-ui-state';
 @Component({
   selector: 'app-my-team',
-  imports: [FormsModule, TeamAiInsights],
+  imports: [PersonPicker, FormsModule, TeamAiInsights],
   templateUrl: './my-team.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
@@ -53,6 +54,10 @@ export class MyTeam {
   readonly limit = 25;
   readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / this.limit)));
   readonly targets = computed(() => this.performance()?.items.filter((m) => m.canAssign) ?? []);
+  /** Team members who can take the work, apart from its current holder. */
+  assignable(exclude?: string | null) {
+    return this.targets().filter((m) => m.id !== exclude);
+  }
   readonly selected = signal<TeamWorkLead | null>(null);
   readonly assigning = signal(false);
   readonly taskSaving = signal(false);

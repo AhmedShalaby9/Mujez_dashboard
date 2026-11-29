@@ -170,10 +170,10 @@ button {
 }
 .row {
   display: grid;
-  grid-template-columns: 2fr 1.5fr 1fr 1.2fr 0.8fr 0.8fr;
+  grid-template-columns: 1.7fr 1.3fr 1.5fr 1fr 1.2fr 0.8fr 0.8fr;
   gap: 16px;
   align-items: center;
-  min-width: 980px;
+  min-width: 1120px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--border-row);
 }
@@ -723,4 +723,104 @@ button {
 .upload-card.upload-card--required {
   border-color: var(--warning-text);
   border-width: 2px;
+}
+// One bar: date ranges on one side, combinable statuses on the other.
+.deal-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--border-card-alt);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow-x: auto;
+}
+.deal-filters__group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+.deal-filters__rule {
+  flex: none;
+  width: 1px;
+  height: 24px;
+  background: var(--border-card);
+}
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--border-card-alt);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.chip svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chip small {
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.chip--plain {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+}
+.chip:hover {
+  border-color: var(--border-card);
+}
+.chip--on,
+.chip--plain.chip--on {
+  border-color: var(--ink);
+  background: var(--sidebar-bg);
+  color: #fff;
+}
+.chip--on small {
+  color: var(--accent);
+}
+.chip:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+}
+.chip--on .dot {
+  box-shadow:
+    0 0 0 2px var(--sidebar-bg),
+    0 0 0 3.5px currentColor;
+}
+.dot.eoi {
+  background: #4f8df5;
+}
+.dot.reservation {
+  background: var(--warning-line);
+}
+.dot.contracted {
+  background: var(--success-solid);
+}
+.dot.cancelled {
+  background: var(--danger-solid);
 }

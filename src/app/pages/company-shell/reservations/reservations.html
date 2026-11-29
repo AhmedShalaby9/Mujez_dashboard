@@ -414,12 +414,12 @@
       </div>
       <label class="field">
         <span>{{ t('Assignee', 'المسند إليه') }}</span>
-        <select [(ngModel)]="form.assigneeId" (ngModelChange)="changed()">
-          <option value="">{{ t('Unassigned', 'غير مسند') }}</option>
-          @for (a of assignees(); track a.id) {
-            <option [value]="a.id">{{ a.name }}</option>
-          }
-        </select>
+        <app-person-picker
+          [(ngModel)]="form.assigneeId"
+          (ngModelChange)="changed()"
+          [people]="assignees()"
+          [choices]="[{ id: '', name: t('Unassigned', 'غير مسند') }]"
+        />
       </label>
       <div class="field">
         <span>{{ t('Hold duration', 'مدة التعليق') }}</span>

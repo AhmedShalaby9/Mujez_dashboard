@@ -435,13 +435,12 @@
         /></label>
         <label class="field"
           ><span>{{ t('Owner', 'المسؤول') }}</span
-          ><select name="owner" [(ngModel)]="draft.ownerId">
-            <option value="">{{ t('Unassigned', 'دون مسؤول') }}</option>
-            @for (o of owners(); track o.id) {
-              <option [value]="o.id">{{ o.name }}</option>
-            }
-          </select></label
-        >
+          ><app-person-picker
+            name="owner"
+            [(ngModel)]="draft.ownerId"
+            [people]="owners()"
+            [choices]="[{ id: '', name: t('Unassigned', 'دون مسؤول') }]"
+        /></label>
         <label class="field full"
           ><span>{{ t('Notes', 'ملاحظات') }}</span
           ><textarea rows="2" name="notes" [(ngModel)]="draft.notes" maxlength="2000"></textarea>

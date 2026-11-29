@@ -1,3 +1,4 @@
+import { PersonPicker } from '../../../shared/person-picker';
 import { visibleCompanyRoles } from '../../../company-role-labels';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -36,7 +37,14 @@ import { SalesStructure } from './sales-structure';
 
 @Component({
   selector: 'app-team',
-  imports: [FormsModule, DatePipe, CompactAmountDirective, PlacementFields, SalesStructure],
+  imports: [
+    PersonPicker,
+    FormsModule,
+    DatePipe,
+    CompactAmountDirective,
+    PlacementFields,
+    SalesStructure,
+  ],
   templateUrl: './team.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
@@ -165,7 +173,14 @@ export class Team {
   private rolesInitial = this.rolesDraft();
   teamManager = '';
   readonly salesManagers = computed(() =>
-    this.tree().people.filter((p) => p.roles.includes('sales_manager')),
+    this.tree()
+      .people.filter((p) => p.roles.includes('sales_manager'))
+      .map((p) => ({ id: p.userId, name: p.name })),
+  );
+  readonly leadChoices = computed(() =>
+    this.eligible()
+      .filter((m) => m.status !== 'disabled')
+      .map((m) => ({ id: m.userId, name: m.name, hint: this.roleNames[m.role][this.lang()] })),
   );
   readonly groups = signal<SalesTeam[]>([]);
   readonly editing = signal<SalesTeam | null>(null);

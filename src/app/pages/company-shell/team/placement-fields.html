@@ -81,16 +81,13 @@
   @if (isManager()) {
     <label class="place__row">
       <span>{{ t('Reports to Sales Director', 'تحت مدير الإدارة') }}</span>
-      <select
+      <app-person-picker
         [ngModel]="draft().directorUserId"
         [ngModelOptions]="{ standalone: true }"
         (ngModelChange)="set({ directorUserId: $event })"
-      >
-        <option value="">{{ t('No director yet', 'من غير مدير إدارة دلوقتي') }}</option>
-        @for (d of directors(); track d.userId) {
-          <option [value]="d.userId">{{ d.name }}</option>
-        }
-      </select>
+        [people]="directorPeople()"
+        [choices]="[{ id: '', name: t('No director yet', 'من غير مدير إدارة دلوقتي') }]"
+      />
     </label>
     <fieldset>
       <legend>{{ t('Teams they manage', 'الفرق اللي مسؤول عنها') }}</legend>

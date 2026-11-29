@@ -157,10 +157,9 @@ describe('Real estate office workflow', () => {
     await c.load();
     expect(request.mock.calls.at(-1)?.[0]).toContain('minPrice=1000000');
     expect(request.mock.calls.at(-1)?.[0]).toContain('maxPrice=1100000');
-    await c.openDetail(property.id);
-    f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('Saved Owner');
-    expect(f.nativeElement.textContent).toContain('+12025550111');
+    const navigate = vi.spyOn(c.router, 'navigate').mockResolvedValue(true);
+    f.nativeElement.querySelector('.office-property__cover').click();
+    expect(navigate).toHaveBeenCalledWith(['/company/office/properties', property.id]);
   });
   it('marks a 10% budget difference, then books the selected client with the current property version', async () => {
     const { c, f, request } = await setup();

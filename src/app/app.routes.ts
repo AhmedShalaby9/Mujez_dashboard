@@ -238,6 +238,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/company-shell/office/office').then((m) => m.Office),
       },
       {
+        path: 'office/properties/:id',
+        data: { officeView: 'properties', permission: 'units.read' },
+        loadComponent: () => import('./pages/company-shell/office/office').then((m) => m.Office),
+      },
+      {
         path: 'office/bookings',
         data: { officeView: 'bookings', permission: 'reservations.read' },
         loadComponent: () => import('./pages/company-shell/office/office').then((m) => m.Office),

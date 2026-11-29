@@ -37,9 +37,12 @@ export interface AuditEntry {
   after: unknown;
   ip: string | null;
   at: string;
+  /** Display names for ids mentioned by the entry (detail responses). */
+  names?: Record<string, string>;
 }
 export interface AuditPage {
   items: AuditEntry[];
+  names?: Record<string, string>;
   total: number;
   nextCursor: string | null;
   asOf: string;

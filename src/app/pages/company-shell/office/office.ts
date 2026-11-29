@@ -1,5 +1,4 @@
 import { RUNTIME_CONFIG } from '../../../runtime-config';
-import { canShareImages, propertyImages, whatsappTextLink } from './property-share';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -39,6 +38,10 @@ export class Office {
   readonly router = inject(Router);
   readonly view = this.route.snapshot.data['officeView'] as
     'dashboard' | 'clients' | 'properties' | 'bookings' | 'deals';
+  /** Set on a property's own page, `office/properties/:id`. */
+  readonly propertyId: string | null =
+    this.view === 'properties' ? (this.route.snapshot.params?.['id'] ?? null) : null;
+  readonly photo = signal(0);
   readonly rows = signal<any[]>([]);
   readonly total = signal(0);
   readonly page = signal(1);
@@ -99,6 +102,32 @@ export class Office {
       if (field.key === 'furnishing') return type !== 'rent_furnished';
       return true;
     });
+  }
+  /** Label and value pairs shown on the property page. */
+  specs(d: any): [string, string | number][] {
+    const x = d.data,
+      dash = (v: any) => (v === null || v === undefined || v === '' ? '—' : v);
+    return [
+      [this.t('Type', 'النوع'), this.label(x.type)],
+      [this.t('Furnishing', 'الفرش'), this.label(x.furnishing)],
+      [this.t('Area · m²', 'المساحة · م²'), dash(x.area)],
+      [this.t('Bedrooms', 'غرف النوم'), dash(x.bedrooms)],
+      [this.t('Bathrooms', 'الحمامات'), dash(x.bathrooms)],
+      [this.t('Floor', 'الدور'), dash(x.floor)],
+      [this.t('Address', 'العنوان'), dash(x.address)],
+      [this.t('Area', 'المنطقة'), dash(x.areaName)],
+      [this.t('Project', 'المشروع'), dash(x.city)],
+      [this.t('Group / compound', 'المجموعة / الكمبوند'), dash(x.groupName)],
+      [this.t('Building', 'العمارة'), dash(x.buildingNumber)],
+      [this.t('Unit', 'الوحدة'), dash(x.unitNumber)],
+      [this.t('Finishing', 'التشطيب'), dash(x.finish)],
+      [this.t('Delivery year', 'سنة الاستلام'), dash(x.deliveryYear)],
+      [this.t('Property additions', 'إضافات العقار'), dash(x.additions)],
+      [this.t('Available from', 'متاح من'), dash(d.booking?.leaseEnd || x.availableOn)],
+      [this.t('Last confirmation', 'آخر تأكيد'), dash(x.verifiedOn)],
+      [this.t('Responsible salesperson', 'السيلز المسؤول'), dash(d.responsible.name)],
+      [this.t('Added by', 'أضيف بواسطة'), dash(d.createdBy.name) + ' · ' + this.date(d.createdAt)],
+    ];
   }
   listingLabel(data: any) {
     const type =
@@ -221,22 +250,31 @@ export class Office {
     return this.auth.request('/api/v1/office/' + path, body);
   }
   async start() {
+    const linked = this.route.snapshot.queryParamMap.get('propertyId');
+    if (this.view === 'properties' && !this.propertyId && linked) {
+      this.showProperty(linked);
+      return;
+    }
     try {
       this.options.set(await this.api('options'));
+      if (this.propertyId) {
+        await this.openDetail(this.propertyId);
+        return;
+      }
       if (this.view === 'clients' && this.route.snapshot.queryParamMap.get('new'))
         this.begin('client');
       await this.load();
       if (['clients', 'properties'].includes(this.view))
         this.savedFilters.set((await this.api('filters?view=' + this.view)).items);
-      const id = this.route.snapshot.queryParamMap.get(
-        this.view === 'clients' ? 'clientId' : 'propertyId',
-      );
-      if (id && ['clients', 'properties'].includes(this.view)) await this.openDetail(id);
+      const id = this.route.snapshot.queryParamMap.get('clientId');
+      if (id && this.view === 'clients') await this.openDetail(id);
     } catch (e) {
       this.error.set((e as Error).message);
     }
   }
   async load() {
+    // The property page has no list: refreshing it reloads the property.
+    if (this.propertyId) return this.openDetail(this.propertyId);
     const n = ++this.generation;
     this.loading.set(true);
     this.error.set('');
@@ -425,7 +463,6 @@ export class Office {
     void this.load();
   }
   async openDetail(id: string) {
-    this.shareNote.set('');
     const n = ++this.detailGeneration;
     this.error.set('');
     this.matches.set(null);
@@ -440,7 +477,6 @@ export class Office {
     }
   }
   closeDetail() {
-    this.shareNote.set('');
     if (this.saving()) return;
     this.detailGeneration++;
     this.detail.set(null);
@@ -1063,73 +1099,39 @@ export class Office {
   }
   readonly sharing = signal(false);
   readonly shareNote = signal('');
-  /** Photos fetched for the open property, so a second tap can share at once. */
-  private shareCache: { key: string; files: File[]; failed: number } | null = null;
-  /** Send the property's photos and description through WhatsApp. */
+  /** Kept for a tap when the browser blocked the new tab. */
+  readonly shareLink = signal('');
+  /** Send a link to the property's public page (photos and description only)
+   * through WhatsApp. */
   async shareProperty(d: any) {
     if (this.sharing()) return;
-    const text = String(d.data.description ?? '').trim();
-    const photos: string[] = d.data.photos ?? [];
     this.shareNote.set('');
-    if (!text && !photos.length) {
-      this.shareNote.set(this.t('Add photos or a description first.', 'أضف صورًا أو وصفًا أولًا.'));
-      return;
-    }
-    const direct = !!photos.length && canShareImages();
-    // Opened during the tap, before any waiting, so it is not blocked as a popup.
-    if (!direct) window.open(whatsappTextLink(text), '_blank', 'noopener');
-    if (!photos.length) return;
-    // Some apps drop the text sent with images, so keep it ready to paste.
-    if (direct && text) void navigator.clipboard?.writeText(text).catch(() => {});
+    this.shareLink.set('');
     this.sharing.set(true);
+    // Opened during the tap, before any waiting, so it is not blocked as a popup.
+    const tab = window.open('', '_blank');
     try {
-      const key = d.id + ':' + photos.join('|');
-      if (this.shareCache?.key !== key)
-        this.shareCache = {
-          key,
-          ...(await propertyImages(photos, this.config.apiUrl, 'property-' + d.code)),
-        };
-      const { files, failed } = this.shareCache;
-      const missed = failed
-        ? ' ' + failed + this.t(' photos could not be loaded.', ' صور تعذر تحميلها.')
-        : '';
-      if (!files.length) {
-        this.shareCache = null;
-        if (direct) window.open(whatsappTextLink(text), '_blank', 'noopener');
-        this.shareNote.set(this.t('The photos could not be loaded.', 'تعذر تحميل الصور.'));
-      } else if (direct) {
-        await navigator.share({ files, ...(text ? { text } : {}) });
-        if (missed) this.shareNote.set(missed.trim());
+      const { path } = await this.api('properties/' + d.id + '/share', {});
+      const description = String(d.data.description ?? '').trim();
+      const text = [description.slice(0, 1500), this.config.apiUrl + path]
+        .filter(Boolean)
+        .join('\n\n');
+      const link = 'https://wa.me/?text=' + encodeURIComponent(text);
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = link;
       } else {
-        this.download(files);
-        this.shareNote.set(
-          this.t(
-            'The photos were downloaded. Attach them to the WhatsApp chat.',
-            'تم تنزيل الصور. أرفقها في محادثة واتساب.',
-          ) + missed,
-        );
+        this.shareLink.set(link);
       }
     } catch (e) {
-      const name = (e as Error).name;
-      if (name === 'NotAllowedError')
-        this.shareNote.set(
-          this.t('Photos are ready. Tap Share again.', 'الصور جاهزة. اضغط مشاركة مرة أخرى.'),
-        );
-      else if (name !== 'AbortError')
-        this.shareNote.set(this.t('Sharing failed.', 'تعذرت المشاركة.'));
+      tab?.close();
+      this.shareNote.set((e as Error).message);
     } finally {
       this.sharing.set(false);
     }
   }
-  private download(files: File[]) {
-    for (const file of files) {
-      const url = URL.createObjectURL(file);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
+  showProperty(id: string) {
+    void this.router.navigate(['/company/office/properties', id]);
   }
   async uploadFiles(event: Event, kind: 'photo' | 'contract') {
     const files = Array.from((event.target as HTMLInputElement).files ?? []);

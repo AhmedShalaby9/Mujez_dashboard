@@ -57,7 +57,7 @@ export class ColdCalls {
   followUpAt = '';
   historyPage = 1;
   assignOwner = '';
-  assignOpen = false;
+  readonly assignOpen = signal(false);
   private activityRequest = '';
   private assignmentRequest = '';
   private detailSerial = 0;
@@ -80,6 +80,7 @@ export class ColdCalls {
         note: this.t('Note', 'ملاحظة'),
         follow_up: this.t('Callback updated', 'تعديل المتابعة'),
         assigned: this.t('Assignment', 'إسناد'),
+        unassigned: this.t('Assignment removed', 'إلغاء الإسناد'),
         converted: this.t('Converted to lead', 'تحويل إلى عميل'),
       }[kind] ?? kind
     );
@@ -136,13 +137,152 @@ export class ColdCalls {
         : [],
     );
   }
-  /** Placeholder for the bulk "Assign" action; behavior to be defined later. */
-  bulkAssign() {}
+  readonly whatsappOpen = signal(false);
+  readonly bulkNotice = signal('');
+  whatsappMessage = '';
+  selectedRows() {
+    const ids = new Set(this.selected());
+    return this.rows().filter((r) => ids.has(r.id));
+  }
+  bulkAssign() {
+    this.whatsappOpen.set(false);
+    this.openAssignment();
+  }
+  closeAssignment() {
+    if (!this.saving()) this.assignOpen.set(false);
+  }
+  readonly distributeOpen = signal(false);
+  distributeSource = '';
+  distributeTarget: 'agent' | 'team' = 'agent';
+  distributeOwner = '';
+  distributeTeam = '';
+  distributeDays = 1;
+  private distributeRequest = '';
+  /** Hand a source's unassigned contacts to an agent or a team for some days. */
+  async openDistribute() {
+    this.whatsappOpen.set(false);
+    this.error.set('');
+    this.distributeSource = this.sourceFilter;
+    this.distributeTarget = 'agent';
+    this.distributeOwner = '';
+    this.distributeTeam = '';
+    this.distributeDays = 1;
+    this.distributeChanged();
+    this.distributeOpen.set(true);
+    await this.loadOptions();
+  }
+  distributeChanged() {
+    this.distributeRequest = crypto.randomUUID();
+  }
+  closeDistribute() {
+    if (!this.saving()) this.distributeOpen.set(false);
+  }
+  availableFor(source: string): number {
+    return this.options().distributable?.find((s: any) => s.source === source)?.available ?? 0;
+  }
+  canDistributeNow() {
+    return (
+      this.availableFor(this.distributeSource) > 0 &&
+      !!(this.distributeTarget === 'agent' ? this.distributeOwner : this.distributeTeam) &&
+      Number.isInteger(this.distributeDays) &&
+      this.distributeDays >= 1 &&
+      this.distributeDays <= 365
+    );
+  }
+  async distribute() {
+    if (this.saving() || !this.canDistributeNow()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      const r = await this.auth.request('/api/v1/cold-calls/distribute', {
+        requestId: this.distributeRequest,
+        source: this.distributeSource,
+        days: this.distributeDays,
+        ...(this.distributeTarget === 'agent'
+          ? { ownerId: this.distributeOwner }
+          : { teamId: this.distributeTeam }),
+      });
+      this.distributeOpen.set(false);
+      this.leadId.set('');
+      this.notice.set(
+        r.assigned +
+          this.t(' contacts distributed until ', ' جهة اتصال تم توزيعها حتى ') +
+          this.date(r.expiresAt),
+      );
+      await Promise.all([this.load(), this.loadOptions()]);
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+  private revokeRequest = { key: '', id: '' };
+  /** Take contacts back from their salesperson; they become unassigned. */
+  async revoke(rows: any[] = this.selectedRows()) {
+    const items = rows
+      .filter((r) => r.ownerId && !r.leadId)
+      .map((r) => ({ id: r.id, version: r.version }));
+    if (this.saving() || !items.length) return;
+    // A retry of the same revoke must reuse its request id.
+    const key = JSON.stringify(items);
+    if (this.revokeRequest.key !== key) this.revokeRequest = { key, id: crypto.randomUUID() };
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      const r = await this.auth.request('/api/v1/cold-calls/revoke', {
+        requestId: this.revokeRequest.id,
+        items,
+      });
+      this.whatsappOpen.set(false);
+      this.leadId.set('');
+      this.notice.set(r.revoked + this.t(' contacts unassigned', ' جهة اتصال بدون إسناد'));
+      await Promise.all([this.load(), this.loadOptions()]);
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+  toggleWhatsapp() {
+    this.whatsappOpen.update((open) => !open);
+  }
+  whatsappLink(row: { phone: string }) {
+    const text = this.whatsappMessage.trim();
+    return (
+      'https://wa.me/' +
+      row.phone.replace(/[^\d]/g, '') +
+      (text ? '?text=' + encodeURIComponent(text) : '')
+    );
+  }
+  async copyRows() {
+    const rows = this.selectedRows();
+    const text = rows
+      .map((r) => [r.name, r.phone, this.outcomeLabel(r.outcome), r.owner ?? ''].join('\t'))
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      this.flash(rows.length + ' ' + this.t('rows copied', 'صف تم نسخه'));
+    } catch {
+      this.error.set(this.t('Could not copy to clipboard', 'تعذر النسخ إلى الحافظة'));
+    }
+  }
+  private flash(message: string) {
+    this.bulkNotice.set(message);
+    setTimeout(() => {
+      if (this.bulkNotice() === message) this.bulkNotice.set('');
+    }, 2500);
+  }
+  clearSelection() {
+    this.selected.set([]);
+    this.whatsappOpen.set(false);
+    this.assignOpen.set(false);
+    this.bulkNotice.set('');
+  }
   openAssignment(row?: any) {
     if (row) this.selected.set([row.id]);
     this.assignOwner = '';
     this.assignmentRequest = crypto.randomUUID();
-    this.assignOpen = true;
+    this.assignOpen.set(true);
   }
   async assign() {
     if (!this.assignOwner || !this.selected().length || this.saving()) return;
@@ -158,7 +298,7 @@ export class ColdCalls {
         items,
         ownerId: this.assignOwner,
       });
-      this.assignOpen = false;
+      this.assignOpen.set(false);
       this.notice.set(
         this.t(
           'Assignment saved. Callback dates and call history are preserved.',
@@ -299,7 +439,11 @@ export class ColdCalls {
         callback: this.callback,
         view: this.view,
         ...(this.outcomeFilter ? { outcome: this.outcomeFilter } : {}),
-        ...(this.filterOwner ? { ownerId: this.filterOwner } : {}),
+        ...(this.filterOwner === 'unassigned'
+          ? { assignment: 'unassigned' }
+          : this.filterOwner
+            ? { ownerId: this.filterOwner }
+            : {}),
         ...(this.sourceFilter ? { source: this.sourceFilter } : {}),
       });
       const r = await this.auth.request('/api/v1/cold-calls?' + p);
@@ -426,7 +570,8 @@ export class ColdCalls {
       b.append('file', this.file);
       b.append('nameColumn', this.nameColumn);
       b.append('phoneColumn', this.phoneColumn);
-      if (this.ownerId) b.append('ownerId', this.ownerId);
+      if (this.ownerId === 'unassigned') b.append('unassigned', 'true');
+      else if (this.ownerId) b.append('ownerId', this.ownerId);
       if (commit) {
         b.append('source', this.source.trim());
         b.append('requestId', (this.requestId ||= crypto.randomUUID()));

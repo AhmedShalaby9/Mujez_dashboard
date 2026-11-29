@@ -29,10 +29,15 @@ async function setup(manage = true) {
     if (path.includes('/import')) return { imported: 1, duplicates: 1, rejected: 1, errors: [] };
     if (path.includes('/convert')) return { leadId: 'lead-1' };
     if (path.includes('options'))
-      return { scope: 'team', canAssign: manage, owners: [{ id: 'self', name: 'Sales' }] };
+      return {
+        scope: 'team',
+        canImport: manage,
+        canAssign: manage,
+        owners: [{ id: 'self', name: 'Sales' }],
+      };
     if (path.includes('/history'))
       return { item: { id: 'cold-1', name: 'Old contact', version: 2 }, history: [], total: 0 };
-    if (/\/(calls|notes|follow-up|assign)$/.test(path)) return { version: 3 };
+    if (/\/(calls|notes|follow-up|assign|distribute|revoke)$/.test(path)) return { version: 3 };
     return {
       items: [
         {
@@ -116,6 +121,17 @@ describe('Cold calls', () => {
     expect(labels.some((x) => x.includes('Import file'))).toBe(false);
     expect(labels.some((x) => x.includes('Convert to lead'))).toBe(false);
   });
+  it('offers uploading only when the server allows it', async () => {
+    const { f, c } = await setup();
+    const labels = () =>
+      [...f.nativeElement.querySelectorAll('button')].map((b: any) => b.textContent);
+    expect(labels().some((x) => x.includes('Import file'))).toBe(true);
+    c.options.set({ scope: 'own', canAssign: false, canImport: false });
+    f.detectChanges();
+    expect(labels().some((x) => x.includes('Import file'))).toBe(false);
+    expect(labels().some((x) => x.includes('Download Excel template'))).toBe(false);
+    expect(labels().some((x) => x.includes('Convert to lead'))).toBe(true);
+  });
 });
 
 describe('Cold call follow-ups and team assignment', () => {
@@ -141,6 +157,68 @@ describe('Cold call follow-ups and team assignment', () => {
     await c.saveActivity(true);
     expect(request.mock.calls.find(([p]) => p.endsWith('/follow-up'))![1]).toMatchObject({
       followUpAt: null,
+    });
+  });
+  it('shows the actions bar for a selection and opens its actions', async () => {
+    const { f, c, request } = await setup();
+    await vi.waitFor(() => expect(c.options().canAssign).toBe(true));
+    expect(f.nativeElement.querySelector('.bulk-bar')).toBeNull();
+    c.toggleSelected('cold-1', true);
+    f.detectChanges();
+    const bar = () => f.nativeElement.querySelector('.bulk-bar');
+    for (const label of ['1 selected', 'Assign agent', 'Send WhatsApp', 'Copy rows'])
+      expect(bar().textContent).toContain(label);
+    // Distribution and revoking belong to managers only.
+    expect(bar().textContent).not.toContain('Revoke');
+    c.options.update((o) => ({ ...o, canDistribute: true }));
+    f.detectChanges();
+    expect(bar().textContent).toContain('Revoke');
+    c.whatsappMessage = ' Hello ';
+    expect(c.whatsappLink(c.selectedRows()[0])).toBe('https://wa.me/12025550199?text=Hello');
+    c.bulkAssign();
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('[role="dialog"]').textContent).toContain(
+      'Assign cold calls',
+    );
+    c.clearSelection();
+    f.detectChanges();
+    expect(bar()).toBeNull();
+    expect(f.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+  });
+  it('distributes a source to an agent or a team for one day by default', async () => {
+    const { f, c, request } = await setup();
+    await c.openDistribute();
+    c.options.set({
+      scope: 'company',
+      canAssign: true,
+      canDistribute: true,
+      distributable: [{ source: 'Expo', available: 3 }],
+      teams: [{ id: 'team-1', name: 'A', leadName: 'Lead' }],
+    });
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('[role="dialog"]').textContent).toContain('Expo (3)');
+    expect(c.distributeDays).toBe(1);
+    expect(c.canDistributeNow()).toBe(false);
+    await c.distribute();
+    expect(request.mock.calls.some(([p]) => p.endsWith('/distribute'))).toBe(false);
+    c.distributeSource = 'Expo';
+    c.distributeTarget = 'team';
+    c.distributeTeam = 'team-1';
+    c.distributeOwner = 'ignored';
+    await c.distribute();
+    const body = request.mock.calls.find(([p]) => p.endsWith('/distribute'))![1];
+    expect(body).toMatchObject({ source: 'Expo', teamId: 'team-1', days: 1 });
+    expect(body).not.toHaveProperty('ownerId');
+    expect(c.distributeOpen()).toBe(false);
+  });
+  it('revokes assigned contacts with their versions', async () => {
+    const { c, request } = await setup();
+    await c.revoke([
+      { id: 'a', version: 2, ownerId: 'self' },
+      { id: 'b', version: 0, ownerId: null },
+    ]);
+    expect(request.mock.calls.find(([p]) => p.endsWith('/revoke'))![1]).toMatchObject({
+      items: [{ id: 'a', version: 2 }],
     });
   });
   it('assigns selected records with their current versions and preserves history', async () => {

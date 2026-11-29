@@ -372,3 +372,24 @@
     position: static;
   }
 }
+.office-whatsapp {
+  border-color: #25d366;
+  background: #25d366;
+  color: #06301a;
+  font-weight: 600;
+}
+.office-whatsapp:hover:not(:disabled) {
+  border-color: #1ebe5a;
+  background: #1ebe5a;
+}
+.office-whatsapp--icon {
+  width: 34px;
+  padding: 0;
+  color: #fff;
+}
+.office-whatsapp__icon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}

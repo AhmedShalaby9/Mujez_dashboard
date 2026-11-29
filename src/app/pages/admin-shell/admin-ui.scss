@@ -305,12 +305,18 @@ textarea {
   bottom: 0;
   inset-inline-end: 0;
   z-index: 71;
-  width: min(480px, 100vw);
+  width: 50vw;
   max-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: #fff;
   box-shadow: -20px 0 50px rgba(17, 17, 19, 0.18);
+}
+// Half the screen reads poorly on small devices.
+@media (max-width: 900px) {
+  .drawer {
+    width: 100vw;
+  }
 }
 .drawer--top {
   z-index: 81;

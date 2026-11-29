@@ -224,9 +224,6 @@ tr.sel {
 .scrim--light {
   background: rgba(17, 17, 19, 0.12);
 }
-.panel {
-  width: min(420px, 100vw);
-}
 .avatar--lg {
   width: 40px;
   height: 40px;
@@ -321,36 +318,4 @@ tr.sel {
   > :first-child {
     flex: 1;
   }
-}
-.composer {
-  display: flex;
-  gap: 6px;
-  margin: 6px 0 8px;
-  input {
-    min-height: 32px;
-  }
-}
-.tl {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.tl__row {
-  display: flex;
-  gap: 10px;
-  font-size: 12.5px;
-  > div {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    min-width: 0;
-  }
-}
-.tl__dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  margin-top: 5px;
-  border-radius: 50%;
-  background: #c4c4be;
 }

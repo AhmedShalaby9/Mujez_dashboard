@@ -36,7 +36,11 @@ async function setup(manage = true) {
         owners: [{ id: 'self', name: 'Sales' }],
       };
     if (path.includes('/history'))
-      return { item: { id: 'cold-1', name: 'Old contact', version: 2 }, history: [], total: 0 };
+      return {
+        item: { id: 'cold-1', name: 'Old contact', phone: '+12025550199', version: 2 },
+        history: [],
+        total: 0,
+      };
     if (/\/(calls|notes|follow-up|assign|distribute|revoke)$/.test(path)) return { version: 3 };
     return {
       items: [
@@ -238,6 +242,52 @@ describe('Cold call follow-ups and team assignment', () => {
     c.closeOnEscape();
     f.detectChanges();
     expect(panel()).toBeNull();
+  });
+  it('adds comments from the panel like Leads and shows the latest one', async () => {
+    const { f, c, request } = await setup();
+    await c.openDetail(c.rows()[0]);
+    c.detail.update((d: any) => ({
+      ...d,
+      history: [
+        { id: 'h1', kind: 'note', notes: 'Prefers Zayed', createdAt: '2026-11-29T09:00:00Z' },
+      ],
+      total: 1,
+    }));
+    f.detectChanges();
+    const panel = f.nativeElement.querySelector('.cold-drawer');
+    expect(panel.querySelector('.latest-comment').textContent).toContain('Prefers Zayed');
+    expect(panel.textContent).not.toContain('Add note');
+    expect(panel.querySelector('.pagination')).toBeNull();
+    await c.addComment();
+    expect(request.mock.calls.some(([p]) => p.endsWith('/notes'))).toBe(false);
+    c.comment = '  Call after Friday  ';
+    await c.addComment();
+    expect(request.mock.calls.find(([p]) => p.endsWith('/notes'))![1]).toMatchObject({
+      version: 2,
+      notes: 'Call after Friday',
+    });
+    expect(c.comment).toBe('');
+  });
+  it('loads older activity while scrolling, once per page and without duplicates', async () => {
+    const { c, request } = await setup();
+    await c.openDetail(c.rows()[0]);
+    const entry = (id: string) => ({ id, kind: 'note', notes: id });
+    c.detail.update((d: any) => ({ ...d, history: [entry('a'), entry('b')], total: 3 }));
+    request.mockImplementation(async () => ({ history: [entry('b'), entry('c')], total: 3 }));
+    const pages = () => request.mock.calls.filter(([p]) => p.includes('page=2')).length;
+    const scroll = (scrollTop: number) =>
+      c.historyScrolled({
+        target: { scrollHeight: 1000, clientHeight: 400, scrollTop },
+      } as unknown as Event);
+    scroll(0);
+    expect(pages()).toBe(0);
+    scroll(560);
+    scroll(580);
+    await vi.waitFor(() => expect(c.detail().history.length).toBe(3));
+    expect(c.detail().history.map((x: any) => x.id)).toEqual(['a', 'b', 'c']);
+    expect(pages()).toBe(1);
+    scroll(600);
+    expect(request.mock.calls.filter(([p]) => p.includes('page=3')).length).toBe(0);
   });
   it('assigns selected records with their current versions and preserves history', async () => {
     const { c, request } = await setup();

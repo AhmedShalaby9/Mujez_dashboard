@@ -307,7 +307,7 @@
           ×
         </button>
       </div>
-      <div class="drawer__body">
+      <div class="drawer__body" (scroll)="historyScrolled($event)">
       @if (error()) {
         <p class="note note--bad" role="alert">{{ error() }}</p>
       }
@@ -318,39 +318,26 @@
         <a class="btn btn--dark" [href]="'tel:' + d.item.phone">{{ t('Call', 'اتصال') }}</a>
         <a class="btn" [href]="whatsappLink(d.item)" target="_blank" rel="noopener">WhatsApp</a>
       </div>
-      @if (canManage()) {
+      @if (canManage() && !d.item.leadId) {
         <div class="actions mode-tabs">
-          @if (!d.item.leadId) {
-            <button
-              type="button"
-              class="btn"
-              [class.btn--dark]="activityMode === 'call'"
-              (click)="setActivityMode('call')"
-              [disabled]="saving()"
-            >
-              {{ t('Log call', 'تسجيل مكالمة') }}
-            </button>
-          }
           <button
             type="button"
             class="btn"
-            [class.btn--dark]="activityMode === 'note'"
-            (click)="setActivityMode('note')"
+            [class.btn--dark]="activityMode === 'call'"
+            (click)="setActivityMode('call')"
             [disabled]="saving()"
           >
-            {{ t('Add note', 'إضافة ملاحظة') }}
+            {{ t('Log call', 'تسجيل مكالمة') }}
           </button>
-          @if (!d.item.leadId) {
-            <button
-              type="button"
-              class="btn"
-              [class.btn--dark]="activityMode === 'follow_up'"
-              (click)="setActivityMode('follow_up')"
-              [disabled]="saving()"
-            >
-              {{ t('Reschedule callback', 'تعديل موعد المتابعة') }}
-            </button>
-          }
+          <button
+            type="button"
+            class="btn"
+            [class.btn--dark]="activityMode === 'follow_up'"
+            (click)="setActivityMode('follow_up')"
+            [disabled]="saving()"
+          >
+            {{ t('Reschedule callback', 'تعديل موعد المتابعة') }}
+          </button>
         </div>
         <div class="import-fields">
           @if (activityMode === 'call') {
@@ -367,29 +354,27 @@
               </select></label
             >
           }
-          @if (activityMode !== 'note') {
-            <label class="field"
-              ><span>{{
-                t('Next callback — Cairo time', 'المتابعة القادمة — بتوقيت القاهرة')
-              }}</span
-              ><input
-                type="datetime-local"
-                [(ngModel)]="followUpAt"
-                [disabled]="
-                  saving() ||
-                  (activityMode === 'call' &&
-                    ['not_interested', 'wrong_number'].includes(callOutcome))
-                "
-              /><small>{{
-                t(
-                  'Required for Callback requested. A new call replaces the previous callback appointment.',
-                  'مطلوب عند طلب إعادة الاتصال. تسجيل مكالمة جديدة يستبدل موعد المتابعة السابق.'
-                )
-              }}</small></label
-            >
-          }
+          <label class="field"
+            ><span>{{
+              t('Next callback — Cairo time', 'المتابعة القادمة — بتوقيت القاهرة')
+            }}</span
+            ><input
+              type="datetime-local"
+              [(ngModel)]="followUpAt"
+              [disabled]="
+                saving() ||
+                (activityMode === 'call' &&
+                  ['not_interested', 'wrong_number'].includes(callOutcome))
+              "
+            /><small>{{
+              t(
+                'Required for Callback requested. A new call replaces the previous callback appointment.',
+                'مطلوب عند طلب إعادة الاتصال. تسجيل مكالمة جديدة يستبدل موعد المتابعة السابق.'
+              )
+            }}</small></label
+          >
           <label class="field note-field"
-            ><span>{{ t('Notes', 'الملاحظات') }}</span
+            ><span>{{ t('Comment (optional)', 'تعليق (اختياري)') }}</span
             ><textarea
               [(ngModel)]="notes"
               maxlength="2000"
@@ -403,11 +388,7 @@
             type="button"
             class="btn btn--dark"
             (click)="saveActivity()"
-            [disabled]="
-              saving() ||
-              (activityMode === 'note' && !notes.trim()) ||
-              (activityMode === 'follow_up' && !followUpAt)
-            "
+            [disabled]="saving() || (activityMode === 'follow_up' && !followUpAt)"
           >
             {{ t('Save activity', 'حفظ المتابعة') }}
           </button>
@@ -418,69 +399,99 @@
           }
         </div>
       }
-      <h3>{{ t('Activity history', 'سجل المتابعة') }}</h3>
-      @for (a of d.history; track a.id) {
-        <article class="activity-item">
-          <div>
-            <b>{{ activityLabel(a.kind) }}</b> · {{ a.actor || t('System', 'النظام') }} <time>{{ date(a.createdAt) }}</time>
-          </div>
-          @if (a.outcome) {
-            <p>{{ outcomeLabel(a.outcome) }}</p>
-          }
-          @if (a.notes) {
-            <p class="note-text">{{ a.notes }}</p>
-          }
-          @if (a.kind === 'assigned' && a.details?.distribution) {
-            <p>
-              {{ a.details.ownerName }}
-              @if (a.details.teamName) {
-                ({{ a.details.teamName }})
-              }
-              · {{ t('Until', 'حتى') }} {{ date(a.details.expiresAt) }}
-            </p>
-          } @else if (a.kind === 'assigned' && a.details?.ownerName) {
-            <p>
-              {{ a.details.previousOwnerName || t('Unassigned', 'بدون إسناد') }} →
-              {{ a.details.ownerName }}
-            </p>
-          }
-          @if (a.kind === 'unassigned') {
-            <p>
-              {{ a.details?.previousOwnerName }} ·
-              {{
-                a.details?.reason === 'expired'
-                  ? t('The period ended', 'انتهت المدة')
-                  : t('Revoked', 'تم السحب')
-              }}
-            </p>
-          }
-          @if (a.kind === 'follow_up' && !a.followUpAt) {
-            <p>{{ t('Callback canceled', 'تم إلغاء موعد المتابعة') }}</p>
-          }
-          @if (a.followUpAt) {
-            <p>{{ t('Callback', 'متابعة') }}: {{ date(a.followUpAt) }}</p>
-          }
-        </article>
-      } @empty {
-        <p class="muted">{{ t('No call activity recorded yet.', 'لا توجد متابعة مسجلة بعد.') }}</p>
+      @if (latestComment(); as latest) {
+        <div class="latest-comment">
+          <span class="sect__label">{{ t('LATEST COMMENT', 'آخر تعليق') }}</span>
+          <span class="note-text">{{ latest.notes }}</span>
+          <span class="sub"
+            >{{ latest.actor || t('System', 'النظام') }} · {{ date(latest.createdAt) }}</span
+          >
+        </div>
       }
-      <div class="pagination">
-        <span>{{ d.total }} · {{ t('Page', 'صفحة') }} {{ historyPage }}</span
-        ><button
-          type="button"
-          class="btn"
-          [disabled]="historyLoading() || historyPage === 1"
-          (click)="historyPageChange(-1)"
-        >
-          {{ t('Previous', 'السابق') }}</button
-        ><button
-          type="button"
-          class="btn"
-          [disabled]="historyLoading() || historyPage * 25 >= d.total"
-          (click)="historyPageChange(1)"
-        >
-          {{ t('Next', 'التالي') }}
-        </button>
+      <div class="sect">
+        <span class="sect__label">{{ t('ACTIVITY', 'النشاط') }}</span>
+        @if (canManage()) {
+          <div class="composer">
+            <input
+              [attr.aria-label]="t('Comment', 'تعليق')"
+              [placeholder]="t('Write a comment', 'اكتب تعليقًا')"
+              [(ngModel)]="comment"
+              (ngModelChange)="commentChanged()"
+              maxlength="2000"
+              (keydown.enter)="addComment()"
+            />
+            <button
+              type="button"
+              class="btn btn--sm"
+              [disabled]="saving() || !comment.trim()"
+              (click)="addComment()"
+            >
+              {{ t('Comment', 'تعليق') }}
+            </button>
+          </div>
+        }
+        <div class="tl">
+          @for (a of d.history; track a.id) {
+            <article class="tl__row" [class]="'tl__row tl__row--' + tone(a.kind)">
+              <span class="tl__icon" aria-hidden="true"></span>
+              <div class="tl__card">
+                <div class="tl__head">
+                  <span class="tl__title">{{ activityLabel(a.kind) }}</span>
+                  @if (a.outcome) {
+                    <span class="tl__chip">{{ outcomeLabel(a.outcome) }}</span>
+                  }
+                  <time class="tl__time">{{ date(a.createdAt) }}</time>
+                </div>
+                @if (a.notes) {
+                  <span class="tl__text">{{ a.notes }}</span>
+                }
+                @if (a.kind === 'assigned' && a.details?.distribution) {
+                  <span class="tl__meta">
+                    {{ a.details.ownerName }}
+                    @if (a.details.teamName) {
+                      ({{ a.details.teamName }})
+                    }
+                    · {{ t('Until', 'حتى') }} {{ date(a.details.expiresAt) }}
+                  </span>
+                } @else if (a.kind === 'assigned' && a.details?.ownerName) {
+                  <span class="tl__meta">
+                    {{ a.details.previousOwnerName || t('Unassigned', 'بدون إسناد') }} →
+                    {{ a.details.ownerName }}
+                  </span>
+                }
+                @if (a.kind === 'unassigned') {
+                  <span class="tl__meta">
+                    {{ a.details?.previousOwnerName }} ·
+                    {{
+                      a.details?.reason === 'expired'
+                        ? t('The period ended', 'انتهت المدة')
+                        : t('Revoked', 'تم السحب')
+                    }}
+                  </span>
+                }
+                @if (a.kind === 'follow_up' && !a.followUpAt) {
+                  <span class="tl__meta">{{ t('Callback canceled', 'تم إلغاء موعد المتابعة') }}</span>
+                }
+                @if (a.followUpAt) {
+                  <span class="tl__meta"
+                    >{{ t('Callback', 'متابعة') }}: {{ date(a.followUpAt) }}</span
+                  >
+                }
+                <span class="tl__by">{{ a.actor || t('System', 'النظام') }}</span>
+              </div>
+            </article>
+          } @empty {
+            <p class="muted">{{ t('No recorded activity', 'لا توجد أنشطة مسجلة') }}</p>
+          }
+        </div>
+        @if (historyLoading()) {
+          <p class="muted" role="status">{{ t('Loading…', 'جار التحميل…') }}</p>
+        } @else if (d.history.length < d.total) {
+          <!-- Scrolling loads more; the button covers lists too short to scroll. -->
+          <button type="button" class="link" (click)="loadMoreHistory()">
+            {{ t('Load more activity', 'تحميل المزيد') }}
+          </button>
+        }
       </div>
       </div>
     </aside>

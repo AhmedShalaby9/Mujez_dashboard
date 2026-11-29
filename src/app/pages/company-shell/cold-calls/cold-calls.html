@@ -3,11 +3,15 @@
     <div class="head__text">
       <h1>{{ t('Cold calls', 'المكالمات الباردة') }}</h1>
     </div>
-    @if (canManage()) {
+    @if (options().canImport) {
       <div class="head__actions">
         <button type="button" class="btn" (click)="template()">
           {{ t('Download Excel template', 'تحميل قالب Excel') }}</button
-        ><button type="button" class="btn btn--dark" (click)="openImport()">
+        >@if (options().canDistribute) {
+          <button type="button" class="btn" (click)="openDistribute()">
+            {{ t('Distribute', 'توزيع') }}
+          </button>
+        }<button type="button" class="btn btn--dark" (click)="openImport()">
           {{ t('Import file', 'استيراد ملف') }}
         </button>
       </div>
@@ -57,37 +61,217 @@
     </button>
   </div>
   @if (options().canAssign && selected().length) {
-    <div class="bulk-actions">
-      <b>{{ selected().length }} {{ t('selected', 'محدد') }}</b
-      ><button type="button" class="btn" (click)="selected.set([])">
-        {{ t('Cancel', 'إلغاء') }}</button
-      ><button type="button" class="btn btn--dark" (click)="bulkAssign()">
-        {{ t('Assign', 'إسناد') }}
+    @if (whatsappOpen()) {
+      <div class="bulk-panel">
+        <div class="bulk-whatsapp">
+          <label class="field"
+            ><span>{{ t('Message', 'الرسالة') }}</span
+            ><textarea
+              rows="2"
+              maxlength="500"
+              [(ngModel)]="whatsappMessage"
+              [placeholder]="t('Optional message to prefill', 'رسالة اختيارية مسبقة')"
+            ></textarea
+          ></label>
+          <div class="bulk-whatsapp__list">
+            @for (r of selectedRows(); track r.id) {
+              <a class="btn btn--sm" [href]="whatsappLink(r)" target="_blank" rel="noopener"
+                >{{ r.name }} · <span dir="ltr">{{ r.phone }}</span></a
+              >
+            }
+          </div>
+        </div>
+      </div>
+    }
+    <div class="bulk-bar">
+      <b>{{ selected().length }} {{ t('selected', 'محدد') }}</b>
+      <button type="button" class="bulk-bar__item" [class.on]="assignOpen()" (click)="bulkAssign()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" /><path d="M17 8h4M19 6v4" />
+        </svg>
+        {{ t('Assign agent', 'إسناد لمندوب') }}
+      </button>
+      @if (options().canDistribute) {
+      <button type="button" class="bulk-bar__item" (click)="openDistribute()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="5" r="2.5" /><path d="M12 8v4M12 12H5v4M12 12h7v4M12 12v4" /><circle cx="5" cy="19" r="2" /><circle cx="12" cy="19" r="2" /><circle cx="19" cy="19" r="2" />
+        </svg>
+        {{ t('Distribute', 'توزيع') }}
+      </button>
+        <button type="button" class="bulk-bar__item" [disabled]="saving()" (click)="revoke()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" /><path d="M16 8h6" />
+          </svg>
+          {{ t('Revoke', 'سحب') }}
+        </button>
+      }
+      <button
+        type="button"
+        class="bulk-bar__item"
+        [class.on]="whatsappOpen()"
+        (click)="toggleWhatsapp()"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.5 8.5 0 1 1-3.8-7.1L21 3l-1.2 3.6a8.5 8.5 0 0 1 1.2 4.9Z" />
+        </svg>
+        {{ t('Send WhatsApp', 'إرسال واتساب') }}
+      </button>
+      <button type="button" class="bulk-bar__item" (click)="copyRows()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" />
+        </svg>
+        {{ t('Copy rows', 'نسخ الصفوف') }}
+      </button>
+      @if (bulkNotice()) {
+        <span class="bulk-notice" role="status">{{ bulkNotice() }}</span>
+      }
+      <button
+        type="button"
+        class="bulk-bar__close"
+        [attr.aria-label]="t('Clear selection', 'إلغاء التحديد')"
+        (click)="clearSelection()"
+      >
+        ×
       </button>
     </div>
   }
-  @if (assignOpen) {
-    <section class="card import-panel" aria-labelledby="cold-assign-title">
-      <h2 id="cold-assign-title">{{ t('Assign cold calls', 'إسناد المكالمات الباردة') }}</h2>
-      <p>
-        {{
+  @if (distributeOpen()) {
+    <div class="scrim scrim--top" (click)="closeDistribute()"></div>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cold-distribute-title">
+      <div class="dialog__head">
+        <span class="dialog__title" id="cold-distribute-title">{{
+          t('Distribute cold calls', 'توزيع المكالمات الباردة')
+        }}</span>
+        <span class="dialog__body">{{
+          t(
+            'All open, unassigned contacts of the source are assigned. When the period ends, those not called, not answered or busy become unassigned again.',
+            'يتم إسناد كل أرقام المصدر المفتوحة غير المسندة. عند انتهاء المدة تعود الأرقام التي لم يتم الاتصال بها أو لا ترد أو المشغولة بدون إسناد.'
+          )
+        }}</span>
+      </div>
+      <div class="dialog__main">
+        @if (error()) {
+          <p class="note note--bad" role="alert">{{ error() }}</p>
+        }
+        <label class="field"
+          ><span>{{ t('Source', 'المصدر') }}</span
+          ><select
+            [(ngModel)]="distributeSource"
+            (ngModelChange)="distributeChanged()"
+            [disabled]="saving()"
+          >
+            <option value="">{{ t('Select source', 'اختر المصدر') }}</option>
+            @for (s of options().distributable ?? []; track s.source) {
+              <option [value]="s.source">{{ s.source }} ({{ s.available }})</option>
+            }
+          </select></label
+        >
+        @if (!(options().distributable ?? []).length) {
+          <p class="muted">
+            {{
+              t(
+                'No unassigned contacts with a source. Revoke contacts or upload a file as Unassigned.',
+                'لا توجد أرقام غير مسندة لها مصدر. اسحب أرقامًا أو ارفع ملفًا بدون إسناد.'
+              )
+            }}
+          </p>
+        }
+        <label class="field"
+          ><span>{{ t('Assign to', 'إسناد إلى') }}</span
+          ><select
+            [(ngModel)]="distributeTarget"
+            (ngModelChange)="distributeChanged()"
+            [disabled]="saving()"
+          >
+            <option value="agent">{{ t('An agent', 'مندوب') }}</option>
+            <option value="team">{{ t('A team (its leader)', 'فريق (قائد الفريق)') }}</option>
+          </select></label
+        >
+        @if (distributeTarget === 'agent') {
+          <label class="field"
+            ><span>{{ t('Agent', 'المندوب') }}</span
+            ><select
+              [(ngModel)]="distributeOwner"
+              (ngModelChange)="distributeChanged()"
+              [disabled]="saving()"
+            >
+              <option value="">{{ t('Select agent', 'اختر المندوب') }}</option>
+              @for (o of owners(); track o.id) {
+                <option [value]="o.id">{{ o.name }}</option>
+              }
+            </select></label
+          >
+        } @else {
+          <label class="field"
+            ><span>{{ t('Team', 'الفريق') }}</span
+            ><select
+              [(ngModel)]="distributeTeam"
+              (ngModelChange)="distributeChanged()"
+              [disabled]="saving()"
+            >
+              <option value="">{{ t('Select team', 'اختر الفريق') }}</option>
+              @for (team of options().teams ?? []; track team.id) {
+                <option [value]="team.id">{{ team.name }} — {{ team.leadName }}</option>
+              }
+            </select></label
+          >
+        }
+        <label class="field"
+          ><span>{{ t('Days', 'عدد الأيام') }}</span
+          ><input
+            type="number"
+            min="1"
+            max="365"
+            step="1"
+            [(ngModel)]="distributeDays"
+            (ngModelChange)="distributeChanged()"
+            [disabled]="saving()"
+        /></label>
+      </div>
+      <div class="dialog__foot">
+        <button type="button" class="btn" [disabled]="saving()" (click)="closeDistribute()">
+          {{ t('Cancel', 'إلغاء') }}</button
+        ><button
+          type="button"
+          class="btn btn--dark"
+          [disabled]="saving() || !canDistributeNow()"
+          (click)="distribute()"
+        >
+          {{ t('Distribute', 'توزيع') }}
+        </button>
+      </div>
+    </div>
+  }
+  @if (assignOpen()) {
+    <div class="scrim scrim--top" (click)="closeAssignment()"></div>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cold-assign-title">
+      <div class="dialog__head">
+        <span class="dialog__title" id="cold-assign-title">{{
+          t('Assign cold calls', 'إسناد المكالمات الباردة')
+        }}</span>
+        <span class="dialog__body">{{
           t(
             'Existing call notes, outcomes and callback dates stay with the contact.',
             'تظل نتائج المكالمات والملاحظات ومواعيد المتابعة محفوظة مع السجل.'
           )
-        }}
-      </p>
-      <label class="field"
-        ><span>{{ t('Salesperson', 'مسؤول المبيعات') }}</span
-        ><select [(ngModel)]="assignOwner" [disabled]="saving()">
-          <option value="">{{ t('Select salesperson', 'اختر مسؤول المبيعات') }}</option>
-          @for (o of owners(); track o.id) {
-            <option [value]="o.id">{{ o.name }}</option>
-          }
-        </select></label
-      >
-      <div class="actions">
-        <button type="button" class="btn" [disabled]="saving()" (click)="assignOpen = false">
+        }}</span>
+      </div>
+      <div class="dialog__main">
+        @if (error()) {
+          <p class="note note--bad" role="alert">{{ error() }}</p>
+        }
+        <label class="field"
+          ><span>{{ t('Salesperson', 'مسؤول المبيعات') }}</span
+          ><select [(ngModel)]="assignOwner" [disabled]="saving()">
+            <option value="">{{ t('Select salesperson', 'اختر مسؤول المبيعات') }}</option>
+            @for (o of owners(); track o.id) {
+              <option [value]="o.id">{{ o.name }}</option>
+            }
+          </select></label
+        >
+      </div>
+      <div class="dialog__foot">
+        <button type="button" class="btn" [disabled]="saving()" (click)="closeAssignment()">
           {{ t('Cancel', 'إلغاء') }}</button
         ><button
           type="button"
@@ -98,7 +282,7 @@
           {{ t('Save assignment', 'حفظ الإسناد') }}
         </button>
       </div>
-    </section>
+    </div>
   }
   @if (detail(); as d) {
     <section class="card import-panel" aria-labelledby="cold-history-title">
@@ -220,7 +404,7 @@
       @for (a of d.history; track a.id) {
         <article class="activity-item">
           <div>
-            <b>{{ activityLabel(a.kind) }}</b> · {{ a.actor }} <time>{{ date(a.createdAt) }}</time>
+            <b>{{ activityLabel(a.kind) }}</b> · {{ a.actor || t('System', 'النظام') }} <time>{{ date(a.createdAt) }}</time>
           </div>
           @if (a.outcome) {
             <p>{{ outcomeLabel(a.outcome) }}</p>
@@ -228,8 +412,29 @@
           @if (a.notes) {
             <p class="note-text">{{ a.notes }}</p>
           }
-          @if (a.kind === 'assigned' && a.details?.ownerName) {
-            <p>{{ a.details.previousOwnerName }} → {{ a.details.ownerName }}</p>
+          @if (a.kind === 'assigned' && a.details?.distribution) {
+            <p>
+              {{ a.details.ownerName }}
+              @if (a.details.teamName) {
+                ({{ a.details.teamName }})
+              }
+              · {{ t('Until', 'حتى') }} {{ date(a.details.expiresAt) }}
+            </p>
+          } @else if (a.kind === 'assigned' && a.details?.ownerName) {
+            <p>
+              {{ a.details.previousOwnerName || t('Unassigned', 'بدون إسناد') }} →
+              {{ a.details.ownerName }}
+            </p>
+          }
+          @if (a.kind === 'unassigned') {
+            <p>
+              {{ a.details?.previousOwnerName }} ·
+              {{
+                a.details?.reason === 'expired'
+                  ? t('The period ended', 'انتهت المدة')
+                  : t('Revoked', 'تم السحب')
+              }}
+            </p>
           }
           @if (a.kind === 'follow_up' && !a.followUpAt) {
             <p>{{ t('Callback canceled', 'تم إلغاء موعد المتابعة') }}</p>
@@ -328,6 +533,9 @@
             ><span>{{ t('Assign imported contacts to', 'إسناد السجلات المستوردة إلى') }}</span
             ><select [(ngModel)]="ownerId" (ngModelChange)="ownerChanged()">
               <option value="">{{ t('Me', 'أنا') }}</option>
+              @if (options().canDistribute) {
+                <option value="unassigned">{{ t('Unassigned', 'بدون إسناد') }}</option>
+              }
               @for (o of owners(); track o.id) {
                 <option [value]="o.id">{{ o.name }}</option>
               }
@@ -560,6 +768,9 @@
         ><span>{{ t('Owner', 'المسؤول') }}</span
         ><select [(ngModel)]="filterOwner" (ngModelChange)="apply()">
           <option value="">{{ t('All permitted owners', 'كل المسؤولين المتاحين') }}</option>
+          @if (options().canDistribute) {
+            <option value="unassigned">{{ t('Unassigned', 'بدون إسناد') }}</option>
+          }
           @for (o of owners(); track o.id) {
             <option [value]="o.id">{{ o.name }}</option>
           }
@@ -645,7 +856,12 @@
             <td>{{ r.name }}</td>
             <td dir="ltr">{{ r.phone }}</td>
             <td>{{ r.source || '—' }}</td>
-            <td>{{ r.owner }}</td>
+            <td>
+              {{ r.owner || t('Unassigned', 'بدون إسناد') }}
+              @if (r.assignmentExpiresAt) {
+                <small class="until">{{ t('Until', 'حتى') }} {{ date(r.assignmentExpiresAt) }}</small>
+              }
+            </td>
             <td>{{ outcomeLabel(r.outcome) }}</td>
             <td [class.callback-due]="r.callbackDue">
               {{ date(r.followUpAt) }}
@@ -670,6 +886,16 @@
                   [disabled]="saving()"
                 >
                   {{ t('Assign', 'إسناد') }}
+                </button>
+              }
+              @if (options().canDistribute && r.ownerId && !r.leadId) {
+                <button
+                  type="button"
+                  class="btn btn--sm"
+                  [disabled]="saving()"
+                  (click)="revoke([r])"
+                >
+                  {{ t('Revoke', 'سحب') }}
                 </button>
               }
               @if (r.leadId && r.canOpenLead) {
@@ -697,10 +923,12 @@
               {{
                 loading()
                   ? t('Loading…', 'جار التحميل…')
-                  : t(
-                      'No cold calls yet. Import a file to get started.',
-                      'لا توجد سجلات. استورد ملفًا للبدء.'
-                    )
+                  : options().canImport
+                    ? t(
+                        'No cold calls yet. Import a file to get started.',
+                        'لا توجد سجلات. استورد ملفًا للبدء.'
+                      )
+                    : t('No cold calls yet.', 'لا توجد سجلات بعد.')
               }}
             </td>
           </tr>

@@ -175,18 +175,12 @@ details {
 .callback-cards button.active b {
   color: var(--accent-wash-ink, #3f5a0e);
 }
-.bulk-actions,
 .detail-head {
   display: flex;
   gap: 12px;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-}
-.bulk-actions {
-  padding: 16px;
-  border-radius: 16px;
-  background: #eff9d2;
 }
 .mode-tabs {
   margin: 20px 0;
@@ -229,4 +223,9 @@ details {
 }
 .tbl td {
   vertical-align: top;
+}
+.until {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-muted, #6b6b73);
 }

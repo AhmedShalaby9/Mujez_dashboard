@@ -325,6 +325,28 @@
         </p>
         <div class="import-fields">
           <label class="field"
+            ><span>{{ t('Assign imported contacts to', 'إسناد السجلات المستوردة إلى') }}</span
+            ><select [(ngModel)]="ownerId" (ngModelChange)="ownerChanged()">
+              <option value="">{{ t('Me', 'أنا') }}</option>
+              @for (o of owners(); track o.id) {
+                <option [value]="o.id">{{ o.name }}</option>
+              }
+            </select></label
+          >
+          <label class="field"
+            ><span>{{ t('Source', 'المصدر') }} <em>*</em></span
+            ><input
+              type="text"
+              maxlength="120"
+              [(ngModel)]="source"
+              (ngModelChange)="sourceChanged()"
+              [placeholder]="
+                t('e.g. Exhibition 2026, Facebook campaign', 'مثال: معرض 2026، حملة فيسبوك')
+              "
+          /></label>
+        </div>
+        <div class="import-fields">
+          <label class="field"
             ><span>{{ t('Name column', 'عمود الاسم') }} <em>*</em></span
             ><select [(ngModel)]="nameColumn">
               <option value="">{{ t('— Choose a column —', '— اختر عمودًا —') }}</option>
@@ -373,26 +395,6 @@
             </tbody>
           </table>
         </div>
-        <label class="field"
-          ><span>{{ t('Assign imported contacts to', 'إسناد السجلات المستوردة إلى') }}</span
-          ><select [(ngModel)]="ownerId" (ngModelChange)="ownerChanged()">
-            <option value="">{{ t('Me', 'أنا') }}</option>
-            @for (o of owners(); track o.id) {
-              <option [value]="o.id">{{ o.name }}</option>
-            }
-          </select></label
-        >
-        <label class="field"
-          ><span>{{ t('Source', 'المصدر') }} <em>*</em></span
-          ><input
-            type="text"
-            maxlength="120"
-            [(ngModel)]="source"
-            (ngModelChange)="sourceChanged()"
-            [placeholder]="
-              t('e.g. Exhibition 2026, Facebook campaign', 'مثال: معرض 2026، حملة فيسبوك')
-            "
-        /></label>
         @if (!mappingReady()) {
           <p class="note note--bad">
             {{

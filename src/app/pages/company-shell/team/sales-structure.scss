@@ -1,0 +1,375 @@
+// A chain of command drawn on the brand's ink and lime. Rank reads from the
+// avatar: ink + lime for the head, solid lime for directors, washed lime for
+// managers, a lime ring for team leaders.
+.map {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.summit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
+  padding: 22px 26px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.09) 1px, transparent 0) 0 0 / 18px 18px,
+    var(--sidebar-bg);
+  color: #fff;
+}
+.summit__who {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 200px;
+}
+.summit__person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.summit__person b {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.summit__empty {
+  margin: 0;
+  color: var(--sidebar-text);
+}
+.summit__counts {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+}
+.summit__counts div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.summit__counts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  line-height: 1.2;
+}
+.summit__counts dt {
+  color: var(--sidebar-text);
+  font-size: 12px;
+}
+.summit__ring {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--sidebar-bg) 79%, transparent 80% 100%),
+    conic-gradient(var(--accent) calc(var(--p) * 1%), var(--sidebar-border) 0);
+}
+.summit__ring strong {
+  font-family: var(--font-mono);
+  font-size: 19px;
+}
+.summit__ring span {
+  color: var(--sidebar-text);
+  font-size: 11px;
+}
+.hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+}
+.chain {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 6px;
+  overflow-x: auto;
+}
+.branch {
+  flex: 1 0 300px;
+  max-width: 440px;
+  padding: 14px;
+  border: 1px solid var(--border-card);
+  border-radius: 18px;
+  background: var(--surface);
+  transition: opacity 0.2s;
+}
+.branch--free {
+  border-style: dashed;
+  background: transparent;
+}
+.branch__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+// The spine joining a director to the managers below.
+.branch__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  margin-inline-start: 19px;
+  padding-inline-start: 18px;
+  border-inline-start: 2px solid var(--accent);
+}
+.manager,
+.team {
+  position: relative;
+  min-width: 0;
+  border-radius: 14px;
+  transition:
+    opacity 0.2s,
+    box-shadow 0.15s;
+}
+.branch__body > .manager::before,
+.branch__body > .team::before {
+  content: '';
+  position: absolute;
+  top: 30px;
+  inset-inline-start: -18px;
+  width: 18px;
+  height: 2px;
+  background: var(--accent);
+}
+.manager {
+  padding: 10px;
+  background: var(--bg);
+}
+.manager > header,
+.team__lead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.manager__teams {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.team {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-card-alt);
+  background: var(--surface);
+}
+.team > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.team__name {
+  overflow-wrap: anywhere;
+}
+.team__size {
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--sidebar-bg);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: center;
+}
+[draggable='true'] {
+  cursor: grab;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+.who > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.who b {
+  overflow-wrap: anywhere;
+  font-size: 13.5px;
+}
+.who small {
+  color: var(--ink-muted);
+  font-size: 11.5px;
+}
+.face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--neutral-chip-bg);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.face--head {
+  width: 52px;
+  height: 52px;
+  background: var(--accent);
+  box-shadow: 0 0 0 5px rgba(200, 241, 105, 0.18);
+  font-size: 16px;
+}
+.face--director {
+  background: var(--accent);
+}
+.face--manager {
+  background: var(--accent-wash);
+  color: var(--accent-wash-ink);
+}
+.face--leader {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2.5px var(--accent);
+}
+.face--small {
+  width: 22px;
+  height: 22px;
+  font-size: 9.5px;
+}
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px;
+  padding-inline-end: 10px;
+  border: 1px solid var(--border-card-alt);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  font-size: 12.5px;
+  transition: opacity 0.2s;
+}
+.aim {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+.aim svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.aim:hover {
+  background: var(--neutral-chip-bg);
+}
+.aim.on {
+  background: var(--sidebar-bg);
+  color: var(--accent);
+}
+.slot {
+  margin: 0;
+  padding: 14px;
+  border: 1.5px dashed var(--border-input);
+  border-radius: 12px;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+.over {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.dim {
+  opacity: 0.28;
+}
+// A dimmed parent must not fade the lit people inside it twice.
+.branch.dim,
+.manager.dim {
+  opacity: 0.45;
+}
+.loose {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+.loose__col {
+  padding: 14px;
+  border: 1.5px dashed var(--warning-line);
+  border-radius: 18px;
+  background: var(--warning-bg);
+}
+.loose__col h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--warning-text);
+  font-size: 13.5px;
+}
+.loose__col h3 i {
+  font-family: var(--font-mono);
+  font-style: normal;
+}
+.loose__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.drawer__body app-placement-fields + * {
+  margin-top: 4px;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .chain {
+    flex-direction: column;
+  }
+  .branch {
+    flex-basis: auto;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+.branch--free .manager {
+  background: var(--surface);
+}

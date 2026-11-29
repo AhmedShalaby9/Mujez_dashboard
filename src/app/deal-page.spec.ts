@@ -101,6 +101,26 @@ describe('deal page', () => {
   });
 });
 
+describe('agent filter', () => {
+  it('filters the list by agent for managers only', async () => {
+    const { c, f, el, list } = await setup({});
+    c.options.set({
+      leads: [],
+      agents: [
+        { id: 'a1', name: 'Adel' },
+        { id: 'a2', name: 'Sara' },
+      ],
+      projects: [],
+      developers: [],
+    } as any);
+    f.detectChanges();
+    expect(el.querySelector('.agent-filter')).not.toBeNull();
+    c.filterAgent('a2');
+    await f.whenStable();
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ agentId: 'a2' }));
+  });
+});
+
 describe('convert to contract', () => {
   const ready = {
     leadId: 'l',

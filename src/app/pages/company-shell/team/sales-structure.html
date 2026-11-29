@@ -1,0 +1,281 @@
+<div class="map" [attr.dir]="lang() === 'ar' ? 'rtl' : 'ltr'">
+  <!-- The summit: head of sales and how connected the chain is. -->
+  <section class="summit">
+    <div class="summit__who">
+      <span class="eyebrow">{{ t('Head of Sales', 'رئيس قطاع المبيعات') }}</span>
+      @for (h of heads(); track h.userId) {
+        <button type="button" class="summit__person" (click)="open(h)">
+          <span class="face face--head">{{ initials(h.name) }}</span>
+          <b>{{ h.name }}</b>
+        </button>
+      } @empty {
+        <p class="summit__empty">
+          {{ t('No Head of Sales yet', 'لسه مفيش رئيس قطاع') }}
+        </p>
+      }
+    </div>
+    <dl class="summit__counts">
+      @for (c of counts(); track c.label) {
+        <div>
+          <dt>{{ c.label }}</dt>
+          <dd>{{ c.n }}</dd>
+        </div>
+      }
+    </dl>
+    <div class="summit__ring" [style.--p]="coverage().percent">
+      <strong>{{ coverage().percent }}%</strong>
+      <span>{{ t('connected', 'مربوط') }}</span>
+    </div>
+  </section>
+
+  @if (error() && !editing()) {
+    <p class="note note--bad" role="alert">{{ error() }}</p>
+  }
+  @if (canManage()) {
+    <p class="hint">
+      {{
+        t(
+          'Drag a card to move it, or open a person to edit. Select the target icon to light up a reporting line.',
+          'اسحب أي كارت عشان تنقله، أو افتح الشخص للتعديل. دوس على علامة الهدف عشان تنوّر خط التبعية.'
+        )
+      }}
+    </p>
+  }
+
+  <!-- One column per director, then managers without one. -->
+  <div class="chain">
+    @for (d of directors(); track d.person.userId) {
+      <section
+        class="branch"
+        [class.over]="over() === 'dir:' + d.person.userId"
+        [class.dim]="dim(d.person.userId)"
+        (dragover)="allow($event, 'manager', 'dir:' + d.person.userId)"
+        (dragleave)="over.set(null)"
+        (drop)="drop($event, 'manager', d.person.userId)"
+      >
+        <header class="branch__head">
+          <button type="button" class="who" (click)="open(d.person)">
+            <span class="face face--director">{{ initials(d.person.name) }}</span>
+            <span
+              ><b>{{ d.person.name }}</b
+              ><small>{{ rankName(d.person) }}</small></span
+            >
+          </button>
+          <ng-container *ngTemplateOutlet="aim; context: { id: d.person.userId }" />
+        </header>
+        <div class="branch__body">
+          @for (m of d.managers; track m.person.userId) {
+            <ng-container *ngTemplateOutlet="managerCard; context: { m: m }" />
+          } @empty {
+            @if (!d.teams.length) {
+              <p class="slot">{{ t('Drop a Sales Manager here', 'اسحب مدير مبيعات هنا') }}</p>
+            }
+          }
+          @for (node of d.teams; track node.team.id) {
+            <ng-container *ngTemplateOutlet="teamCard; context: { node: node }" />
+          }
+        </div>
+      </section>
+    }
+    @if (freeManagers().length || (directors().length && dragged()?.kind === 'manager')) {
+      <section
+        class="branch branch--free"
+        [class.over]="over() === 'dir:none'"
+        (dragover)="allow($event, 'manager', 'dir:none')"
+        (dragleave)="over.set(null)"
+        (drop)="drop($event, 'manager', null)"
+      >
+        <header class="branch__head">
+          <b>{{ t('Managers without a director', 'مديرين من غير مدير إدارة') }}</b>
+        </header>
+        <div class="branch__body">
+          @for (m of freeManagers(); track m.person.userId) {
+            <ng-container *ngTemplateOutlet="managerCard; context: { m: m }" />
+          }
+        </div>
+      </section>
+    }
+  </div>
+
+  <!-- Whatever is not connected yet. -->
+  @if (freeTeams().length || freePeople().length || dragged()) {
+    <section class="loose">
+      <div
+        class="loose__col"
+        [class.over]="over() === 'team:none'"
+        (dragover)="allow($event, 'team', 'team:none')"
+        (dragleave)="over.set(null)"
+        (drop)="drop($event, 'team', null)"
+      >
+        <h3>
+          {{ t('Teams without a manager', 'فرق من غير مدير') }} <i>{{ freeTeams().length }}</i>
+        </h3>
+        <div class="loose__list">
+          @for (node of freeTeams(); track node.team.id) {
+            <ng-container *ngTemplateOutlet="teamCard; context: { node: node }" />
+          }
+        </div>
+      </div>
+      <div
+        class="loose__col"
+        [class.over]="over() === 'person:none'"
+        (dragover)="allow($event, 'person', 'person:none')"
+        (dragleave)="over.set(null)"
+        (drop)="drop($event, 'person', null)"
+      >
+        <h3>
+          {{ t('Salespeople without a team', 'سيلز من غير فريق') }} <i>{{ freePeople().length }}</i>
+        </h3>
+        <div class="people">
+          @for (p of freePeople(); track p.userId) {
+            <ng-container *ngTemplateOutlet="chip; context: { p: p }" />
+          }
+        </div>
+      </div>
+    </section>
+  }
+</div>
+
+<ng-template #aim let-id="id">
+  <button
+    type="button"
+    class="aim"
+    [class.on]="focus() === id"
+    [attr.aria-pressed]="focus() === id"
+    [attr.aria-label]="t('Show reporting line', 'إظهار خط التبعية')"
+    [title]="t('Show reporting line', 'إظهار خط التبعية')"
+    (click)="focus.set(focus() === id ? null : id)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="7" />
+      <circle cx="12" cy="12" r="2" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+    </svg>
+  </button>
+</ng-template>
+
+<ng-template #managerCard let-m="m">
+  <article
+    class="manager"
+    [class.over]="over() === 'mgr:' + m.person.userId"
+    [class.dim]="dim(m.person.userId)"
+    [attr.draggable]="canManage()"
+    (dragstart)="drag($event, 'manager', m.person.userId)"
+    (dragend)="endDrag()"
+    (dragover)="allow($event, 'team', 'mgr:' + m.person.userId)"
+    (drop)="drop($event, 'team', m.person.userId)"
+  >
+    <header>
+      <button type="button" class="who" (click)="open(m.person)">
+        <span class="face face--manager">{{ initials(m.person.name) }}</span>
+        <span
+          ><b>{{ m.person.name }}</b
+          ><small>{{ rankName(m.person) }}</small></span
+        >
+      </button>
+      <ng-container *ngTemplateOutlet="aim; context: { id: m.person.userId }" />
+    </header>
+    <div class="manager__teams">
+      @for (node of m.teams; track node.team.id) {
+        <ng-container *ngTemplateOutlet="teamCard; context: { node: node }" />
+      } @empty {
+        <p class="slot">{{ t('Drop a team here', 'اسحب فريق هنا') }}</p>
+      }
+    </div>
+  </article>
+</ng-template>
+
+<ng-template #teamCard let-node="node">
+  <article
+    class="team"
+    [class.over]="over() === 'tm:' + node.team.id"
+    [class.dim]="dim(node.team.id)"
+    [attr.draggable]="canManage()"
+    (dragstart)="drag($event, 'team', node.team.id)"
+    (dragend)="endDrag()"
+    (dragover)="allow($event, 'person', 'tm:' + node.team.id)"
+    (drop)="drop($event, 'person', node.team.id)"
+  >
+    <header>
+      <b class="team__name">{{ node.team.name }}</b>
+      <span class="team__size">{{ node.members.length + (node.leader ? 1 : 0) }}</span>
+    </header>
+    @if (node.leader) {
+      <div class="team__lead" [class.dim]="dim(node.leader.userId)">
+        <button type="button" class="who" (click)="open(node.leader)">
+          <span class="face face--leader">{{ initials(node.leader.name) }}</span>
+          <span
+            ><b>{{ node.leader.name }}</b
+            ><small>{{ t('Team Leader', 'قائد الفريق') }}</small></span
+          >
+        </button>
+        <ng-container *ngTemplateOutlet="aim; context: { id: node.leader.userId }" />
+      </div>
+    } @else {
+      <p class="slot">{{ t('No Team Leader', 'من غير قائد') }}</p>
+    }
+    @if (node.members.length) {
+      <div class="people">
+        @for (p of node.members; track p.userId) {
+          <ng-container *ngTemplateOutlet="chip; context: { p: p }" />
+        }
+      </div>
+    }
+  </article>
+</ng-template>
+
+<ng-template #chip let-p="p">
+  <button
+    type="button"
+    class="chip-person"
+    [class.dim]="dim(p.userId)"
+    [attr.draggable]="canManage()"
+    (dragstart)="drag($event, 'person', p.userId)"
+    (dragend)="endDrag()"
+    (click)="open(p)"
+  >
+    <span class="face face--small">{{ initials(p.name) }}</span>
+    <span>{{ p.name }}</span>
+  </button>
+</ng-template>
+
+@if (editing(); as p) {
+  <div class="scrim" (click)="close()"></div>
+  <aside
+    class="drawer"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="p.name"
+    [attr.dir]="lang() === 'ar' ? 'rtl' : 'ltr'"
+  >
+    <div class="drawer__head">
+      <div class="drawer__title">
+        <span class="drawer__name">{{ p.name }}</span>
+        <span class="muted small">{{ rankName(p) }}</span>
+      </div>
+      <button type="button" class="x" (click)="close()" [attr.aria-label]="t('Close', 'إغلاق')">
+        ×
+      </button>
+    </div>
+    <div class="drawer__body">
+      <app-placement-fields
+        [data]="data()"
+        [roles]="p.roles"
+        [userId]="p.userId"
+        [lang]="lang()"
+        [(draft)]="draft"
+      />
+      @if (p.roles.includes('head_of_sales')) {
+        <p class="muted">
+          {{ t('The Head of Sales is above everyone.', 'رئيس القطاع فوق الكل.') }}
+        </p>
+      }
+      @if (error()) {
+        <p class="note note--bad" role="alert">{{ error() }}</p>
+      }
+      <button type="button" class="btn btn--dark" [disabled]="saving()" (click)="save()">
+        {{ saving() ? t('Saving…', 'جارٍ الحفظ…') : t('Save', 'حفظ') }}
+      </button>
+    </div>
+  </aside>
+}

@@ -24,10 +24,19 @@ import {
   type AgentPermissions,
   type OfficeCity,
 } from '../../../team-api.service';
+import {
+  draftFor,
+  leaderNeedsTeam,
+  placementFrom,
+  type Hierarchy,
+  type PlacementDraft,
+} from '../../../sales-hierarchy';
+import { PlacementFields } from './placement-fields';
+import { SalesStructure } from './sales-structure';
 
 @Component({
   selector: 'app-team',
-  imports: [FormsModule, DatePipe, CompactAmountDirective],
+  imports: [FormsModule, DatePipe, CompactAmountDirective, PlacementFields, SalesStructure],
   templateUrl: './team.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
@@ -145,7 +154,19 @@ export class Team {
       !(m.roles ?? [m.role]).some((r) => ADMIN_ONLY_ROLES.includes(r))
     );
   }
-  readonly tab = signal<'members' | 'teams'>('members');
+  readonly tab = signal<'members' | 'teams' | 'structure'>('members');
+  /** Brokerage companies only; null until loaded. */
+  readonly hierarchy = signal<Hierarchy | null>(null);
+  private readonly noOne: Hierarchy = { people: [], teams: [] };
+  readonly tree = computed(() => this.hierarchy() ?? this.noOne);
+  readonly inviteDraft = signal<PlacementDraft>(draftFor({ people: [], teams: [] }, null));
+  readonly rolesDraft = signal<PlacementDraft>(draftFor({ people: [], teams: [] }, null));
+  private inviteInitial = this.inviteDraft();
+  private rolesInitial = this.rolesDraft();
+  teamManager = '';
+  readonly salesManagers = computed(() =>
+    this.tree().people.filter((p) => p.roles.includes('sales_manager')),
+  );
   readonly groups = signal<SalesTeam[]>([]);
   readonly editing = signal<SalesTeam | null>(null);
   readonly teamOpen = signal(false);
@@ -169,6 +190,7 @@ export class Team {
     this.editing.set(team ?? null);
     this.teamName = team?.name ?? '';
     this.teamLead = team?.leadUserId ?? '';
+    this.teamManager = team?.managerUserId ?? '';
     this.memberIds = team?.members.map((m) => m.id) ?? [];
     this.teamError.set('');
     this.teamOpen.set(true);
@@ -188,6 +210,7 @@ export class Team {
           name: this.teamName.trim(),
           leadUserId: this.teamLead,
           memberUserIds: this.memberIds,
+          ...(this.hierarchy() ? { managerUserId: this.teamManager || null } : {}),
           ...(this.editing() ? { version: this.editing()!.version } : {}),
         },
         this.editing()?.id,
@@ -233,6 +256,8 @@ export class Team {
   editRoles(m: TeamMember) {
     this.roleMember.set(m);
     this.selectedRoles.set(this.assignedRoles(m).filter((r) => this.roles.includes(r)));
+    this.rolesInitial = draftFor(this.tree(), m.userId);
+    this.rolesDraft.set(this.rolesInitial);
     this.rolesError.set('');
   }
   toggleRole(r: TeamRole, checked: boolean, invite = false) {
@@ -245,10 +270,19 @@ export class Team {
   async saveRoles() {
     const m = this.roleMember();
     if (!m || this.busy() || !this.canAssignRoles() || !this.selectedRoles().length) return;
+    let placement;
+    if (this.hierarchy()) {
+      const roles = this.selectedRoles();
+      if (leaderNeedsTeam(roles, this.rolesDraft(), this.rolesInitial)) {
+        this.rolesError.set(this.leaderMessage());
+        return;
+      }
+      placement = placementFrom(roles, this.rolesDraft(), this.rolesInitial);
+    }
     this.busy.set(m.id);
     this.rolesError.set('');
     try {
-      await this.api.assignRoles(m.id, this.selectedRoles(), m.rolesVersion ?? 0);
+      await this.api.assignRoles(m.id, this.selectedRoles(), m.rolesVersion ?? 0, placement);
       this.roleMember.set(null);
       await this.reload();
       this.toast.set(this.t('Roles updated', 'تم تحديث الأدوار'));
@@ -257,6 +291,9 @@ export class Team {
     } finally {
       this.busy.set(null);
     }
+  }
+  private leaderMessage() {
+    return this.t('Choose a team for the Team Leader.', 'اختر فريق لقائد الفريق.');
   }
   readonly permMember = signal<TeamMember | null>(null);
   readonly permOpen = signal(false);
@@ -405,6 +442,7 @@ export class Team {
       const [r, groups] = await Promise.all([this.api.list(), this.api.groups()]);
       this.items.set(r.items);
       this.groups.set(groups.items);
+      if (this.isBrokerage) this.hierarchy.set(await this.api.hierarchy());
     } catch (e) {
       this.error.set((e as Error).message);
     } finally {
@@ -420,6 +458,8 @@ export class Team {
     this.inviteRoles.set(this.office ? [primary] : [primary, 'employee']);
     this.inviteDepartment.set('');
     this.inviteSalary.set('');
+    this.inviteInitial = draftFor(this.tree(), null);
+    this.inviteDraft.set(this.inviteInitial);
     this.inviteError.set('');
     this.inviteLink.set('');
     this.createdMember.set(null);
@@ -431,6 +471,14 @@ export class Team {
 
   async submitInvite() {
     if (this.inviting() || !this.canAssignRoles() || !this.inviteRoles().length) return;
+    let placement;
+    if (this.hierarchy()) {
+      if (leaderNeedsTeam(this.inviteRoles(), this.inviteDraft(), this.inviteInitial)) {
+        this.inviteError.set(this.leaderMessage());
+        return;
+      }
+      placement = placementFrom(this.inviteRoles(), this.inviteDraft(), this.inviteInitial);
+    }
     this.inviting.set(true);
     this.inviteError.set('');
     try {
@@ -449,6 +497,7 @@ export class Team {
         roles: this.inviteRoles(),
         department: this.inviteDepartment() || undefined,
         salaryMinor,
+        ...(placement ? { placement } : {}),
       });
       this.inviteLink.set(location.origin + '/activate/team#token=' + r.token);
       await this.reload();

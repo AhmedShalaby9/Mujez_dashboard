@@ -1,0 +1,138 @@
+<div class="place" [attr.dir]="lang() === 'ar' ? 'rtl' : 'ltr'">
+  @if (isLeader()) {
+    @if (ledTeam(); as team) {
+      <p class="place__fact">
+        {{ t('Leads the team', 'قائد فريق') }} <b>{{ team.name }}</b>
+      </p>
+    } @else {
+      <fieldset>
+        <legend>{{ t('Team to lead (required)', 'الفريق اللي هيقوده (مطلوب)') }}</legend>
+        <div class="place__switch">
+          <button
+            type="button"
+            [class.on]="draft().leadMode === 'existing'"
+            [attr.aria-pressed]="draft().leadMode === 'existing'"
+            [disabled]="!data().teams.length"
+            (click)="set({ leadMode: 'existing' })"
+          >
+            {{ t('Existing team', 'فريق موجود') }}
+          </button>
+          <button
+            type="button"
+            [class.on]="draft().leadMode === 'new'"
+            [attr.aria-pressed]="draft().leadMode === 'new'"
+            (click)="set({ leadMode: 'new' })"
+          >
+            {{ t('New team', 'فريق جديد') }}
+          </button>
+        </div>
+        @if (draft().leadMode === 'new') {
+          <input
+            type="text"
+            maxlength="120"
+            [attr.aria-label]="t('New team name', 'اسم الفريق الجديد')"
+            [placeholder]="t('New team name', 'اسم الفريق الجديد')"
+            [ngModel]="draft().newTeamName"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="set({ newTeamName: $event })"
+          />
+        } @else {
+          <select
+            [attr.aria-label]="t('Team to lead', 'الفريق اللي هيقوده')"
+            [ngModel]="draft().leadsTeamId"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="set({ leadsTeamId: $event })"
+          >
+            <option value="">{{ t('Choose a team', 'اختر الفريق') }}</option>
+            @for (team of data().teams; track team.id) {
+              <option [value]="team.id">
+                {{ team.name }}{{ other(team.leadUserId) ? ' · ' + other(team.leadUserId) : '' }}
+              </option>
+            }
+          </select>
+          @for (team of data().teams; track team.id) {
+            @if (team.id === draft().leadsTeamId && other(team.leadUserId)) {
+              <p class="place__warn">
+                {{ t('Replaces the current leader:', 'هيحل محل القائد الحالي:') }}
+                {{ other(team.leadUserId) }}
+              </p>
+            }
+          }
+        }
+      </fieldset>
+    }
+  }
+  @if (isMember()) {
+    <label class="place__row">
+      <span>{{ t('Team', 'الفريق') }}</span>
+      <select
+        [disabled]="!!ledTeam()"
+        [ngModel]="draft().teamId"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="set({ teamId: $event })"
+      >
+        <option value="">{{ t('No team yet', 'من غير فريق دلوقتي') }}</option>
+        @for (team of data().teams; track team.id) {
+          <option [value]="team.id">{{ team.name }}</option>
+        }
+      </select>
+    </label>
+  }
+  @if (isManager()) {
+    <label class="place__row">
+      <span>{{ t('Reports to Sales Director', 'تحت مدير الإدارة') }}</span>
+      <select
+        [ngModel]="draft().directorUserId"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="set({ directorUserId: $event })"
+      >
+        <option value="">{{ t('No director yet', 'من غير مدير إدارة دلوقتي') }}</option>
+        @for (d of directors(); track d.userId) {
+          <option [value]="d.userId">{{ d.name }}</option>
+        }
+      </select>
+    </label>
+    <fieldset>
+      <legend>{{ t('Teams they manage', 'الفرق اللي مسؤول عنها') }}</legend>
+      <div class="place__checks">
+        @for (team of data().teams; track team.id) {
+          <label [class.on]="draft().managedTeamIds.includes(team.id)">
+            <input
+              type="checkbox"
+              [checked]="draft().managedTeamIds.includes(team.id)"
+              (change)="toggle('managedTeamIds', team.id, $any($event.target).checked)"
+            />
+            <span>{{ team.name }}</span>
+            @if (other(team.managerUserId)) {
+              <small>{{ other(team.managerUserId) }}</small>
+            }
+          </label>
+        } @empty {
+          <p class="place__none">{{ t('No teams yet.', 'لا توجد فرق بعد.') }}</p>
+        }
+      </div>
+    </fieldset>
+  }
+  @if (isDirector()) {
+    <fieldset>
+      <legend>{{ t('Sales Managers under them', 'مديرين المبيعات اللي تحته') }}</legend>
+      <div class="place__checks">
+        @for (m of managers(); track m.userId) {
+          <label [class.on]="draft().managerUserIds.includes(m.userId)">
+            <input
+              type="checkbox"
+              [checked]="draft().managerUserIds.includes(m.userId)"
+              (change)="toggle('managerUserIds', m.userId, $any($event.target).checked)"
+            />
+            <span>{{ m.name }}</span>
+            @if (other(m.directorUserId)) {
+              <small>{{ other(m.directorUserId) }}</small>
+            }
+          </label>
+        } @empty {
+          <p class="place__none">{{ t('No Sales Managers yet.', 'لا يوجد مديرين مبيعات بعد.') }}</p>
+        }
+      </div>
+    </fieldset>
+  }
+</div>

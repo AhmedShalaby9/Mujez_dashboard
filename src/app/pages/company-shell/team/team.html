@@ -41,6 +41,17 @@
       >
         {{ t('Teams', 'الفرق') }} · {{ groups().length }}
       </button>
+      @if (hierarchy()) {
+        <button
+          class="tab"
+          role="tab"
+          [attr.aria-selected]="tab() === 'structure'"
+          [class.tab--on]="tab() === 'structure'"
+          (click)="tab.set('structure')"
+        >
+          {{ t('Sales structure', 'هيكل المبيعات') }}
+        </button>
+      }
     </div>
     <button class="btn" [disabled]="loading()" (click)="reload()">
       {{ t('Refresh', 'تحديث') }}
@@ -218,7 +229,7 @@
         </p>
       }
     </section>
-  } @else {
+  } @else if (tab() === 'teams') {
     <section class="card">
       <div class="scroll">
         <table>
@@ -264,6 +275,13 @@
         </div>
       }
     </section>
+  } @else if (hierarchy(); as map) {
+    <app-sales-structure
+      [data]="map"
+      [lang]="lang()"
+      [canManage]="canAssignRoles()"
+      (changed)="reload()"
+    />
   }
   <p class="muted small">
     {{
@@ -369,6 +387,14 @@
               >
             }
           </fieldset>
+          @if (hierarchy(); as map) {
+            <app-placement-fields
+              [data]="map"
+              [roles]="inviteRoles()"
+              [lang]="lang()"
+              [(draft)]="inviteDraft"
+            />
+          }
           @if (!office) {
             <p class="muted">
               {{
@@ -475,6 +501,17 @@
             }
           </select></label
         >
+        @if (hierarchy()) {
+          <label class="field"
+            ><span>{{ t('Sales Manager', 'مدير المبيعات') }}</span
+            ><select name="teamManager" [(ngModel)]="teamManager" [disabled]="teamSaving()">
+              <option value="">{{ t('No manager yet', 'من غير مدير دلوقتي') }}</option>
+              @for (m of salesManagers(); track m.userId) {
+                <option [value]="m.userId">{{ m.name }}</option>
+              }
+            </select></label
+          >
+        }
         <fieldset class="team-members" [disabled]="teamSaving()">
           <legend>{{ t('Team members', 'أعضاء الفريق') }}</legend>
           @for (m of eligible(); track m.userId) {
@@ -563,6 +600,15 @@
             >
           }
         </fieldset>
+        @if (hierarchy(); as map) {
+          <app-placement-fields
+            [data]="map"
+            [roles]="selectedRoles()"
+            [userId]="m.userId"
+            [lang]="lang()"
+            [(draft)]="rolesDraft"
+          />
+        }
         @if (!office) {
           <p class="muted">
             {{

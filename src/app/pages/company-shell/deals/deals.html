@@ -27,6 +27,11 @@
             </div>
           </div>
           <div class="detail detail-actions">
+            @if (canConvert(d)) {
+              <button class="primary deal-convert" (click)="convertToContract()">
+                {{ t('Convert to contract', 'تحويل لعقد') }}
+              </button>
+            }
             <button (click)="editDeal()">{{ t('Edit deal', 'تعديل الصفقة') }}</button>
             @if (options()?.canApprove && d.approvalStatus === 'pending') {
               <button class="primary" [disabled]="saving()" (click)="decide('approved')">
@@ -595,9 +600,21 @@
                   )
                 }}
               </p>
+              @if (contractMissing()) {
+                <p class="contract-needed" role="status">
+                  {{
+                    t(
+                      'A contract document is required to mark this deal as contracted.',
+                      'مستند العقد مطلوب لتحويل الصفقة إلى متعاقدة.'
+                    )
+                  }}
+                </p>
+              }
               <div class="upload-grid">
                 @for (k of kinds; track k) {
-                  <label class="upload-card"
+                  <label
+                    class="upload-card"
+                    [class.upload-card--required]="k === 'contract' && contractMissing()"
                     ><strong>{{ k === 'id_copy' ? t('ID Copy', 'صورة البطاقة') : label(k) }}</strong
                     ><span>＋ {{ t('Browse files', 'اختيار ملفات') }}</span
                     ><input

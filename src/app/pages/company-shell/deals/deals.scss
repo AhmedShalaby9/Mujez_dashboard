@@ -713,3 +713,14 @@ button {
 .deal-card.commission-status em {
   border-radius: 10px;
 }
+.contract-needed {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-size: 13px;
+}
+.upload-card.upload-card--required {
+  border-color: var(--warning-text);
+  border-width: 2px;
+}

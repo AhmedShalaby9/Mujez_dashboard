@@ -1,4 +1,5 @@
 import { RUNTIME_CONFIG } from '../../../runtime-config';
+import { canShareImages, propertyImages, whatsappTextLink } from './property-share';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -424,6 +425,7 @@ export class Office {
     void this.load();
   }
   async openDetail(id: string) {
+    this.shareNote.set('');
     const n = ++this.detailGeneration;
     this.error.set('');
     this.matches.set(null);
@@ -438,6 +440,7 @@ export class Office {
     }
   }
   closeDetail() {
+    this.shareNote.set('');
     if (this.saving()) return;
     this.detailGeneration++;
     this.detail.set(null);
@@ -1056,6 +1059,76 @@ export class Office {
       this.error.set((e as Error).message);
     } finally {
       this.saving.set(false);
+    }
+  }
+  readonly sharing = signal(false);
+  readonly shareNote = signal('');
+  /** Photos fetched for the open property, so a second tap can share at once. */
+  private shareCache: { key: string; files: File[]; failed: number } | null = null;
+  /** Send the property's photos and description through WhatsApp. */
+  async shareProperty(d: any) {
+    if (this.sharing()) return;
+    const text = String(d.data.description ?? '').trim();
+    const photos: string[] = d.data.photos ?? [];
+    this.shareNote.set('');
+    if (!text && !photos.length) {
+      this.shareNote.set(this.t('Add photos or a description first.', 'أضف صورًا أو وصفًا أولًا.'));
+      return;
+    }
+    const direct = !!photos.length && canShareImages();
+    // Opened during the tap, before any waiting, so it is not blocked as a popup.
+    if (!direct) window.open(whatsappTextLink(text), '_blank', 'noopener');
+    if (!photos.length) return;
+    // Some apps drop the text sent with images, so keep it ready to paste.
+    if (direct && text) void navigator.clipboard?.writeText(text).catch(() => {});
+    this.sharing.set(true);
+    try {
+      const key = d.id + ':' + photos.join('|');
+      if (this.shareCache?.key !== key)
+        this.shareCache = {
+          key,
+          ...(await propertyImages(photos, this.config.apiUrl, 'property-' + d.code)),
+        };
+      const { files, failed } = this.shareCache;
+      const missed = failed
+        ? ' ' + failed + this.t(' photos could not be loaded.', ' صور تعذر تحميلها.')
+        : '';
+      if (!files.length) {
+        this.shareCache = null;
+        if (direct) window.open(whatsappTextLink(text), '_blank', 'noopener');
+        this.shareNote.set(this.t('The photos could not be loaded.', 'تعذر تحميل الصور.'));
+      } else if (direct) {
+        await navigator.share({ files, ...(text ? { text } : {}) });
+        if (missed) this.shareNote.set(missed.trim());
+      } else {
+        this.download(files);
+        this.shareNote.set(
+          this.t(
+            'The photos were downloaded. Attach them to the WhatsApp chat.',
+            'تم تنزيل الصور. أرفقها في محادثة واتساب.',
+          ) + missed,
+        );
+      }
+    } catch (e) {
+      const name = (e as Error).name;
+      if (name === 'NotAllowedError')
+        this.shareNote.set(
+          this.t('Photos are ready. Tap Share again.', 'الصور جاهزة. اضغط مشاركة مرة أخرى.'),
+        );
+      else if (name !== 'AbortError')
+        this.shareNote.set(this.t('Sharing failed.', 'تعذرت المشاركة.'));
+    } finally {
+      this.sharing.set(false);
+    }
+  }
+  private download(files: File[]) {
+    for (const file of files) {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
   }
   async uploadFiles(event: Event, kind: 'photo' | 'contract') {

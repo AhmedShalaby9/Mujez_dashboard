@@ -475,7 +475,22 @@
           {{ t('Available from', 'متاح من') }}:
           {{ d.booking?.leaseEnd || d.data.availableOn || '—' }}
         </p>
+        @if (shareNote()) {
+          <p class="note" role="status">{{ shareNote() }}</p>
+        }
         <div class="office-actions">
+          <button
+            type="button"
+            class="btn office-share"
+            [disabled]="sharing()"
+            (click)="shareProperty(d)"
+          >
+            {{
+              sharing()
+                ? t('Preparing photos…', 'جارٍ تجهيز الصور…')
+                : t('Share on WhatsApp', 'مشاركة على واتساب')
+            }}
+          </button>
           @if (d.canEdit) {
             <button class="btn" (click)="begin('property', d)">
               {{ t('Edit property', 'تعديل العقار') }}
@@ -699,7 +714,7 @@
                 [attr.placeholder]="
                   mode() === 'book'
                     ? bookStep() === 'property'
-                      ? t('Type a property name or area', 'اكتب اسم العقار أو المنطقة')
+                      ? t('Type a property code or area', 'اكتب كود العقار أو المنطقة')
                       : t('Type a client name or phone', 'اكتب اسم العميل أو رقم هاتفه')
                     : t('Search properties', 'ابحث عن العقارات')
                 " /></label

@@ -34,7 +34,7 @@ afterEach(() => {
 });
 async function setup(params: Record<string, string>, query: Record<string, string> = {}) {
   const list = vi.fn(async () => ({ items: [deal], total: 1, summary: {} }));
-  const detail = vi.fn(async () => deal);
+  const detail = vi.fn(async (): Promise<any> => deal);
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => ({ ok: true, blob: async () => new Blob(['%PDF-']) })),
@@ -44,7 +44,14 @@ async function setup(params: Record<string, string>, query: Record<string, strin
       provideRouter([]),
       {
         provide: AuthService,
-        useValue: { user: signal({ id: 'u', scope: 'company', company: { type: 'brokerage' } }) },
+        useValue: {
+          user: signal({
+            id: 'u',
+            scope: 'company',
+            company: { type: 'brokerage' },
+            permissions: ['leads.manage'],
+          }),
+        },
       },
       {
         provide: BrokerageDealsApi,
@@ -91,6 +98,62 @@ describe('deal page', () => {
     const { c } = await setup({ id: 'd1' }, { doc: 'doc1' });
     expect(c.viewing()?.id).toBe('doc1');
     expect(c.documentLink('d1', 'doc1')).toContain('/company/deals/d1?doc=doc1');
+  });
+});
+
+describe('convert to contract', () => {
+  const ready = {
+    leadId: 'l',
+    agentId: 'a',
+    developerId: 'dev',
+    projectId: 'pro',
+    unitValueMinor: '100',
+    details: {
+      developerSalesperson: 'Rep',
+      developerSalespersonMobile: '+201000000001',
+      area: '120',
+      finishing: 'Finished',
+      deliveryYears: '2',
+      paymentPlanYears: '5',
+      downPaymentPercent: '10',
+      expectedContractDate: '2026-12-01',
+      reservationPrice: '1000',
+      reservationDate: '2026-11-20',
+    },
+  };
+  it('jumps to the documents step and will not pass without a contract file', async () => {
+    const { el, c, f, detail } = await setup({ id: 'd1' });
+    detail.mockResolvedValue({ ...deal, ...ready });
+    await c.open('d1');
+    f.detectChanges();
+    el.querySelector<HTMLButtonElement>('.deal-convert')!.click();
+    f.detectChanges();
+    expect(c.form.status).toBe('contracted');
+    expect(c.step()).toBe(4);
+    expect(el.querySelector('.contract-needed')).not.toBeNull();
+    c.next();
+    expect(c.step()).toBe(4);
+    expect(c.error()).toContain('contract document');
+    c.form.documents.push({
+      kind: 'contract',
+      fileName: 'c.pdf',
+      mimeType: 'application/pdf',
+      data: 'x',
+    });
+    c.next();
+    expect(c.step()).toBe(5);
+  });
+  it('stops earlier when required details are missing, and hides once contracted', async () => {
+    const { el, c, f, detail } = await setup({ id: 'd1' });
+    detail.mockResolvedValue({ ...deal, ...ready, details: {} });
+    await c.open('d1');
+    c.convertToContract();
+    expect(c.step()).toBe(2);
+    c.closeWizard();
+    detail.mockResolvedValue({ ...deal, status: 'contracted' });
+    await c.open('d1');
+    f.detectChanges();
+    expect(el.querySelector('.deal-convert')).toBeNull();
   });
 });
 

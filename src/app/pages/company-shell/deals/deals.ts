@@ -189,6 +189,7 @@ export class Deals {
   label(s: string) {
     const x: Record<string, [string, string]> = {
       eoi: ['EOI', 'إبداء اهتمام'],
+      contract: ['Contract', 'العقد'],
       reservation: ['Reservation', 'حجز'],
       contracted: ['Contracted', 'تم التعاقد'],
       cancelled: ['Cancelled', 'ملغاة'],
@@ -395,6 +396,33 @@ export class Deals {
       /* commission status is a nice-to-have on this panel; the deal itself already loaded */
     }
   }
+  canConvert(d: Deal) {
+    return (
+      (d.status === 'eoi' || d.status === 'reservation') &&
+      !!this.auth.user()?.permissions?.includes('leads.manage')
+    );
+  }
+  /** Open the editor as a contract, stopping at the first step that still needs
+   * something; normally that is the documents step. */
+  convertToContract() {
+    if (!this.selected()) return;
+    this.editDeal();
+    this.form.status = 'contracted';
+    while (this.step() < 4) {
+      const at = this.step();
+      this.next();
+      if (this.step() === at) break;
+    }
+  }
+  /** Moving to contracted needs a contract file, new or already on the deal. */
+  contractMissing() {
+    if (this.form.status !== 'contracted') return false;
+    const saved = this.editing() ? this.selected() : null;
+    if (saved?.status === 'contracted') return false;
+    return ![...this.form.documents, ...(saved?.documents ?? [])].some(
+      (d) => d.kind === 'contract',
+    );
+  }
   editDeal() {
     const d = this.selected();
     if (!d) return;
@@ -508,6 +536,12 @@ export class Deals {
       !(this.editing() && this.selected()?.documents?.length)
     ) {
       this.error.set(this.t('Add at least one document.', 'ارفع مستندًا واحدًا على الأقل.'));
+      return;
+    }
+    if (this.step() === 4 && this.contractMissing()) {
+      this.error.set(
+        this.t('Upload the contract document to continue.', 'ارفع مستند العقد للمتابعة.'),
+      );
       return;
     }
     this.step.update((x) => Math.min(x + 1, 5));

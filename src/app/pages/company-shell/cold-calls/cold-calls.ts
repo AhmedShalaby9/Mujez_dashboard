@@ -46,6 +46,10 @@ export class ColdCalls {
   callback = 'all';
   view = 'all';
   outcomeFilter = '';
+  sourceFilter = '';
+  /** Free text naming where the uploaded list came from. */
+  source = '';
+  readonly sources = signal<string[]>([]);
   filterOwner = '';
   activityMode: 'call' | 'note' | 'follow_up' = 'call';
   callOutcome = 'no_answer';
@@ -108,6 +112,7 @@ export class ColdCalls {
       const r = await this.auth.request('/api/v1/cold-calls/options');
       this.options.set(r);
       this.owners.set(r.owners ?? []);
+      this.sources.set(r.sources ?? []);
     } catch (e) {
       this.error.set((e as Error).message);
     }
@@ -295,6 +300,7 @@ export class ColdCalls {
         view: this.view,
         ...(this.outcomeFilter ? { outcome: this.outcomeFilter } : {}),
         ...(this.filterOwner ? { ownerId: this.filterOwner } : {}),
+        ...(this.sourceFilter ? { source: this.sourceFilter } : {}),
       });
       const r = await this.auth.request('/api/v1/cold-calls?' + p);
       if (n === this.serial) {
@@ -326,6 +332,7 @@ export class ColdCalls {
     this.columnSample.set([]);
     this.file = null;
     this.ownerId = '';
+    this.source = '';
     this.nameColumn = '';
     this.phoneColumn = '';
   }
@@ -357,6 +364,12 @@ export class ColdCalls {
   }
   mappingReady() {
     return !!this.nameColumn && !!this.phoneColumn && this.nameColumn !== this.phoneColumn;
+  }
+  sourceChanged() {
+    this.requestId = crypto.randomUUID();
+  }
+  canContinue() {
+    return this.mappingReady() && !!this.source.trim();
   }
   async fileChanged(event: Event) {
     this.file = (event.target as HTMLInputElement).files?.[0] ?? null;
@@ -397,7 +410,7 @@ export class ColdCalls {
     }
   }
   confirmMapping() {
-    if (!this.mappingReady()) return;
+    if (!this.canContinue()) return;
     this.importStep.set(3);
   }
   ownerChanged() {
@@ -414,14 +427,17 @@ export class ColdCalls {
       b.append('nameColumn', this.nameColumn);
       b.append('phoneColumn', this.phoneColumn);
       if (this.ownerId) b.append('ownerId', this.ownerId);
-      if (commit) b.append('requestId', (this.requestId ||= crypto.randomUUID()));
+      if (commit) {
+        b.append('source', this.source.trim());
+        b.append('requestId', (this.requestId ||= crypto.randomUUID()));
+      }
       const r = await this.auth.request('/api/v1/cold-calls/' + (commit ? 'import' : 'preview'), b);
       if (commit) {
         this.result.set(r);
         this.preview.set(null);
         this.file = null;
         this.page.set(1);
-        await this.load();
+        await Promise.all([this.load(), this.loadOptions()]);
       } else this.preview.set(r);
     } catch (e) {
       this.error.set((e as Error).message);

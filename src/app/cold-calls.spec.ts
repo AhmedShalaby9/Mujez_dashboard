@@ -78,6 +78,10 @@ describe('Cold calls', () => {
     expect(c.importStep()).toBe(2);
     expect(c.nameColumn).toBe('1');
     expect(c.phoneColumn).toBe('2');
+    // The upload cannot continue until its source is named.
+    c.confirmMapping();
+    expect(c.importStep()).toBe(2);
+    c.source = ' Exhibition 2026 ';
     c.confirmMapping();
     expect(c.importStep()).toBe(3);
     await c.upload();
@@ -90,6 +94,7 @@ describe('Cold calls', () => {
     expect(form.get('requestId')).toBeTruthy();
     expect(form.get('nameColumn')).toBe('1');
     expect(form.get('phoneColumn')).toBe('2');
+    expect(form.get('source')).toBe('Exhibition 2026');
   });
   it('converts only after entering needs and sends a versioned idempotent request', async () => {
     const { c, request } = await setup();

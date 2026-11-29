@@ -107,6 +107,9 @@
           <h2 id="cold-history-title">{{ d.item.name }}</h2>
           <p>
             <span dir="ltr">{{ d.item.phone }}</span> · {{ outcomeLabel(d.item.outcome) }}
+            @if (d.item.source) {
+              · {{ t('Source', 'المصدر') }}: {{ d.item.source }}
+            }
           </p>
         </div>
         <button type="button" class="btn" [disabled]="saving()" (click)="closeDetail()">
@@ -379,6 +382,17 @@
             }
           </select></label
         >
+        <label class="field"
+          ><span>{{ t('Source', 'المصدر') }} <em>*</em></span
+          ><input
+            type="text"
+            maxlength="120"
+            [(ngModel)]="source"
+            (ngModelChange)="sourceChanged()"
+            [placeholder]="
+              t('e.g. Exhibition 2026, Facebook campaign', 'مثال: معرض 2026، حملة فيسبوك')
+            "
+        /></label>
         @if (!mappingReady()) {
           <p class="note note--bad">
             {{
@@ -395,7 +409,7 @@
           ><button
             type="button"
             class="btn btn--dark"
-            [disabled]="!mappingReady()"
+            [disabled]="!canContinue()"
             (click)="confirmMapping()"
           >
             {{ t('Continue', 'متابعة') }}
@@ -405,6 +419,7 @@
 
       @if (importStep() === 3) {
         <h2 id="cold-import-title">{{ t('Review and import', 'مراجعة واستيراد') }}</h2>
+        <p>{{ t('Source', 'المصدر') }}: <b>{{ source.trim() }}</b></p>
         <div class="actions">
           <button type="button" class="btn" [disabled]="saving()" (click)="backToMapping()">
             {{ t('Back', 'رجوع') }}</button
@@ -560,6 +575,15 @@
     >
 
     <label class="field"
+      ><span>{{ t('Source', 'المصدر') }}</span
+      ><select [(ngModel)]="sourceFilter" (ngModelChange)="apply()">
+        <option value="">{{ t('All sources', 'كل المصادر') }}</option>
+        @for (s of sources(); track s) {
+          <option [value]="s">{{ s }}</option>
+        }
+      </select></label
+    >
+    <label class="field"
       ><span>{{ t('Search name or phone', 'البحث بالاسم أو الهاتف') }}</span
       ><input
         [(ngModel)]="search"
@@ -594,6 +618,7 @@
           }
           <th>{{ t('Name', 'الاسم') }}</th>
           <th>{{ t('Phone', 'الهاتف') }}</th>
+          <th>{{ t('Source', 'المصدر') }}</th>
           <th>{{ t('Owner', 'المسؤول') }}</th>
           <th>{{ t('Outcome', 'النتيجة') }}</th>
           <th>{{ t('Next callback — Cairo', 'المتابعة القادمة — القاهرة') }}</th>
@@ -617,6 +642,7 @@
             }
             <td>{{ r.name }}</td>
             <td dir="ltr">{{ r.phone }}</td>
+            <td>{{ r.source || '—' }}</td>
             <td>{{ r.owner }}</td>
             <td>{{ outcomeLabel(r.outcome) }}</td>
             <td [class.callback-due]="r.callbackDue">
@@ -665,7 +691,7 @@
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="options().canAssign ? 7 : 6">
+            <td [attr.colspan]="options().canAssign ? 8 : 7">
               {{
                 loading()
                   ? t('Loading…', 'جار التحميل…')

@@ -62,6 +62,10 @@ svg {
 }
 .pp__panel {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  color: var(--ink, #111113);
   z-index: 2000;
   overflow: hidden;
   border: 1px solid var(--border-card-alt, #e7e7e2);

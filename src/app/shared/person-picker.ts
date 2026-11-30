@@ -2,7 +2,9 @@ import {
   Component,
   ElementRef,
   HostListener,
+  OnDestroy,
   computed,
+  effect,
   forwardRef,
   inject,
   input,
@@ -31,7 +33,7 @@ export interface PickerPerson {
   ],
   host: { class: 'person-picker' },
 })
-export class PersonPicker implements ControlValueAccessor {
+export class PersonPicker implements ControlValueAccessor, OnDestroy {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly ui = inject(CompanyUiState, { optional: true });
   readonly people = input<readonly PickerPerson[] | null | undefined>([]);
@@ -51,6 +53,28 @@ export class PersonPicker implements ControlValueAccessor {
   private readonly formDisabled = signal(false);
   readonly disabled = computed(() => this.disabledInput() || this.formDisabled());
   private readonly searchEl = viewChild<ElementRef<HTMLInputElement>>('search');
+  private readonly panelEl = viewChild<ElementRef<HTMLElement>>('panel');
+  /** Scrolling a dialog or the page moves the button, so follow it. */
+  private readonly follow = () => this.reposition();
+  constructor() {
+    // The list opens in the browser's top layer, above dialogs and outside
+    // their scrolling and transforms, so nothing clips or shifts it.
+    effect(() => {
+      const el = this.panelEl()?.nativeElement as
+        (HTMLElement & { showPopover?: () => void }) | undefined;
+      if (!el) return;
+      try {
+        if (!el.matches(':popover-open')) el.showPopover?.();
+      } catch {
+        /* older browsers keep it as a fixed element */
+      }
+      this.searchEl()?.nativeElement.focus({ preventScroll: true });
+    });
+    window.addEventListener('scroll', this.follow, true);
+  }
+  ngOnDestroy() {
+    window.removeEventListener('scroll', this.follow, true);
+  }
   private onChange: (v: string) => void = () => {};
   private onTouched: () => void = () => {};
 
@@ -93,7 +117,6 @@ export class PersonPicker implements ControlValueAccessor {
     this.open.set(true);
     const at = this.rows().findIndex((r) => r.id === this.value());
     this.active.set(Math.max(0, at));
-    setTimeout(() => this.searchEl()?.nativeElement.focus());
   }
   close() {
     if (!this.open()) return;
@@ -106,7 +129,9 @@ export class PersonPicker implements ControlValueAccessor {
       this.onChange(id);
     }
     this.close();
-    (this.host.nativeElement.querySelector('.pp__toggle') as HTMLElement | null)?.focus();
+    (this.host.nativeElement.querySelector('.pp__toggle') as HTMLElement | null)?.focus({
+      preventScroll: true,
+    });
   }
   /** The list floats over the page so dialogs and tables never clip it. */
   private place() {
@@ -148,7 +173,6 @@ export class PersonPicker implements ControlValueAccessor {
     if (this.open() && !this.host.nativeElement.contains(e.target as Node)) this.close();
   }
   @HostListener('window:resize')
-  @HostListener('window:scroll')
   reposition() {
     if (this.open()) this.place();
   }

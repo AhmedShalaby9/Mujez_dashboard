@@ -20,6 +20,8 @@
 </button>
 @if (open() && panel(); as at) {
   <div
+    #panel
+    popover="manual"
     class="pp__panel"
     [class.pp__panel--up]="at.up"
     [style.top.px]="at.top"

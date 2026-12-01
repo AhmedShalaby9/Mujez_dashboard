@@ -72,7 +72,8 @@ export class Team {
     return (u?.company?.type ?? u?.workspace?.company?.type) === 'brokerage';
   }
   get roles(): readonly TeamRole[] {
-    if (this.office) return TEAM_ROLES.filter((r) => r === 'agent' || r === 'team_lead');
+    // Offices have the office admin and sales agents only.
+    if (this.office) return TEAM_ROLES.filter((r) => r === 'agent');
     if (this.isBrokerage)
       return TEAM_ROLES.filter((r) => !(OFFICE_SALES_ROLES as readonly string[]).includes(r));
     return TEAM_ROLES;

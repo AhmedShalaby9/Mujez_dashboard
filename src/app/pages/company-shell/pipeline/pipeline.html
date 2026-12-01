@@ -97,12 +97,16 @@
                     ? t('Lease', 'إيجار')
                     : t('Sale', 'بيع')
               }}</span>
-              @if (d.sample) {
+              @if (d.kind === 'cold_call') {
+                <i class="soon">{{ t('Cold call', 'مكالمة باردة') }}</i>
+              } @else if (d.sample) {
                 <i class="soon">{{ t('Sample', 'تجريبي') }}</i>
               }
             </div>
-            <span class="sub"
-              >@if (!isBrokerage()) { {{ daysInStage(d) ?? '—' }} {{ t('days in stage', 'أيام في المرحلة') }} · }
+            <span class="sub">
+              @if (!isBrokerage()) {
+                {{ daysInStage(d) ?? '—' }} {{ t('days in stage', 'أيام في المرحلة') }} ·
+              }
               {{ d.segment === 'com' ? t('Commercial', 'تجاري') : t('Residential', 'سكني') }}</span
             >
             <span class="cardx__title">{{ d.title?.[lang()] || d.contact[lang()] }}</span>
@@ -117,13 +121,15 @@
                 >{{ initials(d.owner?.name) }}</span
               >
             </div>
-            @if (canManage() || canMove()) {
+            @if ((canManage() && d.kind !== 'cold_call') || canMove()) {
               <div class="cardx__acts">
-                @if (canManage()) { <button type="button" class="link" [disabled]="saving()" (click)="openForm(d)">
-                  {{
-                    pending(d) ? t('Add deal details', 'إضافة تفاصيل الفرصة') : t('Edit', 'تعديل')
-                  }}
-                </button> }
+                @if (canManage() && d.kind !== 'cold_call') {
+                  <button type="button" class="link" [disabled]="saving()" (click)="openForm(d)">
+                    {{
+                      pending(d) ? t('Add deal details', 'إضافة تفاصيل الفرصة') : t('Edit', 'تعديل')
+                    }}
+                  </button>
+                }
                 @if (canMove()) {
                   <select
                     class="moveSel"

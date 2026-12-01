@@ -126,10 +126,12 @@ export interface SalesDeal {
   segment?: 'res' | 'com';
   stageChangedAt?: string | null;
   id: string;
+  kind?: 'lead' | 'cold_call';
+  coldCallId?: string | null;
   opportunityId?: string | null;
   reference: string;
-  leadId: string;
-  leadReference: string;
+  leadId: string | null;
+  leadReference: string | null;
   title: { en: string; ar: string } | null;
   contact: { en: string; ar: string };
   valueMinor: string | null;
@@ -138,7 +140,7 @@ export interface SalesDeal {
   stage: SalesStage;
   brokerageStatus?: BrokerageLeadStatus | null;
   version: number;
-  leadVersion: number;
+  leadVersion: number | null;
   sample: boolean;
 }
 export interface SalesActivity {

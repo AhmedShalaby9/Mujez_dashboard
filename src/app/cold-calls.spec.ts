@@ -27,7 +27,7 @@ async function setup(manage = true) {
         sample: [{ row: 2, name: 'Old contact', phone: '+12025550199' }],
       };
     if (path.includes('/import')) return { imported: 1, duplicates: 1, rejected: 1, errors: [] };
-    if (path.includes('/convert')) return { leadId: 'lead-1' };
+    if (path.includes('/pipeline-status')) return { id: 'cold-1', pipelineStatus: 'potential' };
     if (path.includes('options'))
       return {
         scope: 'team',
@@ -50,7 +50,7 @@ async function setup(manage = true) {
           phone: '+12025550199',
           owner: 'Sales',
           version: 0,
-          canConvert: true,
+          canMarkPotential: true,
         },
       ],
       total: 1,
@@ -105,25 +105,20 @@ describe('Cold calls', () => {
     expect(form.get('phoneColumn')).toBe('2');
     expect(form.get('source')).toBe('Exhibition 2026');
   });
-  it('converts only after entering needs and sends a versioned idempotent request', async () => {
+  it('marks a cold call as potential on the pipeline with a versioned request, never creating a lead', async () => {
     const { c, request } = await setup();
-    c.startConvert(c.rows()[0]);
-    await c.convert();
-    expect(request.mock.calls.some(([p]) => p.includes('/convert'))).toBe(false);
-    c.want = 'Apartment';
-    await c.convert();
-    expect(request.mock.calls.find(([p]) => p.includes('/convert'))![1]).toMatchObject({
+    await c.markPotential(c.rows()[0]);
+    expect(request.mock.calls.some(([p]) => p === '/api/v1/leads')).toBe(false);
+    expect(request.mock.calls.find(([p]) => p.includes('/pipeline-status'))![1]).toMatchObject({
       version: 0,
-      segment: 'res',
-      want: 'Apartment',
+      status: 'potential',
     });
-    expect(c.leadId()).toBe('lead-1');
   });
-  it('keeps read-only access free of import and conversion controls', async () => {
+  it('keeps read-only access free of import and pipeline-placement controls', async () => {
     const { f } = await setup(false);
     const labels = [...f.nativeElement.querySelectorAll('button')].map((b: any) => b.textContent);
     expect(labels.some((x) => x.includes('Import file'))).toBe(false);
-    expect(labels.some((x) => x.includes('Convert to lead'))).toBe(false);
+    expect(labels.some((x) => x.includes('Mark as potential'))).toBe(false);
   });
   it('offers uploading only when the server allows it', async () => {
     const { f, c } = await setup();
@@ -134,7 +129,7 @@ describe('Cold calls', () => {
     f.detectChanges();
     expect(labels().some((x) => x.includes('Import file'))).toBe(false);
     expect(labels().some((x) => x.includes('Download Excel template'))).toBe(false);
-    expect(labels().some((x) => x.includes('Convert to lead'))).toBe(true);
+    expect(labels().some((x) => x.includes('Mark as potential'))).toBe(true);
   });
 });
 

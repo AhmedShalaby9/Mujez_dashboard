@@ -117,6 +117,25 @@ input {
 .topbar__searchInput:focus + .topbar__kbd {
   display: none;
 }
+.topbar__tab {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #e2e2dc;
+  border-radius: 9px;
+  background: #fff;
+  color: #45454a;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  &.on {
+    border-color: var(--accent, #c8f169);
+    background: var(--accent-wash, #eef5d6);
+    color: var(--accent-wash-ink, #3f5a0e);
+  }
+}
 .topbar__lang {
   display: flex;
   gap: 2px;
@@ -272,6 +291,78 @@ input {
 
 .dropdown--notif {
   width: min(390px, calc(100vw - 24px));
+}
+
+.dropdown--attendance {
+  width: min(360px, calc(100vw - 24px));
+  padding-bottom: 8px;
+  .dropdown__head a {
+    margin-inline-start: auto;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #45454a;
+    text-decoration: none;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.attendance-widget__stats {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px 4px;
+}
+
+.attendance-widget__stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f6f6f3;
+  text-align: center;
+  b {
+    font-size: 18px;
+    font-weight: 600;
+  }
+  span {
+    font-size: 11px;
+    color: #8a8a90;
+  }
+}
+
+.attendance-widget__table {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 12px;
+  border-collapse: collapse;
+  th,
+  td {
+    padding: 6px 14px;
+    text-align: start;
+    border-bottom: 1px solid #f1f1ed;
+    white-space: nowrap;
+  }
+  th {
+    color: #8a8a90;
+    font-weight: 500;
+  }
+  tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+.attendance-widget__note {
+  padding: 16px 14px;
+  font-size: 12px;
+  color: #8a8a90;
+  text-align: center;
+}
+
+.attendance-widget__note--bad {
+  color: #a23624;
 }
 
 .dropdown--profile {

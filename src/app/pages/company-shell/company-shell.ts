@@ -784,6 +784,15 @@ export class CompanyShell {
   );
   readonly isOffice = computed(() => officeWorkspace(this.auth.user()));
   readonly canNewLead = computed(() => canCreateLead(this.auth.user()));
+  /** Same access as the "My attendance" nav item: the HR module must be on,
+   * and either an Employee-role login or an owner with a personal leave profile. */
+  readonly canSeeMyAttendance = computed(() => {
+    const u = this.auth.user();
+    return (
+      hasLeaveSelf(u) ||
+      (!u?.workspace && u?.pool === 'company_admin' && !!this.leaveContext()?.self)
+    );
+  });
   /** Top-bar search goes to Leads (there is no global search endpoint yet). */
   readonly searchResults = signal<Array<{ id: string; name: string; type: string; route: string }>>(
     [],
@@ -854,8 +863,57 @@ export class CompanyShell {
   readonly mobileNavOpen = signal(false);
   readonly notifOpen = signal(false);
   readonly profileOpen = signal(false);
+  readonly attendanceOpen = signal(false);
+  readonly attendanceLoading = signal(false);
+  readonly attendanceError = signal('');
+  readonly attendanceDays = signal<any[]>([]);
+  readonly attendanceStats = signal<any>(null);
   readonly search = signal('');
   readonly unreadCount = computed(() => this.notificationFeed.unread());
+
+  private attendanceLoaded = false;
+  async loadMyAttendance() {
+    this.attendanceLoading.set(true);
+    this.attendanceError.set('');
+    try {
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+      const from = today.slice(0, 8) + '01';
+      const r = await this.auth.request(
+        '/api/v1/attendance/report?' +
+          new URLSearchParams({ view: 'my', from, to: today, page: '1', limit: '7' }),
+      );
+      this.attendanceDays.set(r.items);
+      this.attendanceStats.set(r.monthly[0] ?? null);
+      this.attendanceLoaded = true;
+    } catch (e) {
+      this.attendanceError.set((e as Error).message);
+    } finally {
+      this.attendanceLoading.set(false);
+    }
+  }
+  attendanceStatusLabel(key: string) {
+    const labels: Record<string, [string, string]> = {
+      present: ['Present', 'حاضر'],
+      late: ['Late', 'متأخر'],
+      absent: ['Absent', 'غائب'],
+      on_leave: ['On leave', 'في إجازة'],
+      public_holiday: ['Public holiday', 'عطلة رسمية'],
+      weekend: ['Day off', 'يوم راحة'],
+      scheduled: ['Scheduled', 'مجدول'],
+      not_scheduled: ['No schedule', 'بدون جدول'],
+    };
+    const pair = labels[key];
+    return pair ? (this.lang() === 'ar' ? pair[1] : pair[0]) : key;
+  }
+  attendanceTime(x: string | null) {
+    return x
+      ? new Intl.DateTimeFormat(this.lang() === 'ar' ? 'ar-EG' : 'en-GB', {
+          timeZone: 'Africa/Cairo',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(x))
+      : '—';
+  }
 
   toggleLang(): void {
     this.ui.toggleLang();
@@ -873,15 +931,25 @@ export class CompanyShell {
     if (!this.notifOpen()) void this.loadAlerts();
     this.notifOpen.set(!this.notifOpen());
     this.profileOpen.set(false);
+    this.attendanceOpen.set(false);
   }
 
   toggleProfile(): void {
     this.profileOpen.set(!this.profileOpen());
     this.notifOpen.set(false);
+    this.attendanceOpen.set(false);
+  }
+
+  toggleAttendance(): void {
+    if (!this.attendanceOpen() && !this.attendanceLoaded) void this.loadMyAttendance();
+    this.attendanceOpen.set(!this.attendanceOpen());
+    this.notifOpen.set(false);
+    this.profileOpen.set(false);
   }
 
   closeMenus(): void {
     this.notifOpen.set(false);
     this.profileOpen.set(false);
+    this.attendanceOpen.set(false);
   }
 }

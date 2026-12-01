@@ -352,6 +352,76 @@
       }
 
       <div class="topbar__actions">
+        @if (canSeeMyAttendance()) {
+          <div class="topbar__menuWrap">
+            <button
+              type="button"
+              class="topbar__tab"
+              [class.on]="attendanceOpen()"
+              (click)="$event.stopPropagation(); toggleAttendance()"
+            >
+              {{ lang() === 'ar' ? 'حضوري' : 'My attendance' }}
+            </button>
+            @if (attendanceOpen()) {
+              <div class="dropdown dropdown--attendance" (click)="$event.stopPropagation()">
+                <div class="dropdown__head">
+                  <span class="dropdown__title">{{
+                    lang() === 'ar' ? 'حضوري' : 'My attendance'
+                  }}</span>
+                  <a routerLink="/company/my-attendance" (click)="attendanceOpen.set(false)">{{
+                    lang() === 'ar' ? 'عرض الكل' : 'View all'
+                  }}</a>
+                </div>
+                @if (attendanceLoading()) {
+                  <p class="attendance-widget__note">
+                    {{ lang() === 'ar' ? 'جارٍ التحميل…' : 'Loading…' }}
+                  </p>
+                } @else if (attendanceError()) {
+                  <p class="attendance-widget__note attendance-widget__note--bad">
+                    {{ attendanceError() }}
+                  </p>
+                } @else {
+                  <div class="attendance-widget__stats">
+                    <div class="attendance-widget__stat">
+                      <b>{{ attendanceStats()?.late ?? 0 }}</b>
+                      <span>{{ lang() === 'ar' ? 'أيام تأخير' : 'Late days' }}</span>
+                    </div>
+                    <div class="attendance-widget__stat">
+                      <b>{{ attendanceStats()?.onLeave ?? 0 }}</b>
+                      <span>{{ lang() === 'ar' ? 'أيام راحة' : 'Days off' }}</span>
+                    </div>
+                  </div>
+                  <table class="attendance-widget__table">
+                    <thead>
+                      <tr>
+                        <th>{{ lang() === 'ar' ? 'التاريخ' : 'Date' }}</th>
+                        <th>{{ lang() === 'ar' ? 'الحالة' : 'Status' }}</th>
+                        <th>{{ lang() === 'ar' ? 'حضور' : 'In' }}</th>
+                        <th>{{ lang() === 'ar' ? 'انصراف' : 'Out' }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (d of attendanceDays(); track d.date) {
+                        <tr>
+                          <td>{{ d.date }}</td>
+                          <td>{{ attendanceStatusLabel(d.status) }}</td>
+                          <td>{{ attendanceTime(d.checkIn) }}</td>
+                          <td>{{ attendanceTime(d.checkOut) }}</td>
+                        </tr>
+                      } @empty {
+                        <tr>
+                          <td colspan="4">
+                            {{ lang() === 'ar' ? 'لا توجد سجلات' : 'No records yet' }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              </div>
+            }
+          </div>
+        }
         <div class="topbar__lang" role="group" aria-label="Language">
           <button
             type="button"

@@ -208,7 +208,7 @@ describe('Team lead workspace', () => {
   });
 });
 
-it('shows only sales and team lead roles for real estate office invitations', async () => {
+it('offers only Sales Agent and no teams for real estate offices', async () => {
   const { c, f } = await setup();
   const auth = TestBed.inject(AuthService);
   (auth.user as any).set({
@@ -217,7 +217,10 @@ it('shows only sales and team lead roles for real estate office invitations', as
     company: { type: 'real_estate_office' },
     permissions: ['team.read', 'team.manage'],
   });
-  expect(c.roles).toEqual(['agent', 'team_lead']);
+  expect(c.roles).toEqual(['agent']);
+  f.detectChanges();
+  expect(f.nativeElement.textContent).not.toContain('+ Create team');
+  expect(f.nativeElement.textContent).not.toContain('Teams ·');
   c.openInvite();
   f.detectChanges();
   expect(f.nativeElement.textContent).not.toContain('HR Officer');
@@ -254,7 +257,7 @@ it('keeps tasks, calendar and contacts in office navigation for sales, team lead
     expect(paths).toContain('calendar');
     expect(paths).toContain('contacts');
     expect(paths).toContain('office/clients');
-    if (role === 'team_lead') expect(paths).toContain('office/my-team');
-    else expect(paths).not.toContain('office/my-team');
+    // Offices have no team leads, so no My team.
+    expect(paths).not.toContain('office/my-team');
   }
 });

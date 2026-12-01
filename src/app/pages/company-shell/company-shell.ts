@@ -426,12 +426,8 @@ export class CompanyShell {
       // no HR access, so they keep the Administration entry.
       if (item.path === 'team')
         return (!hrModuleEnabled(u) || !!u?.workspace) && perms.includes('team.read');
-      if (item.path === 'office/my-team')
-        return (
-          u?.pool === 'company_user' &&
-          (u.roles ?? [u.role]).some((r) => r === 'team_lead' || r === 'team_leader') &&
-          perms.includes('team.self.read')
-        );
+      // Offices have no team leads, so no My team.
+      if (item.path === 'office/my-team') return false;
       // Retired: the scheme-driven auto-calculation this configured was
       // scrapped in favor of manual Sales Admin entries (Deal commissions).
       if (item.path === 'commission-scheme') return false;

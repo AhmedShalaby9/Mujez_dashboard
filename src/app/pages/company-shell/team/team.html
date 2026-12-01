@@ -8,7 +8,7 @@
       <h1>{{ t('Team', 'الفريق') }}</h1>
     </div>
     <div class="head__actions">
-      @if (canManage()) {
+      @if (canManage() && !office) {
         <button type="button" class="btn" (click)="openTeam()">
           {{ t('+ Create team', '+ إنشاء فريق') }}
         </button>
@@ -32,15 +32,17 @@
       >
         {{ t('Employees', 'الموظفون') }}
       </button>
-      <button
-        class="tab"
-        role="tab"
-        [attr.aria-selected]="tab() === 'teams'"
-        [class.tab--on]="tab() === 'teams'"
-        (click)="tab.set('teams')"
-      >
-        {{ t('Teams', 'الفرق') }} · {{ groups().length }}
-      </button>
+      @if (!office) {
+        <button
+          class="tab"
+          role="tab"
+          [attr.aria-selected]="tab() === 'teams'"
+          [class.tab--on]="tab() === 'teams'"
+          (click)="tab.set('teams')"
+        >
+          {{ t('Teams', 'الفرق') }} · {{ groups().length }}
+        </button>
+      }
       @if (hierarchy()) {
         <button
           class="tab"

@@ -19,6 +19,8 @@ import {
   OFFICE_SALES_ROLES,
   TEAM_MEMBER_ROLES,
   ADMIN_ONLY_ROLES,
+  HR_MODULE_ROLES,
+  FINANCE_MODULE_ROLES,
   type TeamMember,
   type TeamRole,
   type SalesTeam,
@@ -72,11 +74,17 @@ export class Team {
     return (u?.company?.type ?? u?.workspace?.company?.type) === 'brokerage';
   }
   get roles(): readonly TeamRole[] {
+    const u = this.auth.user();
     // Offices have the office admin and sales agents only.
-    if (this.office) return TEAM_ROLES.filter((r) => r === 'agent');
-    if (this.isBrokerage)
-      return TEAM_ROLES.filter((r) => !(OFFICE_SALES_ROLES as readonly string[]).includes(r));
-    return TEAM_ROLES;
+    let list: readonly TeamRole[] = this.office
+      ? TEAM_ROLES.filter((r) => r === 'agent')
+      : this.isBrokerage
+        ? TEAM_ROLES.filter((r) => !(OFFICE_SALES_ROLES as readonly string[]).includes(r))
+        : TEAM_ROLES;
+    // HR/Finance roles only make sense once that module is on for the company.
+    if (!hrModuleEnabled(u)) list = list.filter((r) => !HR_MODULE_ROLES.includes(r));
+    if (!financeModuleEnabled(u)) list = list.filter((r) => !FINANCE_MODULE_ROLES.includes(r));
+    return list;
   }
   readonly roleNames: Record<TeamRole, { en: string; ar: string }> = {
     agent: { en: 'Sales Agent', ar: 'وكيل المبيعات' },

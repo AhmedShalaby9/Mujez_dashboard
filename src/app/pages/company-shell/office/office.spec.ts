@@ -318,3 +318,31 @@ it('shows compact filters and saves a clinic installment listing with unit detai
     rentMinor: null,
   });
 });
+
+it('immediate delivery (استلام فوري) hides and clears the delivery year', async () => {
+  const { c, f, request } = await setup('properties');
+  c.begin('property');
+  c.form = {
+    ...c.form,
+    title: 'Ready apartment',
+    ownerName: 'Owner',
+    ownerPhone: '1001234567',
+    cityId: 'city',
+    areaName: 'Maadi',
+    address: 'Street 1',
+    area: 80,
+    rentPrice: '10k',
+    deliveryYear: 2028,
+  };
+  f.detectChanges();
+  expect(f.nativeElement.querySelector('input[name="deliveryYear"]')).not.toBeNull();
+  c.form = { ...c.form, immediateDelivery: true };
+  f.detectChanges();
+  await f.whenStable();
+  f.detectChanges();
+  expect(f.nativeElement.querySelector('input[name="deliveryYear"]')).toBeNull();
+  await c.save();
+  expect(
+    request.mock.calls.find(([p, b]) => p.endsWith('/properties') && b)?.[1].data,
+  ).toMatchObject({ immediateDelivery: true, deliveryYear: null });
+});

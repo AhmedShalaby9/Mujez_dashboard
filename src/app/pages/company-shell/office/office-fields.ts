@@ -131,6 +131,12 @@ export const propertyFields: OfficeField[] = [
   { ...num('floor', 'Floor', 'الدور'), min: -10 },
   { key: 'finish', en: 'Finishing', ar: 'التشطيب' },
   {
+    key: 'immediateDelivery',
+    en: 'Immediate delivery (ready now)',
+    ar: 'استلام فوري',
+    type: 'checkbox',
+  },
+  {
     key: 'deliveryYear',
     en: 'Delivery year',
     ar: 'سنة الاستلام',

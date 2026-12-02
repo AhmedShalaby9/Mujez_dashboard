@@ -6,6 +6,7 @@ import { AuthService } from '../../../auth.service';
 import { RUNTIME_CONFIG } from '../../../runtime-config';
 import { CompanyUiState } from '../company-ui-state';
 import { activityTone } from '../activity-tone';
+import { STAGE_NAMES } from '../../../sales-api.service';
 @Component({
   selector: 'app-cold-calls',
   imports: [PersonPicker, FormsModule, RouterLink],
@@ -40,7 +41,6 @@ export class ColdCalls {
   readonly preview = signal<any>(null);
   readonly result = signal<any>(null);
   readonly owners = signal<any[]>([]);
-  readonly converting = signal<any>(null);
   readonly summary = signal<any>({});
   readonly options = signal<any>({ scope: 'own', canAssign: false });
   readonly detail = signal<any>(null);
@@ -78,6 +78,9 @@ export class ColdCalls {
     const v = this.outcomes.find((x) => x.key === key);
     return v ? this.t(v.en, v.ar) : this.t('Not called', 'لم يتم الاتصال');
   }
+  pipelineStatusLabel(status: string) {
+    return (STAGE_NAMES[this.ui.lang() === 'ar' ? 'ar' : 'en'] as Record<string, string>)[status];
+  }
   readonly tone = activityTone;
   activityLabel(kind: string) {
     return (
@@ -88,6 +91,7 @@ export class ColdCalls {
         assigned: this.t('Assignment', 'إسناد'),
         unassigned: this.t('Assignment removed', 'إلغاء الإسناد'),
         converted: this.t('Converted to lead', 'تحويل إلى عميل'),
+        pipeline_status: this.t('Moved on pipeline', 'تحريك في البايبلاين'),
       }[kind] ?? kind
     );
   }
@@ -138,7 +142,7 @@ export class ColdCalls {
     this.selected.set(
       checked
         ? this.rows()
-            .filter((r) => !r.leadId)
+            .filter((r) => !r.leadId && !r.pipelineStatus)
             .map((r) => r.id)
         : [],
     );
@@ -226,7 +230,7 @@ export class ColdCalls {
   /** Take contacts back from their salesperson; they become unassigned. */
   async revoke(rows: any[] = this.selectedRows()) {
     const items = rows
-      .filter((r) => r.ownerId && !r.leadId)
+      .filter((r) => r.ownerId && !r.leadId && !r.pipelineStatus)
       .map((r) => ({ id: r.id, version: r.version }));
     if (this.saving() || !items.length) return;
     // A retry of the same revoke must reuse its request id.
@@ -472,15 +476,12 @@ export class ColdCalls {
   status = 'open';
   ownerId = '';
   file: File | null = null;
-  want = '';
-  segment = 'res';
   readonly importStep = signal<1 | 2 | 3>(1);
   readonly columns = signal<{ index: number; label: string | null }[]>([]);
   readonly columnSample = signal<string[][]>([]);
   nameColumn = '';
   phoneColumn = '';
   private requestId = '';
-  private convertId = '';
   private serial = 0;
   constructor() {
     void this.load();
@@ -667,33 +668,24 @@ export class ColdCalls {
       this.error.set((e as Error).message);
     }
   }
-  startConvert(row: any) {
-    this.converting.set(row);
-    this.want = '';
-    this.segment = 'res';
-    this.convertId = crypto.randomUUID();
-    this.error.set('');
-  }
-  async convert() {
-    const row = this.converting();
-    if (!row || this.saving() || !this.want.trim()) return;
+  private markPotentialId = '';
+  async markPotential(row: any) {
+    if (this.saving()) return;
     this.saving.set(true);
     this.error.set('');
+    this.markPotentialId = crypto.randomUUID();
     try {
-      const r = await this.auth.request('/api/v1/cold-calls/' + row.id + '/convert', {
-        requestId: this.convertId,
+      await this.auth.request('/api/v1/cold-calls/' + row.id + '/pipeline-status', {
+        requestId: this.markPotentialId,
         version: row.version,
-        want: this.want.trim(),
-        segment: this.segment,
+        status: 'potential',
       });
-      this.leadId.set(r.leadId);
       this.notice.set(
         this.t(
-          'Converted to a lead. It is now available in Leads and the pipeline.',
-          'تم التحويل إلى عميل محتمل وأصبح متاحًا في العملاء والـPipeline.',
+          'Moved onto the pipeline as Potential. It stays a cold call and never becomes a lead.',
+          'تم نقله إلى الـPipeline كـ"محتمل". يظل مكالمة باردة ولا يتحول إلى عميل.',
         ),
       );
-      this.converting.set(null);
       await this.load();
     } catch (e) {
       this.error.set((e as Error).message);

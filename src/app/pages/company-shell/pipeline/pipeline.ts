@@ -42,7 +42,7 @@ export class Pipeline {
     const user = this.auth.user();
     return (user?.company?.type ?? user?.workspace?.company?.type) === 'brokerage';
   });
-  readonly stages = computed(() => this.isBrokerage() ? BROKERAGE_LEAD_STATUSES : SALES_STAGES);
+  readonly stages = computed(() => (this.isBrokerage() ? BROKERAGE_LEAD_STATUSES : SALES_STAGES));
   readonly stageNames = computed(() => STAGE_NAMES[this.lang()]);
   readonly money = salesMoney;
   readonly deals = signal<SalesDeal[]>([]);
@@ -59,16 +59,17 @@ export class Pipeline {
   readonly canManage = computed(
     () => this.auth.user()?.permissions.includes('pipeline.manage') ?? false,
   );
-  readonly canMove = computed(() =>
-    this.auth.user()?.permissions.includes(this.isBrokerage() ? 'leads.manage' : 'pipeline.manage') ?? false,
+  readonly canMove = computed(
+    () =>
+      this.auth
+        .user()
+        ?.permissions.includes(this.isBrokerage() ? 'leads.manage' : 'pipeline.manage') ?? false,
   );
   boardStatus(d: SalesDeal) {
     return this.isBrokerage() ? (d.brokerageStatus ?? 'new_lead') : d.stage;
   }
   isClosed(status: string) {
-    return this.isBrokerage()
-      ? CLOSED_BROKERAGE_STATUSES.includes(status)
-      : isClosedStage(status);
+    return this.isBrokerage() ? CLOSED_BROKERAGE_STATUSES.includes(status) : isClosedStage(status);
   }
   readonly columns = computed(() =>
     this.stages().map((stage) => ({
@@ -206,11 +207,21 @@ export class Pipeline {
     this.error.set('');
     this.formError.set('');
     try {
-      await this.api.write(this.isBrokerage() ? 'leads/' + d.leadId + '/status' : 'pipeline/' + d.id + '/stage', {
-        requestId,
-        version: d.leadVersion,
-        [this.isBrokerage() ? 'status' : 'stage']: stage,
-      });
+      if (d.kind === 'cold_call')
+        await this.api.write('cold-calls/' + d.coldCallId + '/pipeline-status', {
+          requestId,
+          version: d.version,
+          status: stage,
+        });
+      else
+        await this.api.write(
+          this.isBrokerage() ? 'leads/' + d.leadId + '/status' : 'pipeline/' + d.id + '/stage',
+          {
+            requestId,
+            version: d.leadVersion,
+            [this.isBrokerage() ? 'status' : 'stage']: stage,
+          },
+        );
       await this.reload();
     } catch (e) {
       this.error.set((e as Error).message);
@@ -226,7 +237,7 @@ export class Pipeline {
     this.formRequest = crypto.randomUUID();
     this.draft = d
       ? {
-          leadId: d.leadId,
+          leadId: d.leadId ?? '',
           title: d.title?.en ?? '',
           titleAr: d.title?.ar ?? '',
           type: d.type ?? '',

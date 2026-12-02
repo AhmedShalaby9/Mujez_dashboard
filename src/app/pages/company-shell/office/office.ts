@@ -102,6 +102,7 @@ export class Office {
       if (['rentPrice', 'deposit', 'minLeaseMonths'].includes(field.key))
         return type === 'rent' || type === 'rent_furnished' || type === 'both';
       if (field.key === 'furnishing') return type !== 'rent_furnished';
+      if (field.key === 'deliveryYear') return !this.form.immediateDelivery;
       return true;
     });
   }
@@ -123,7 +124,10 @@ export class Office {
       [this.t('Building', 'العمارة'), dash(x.buildingNumber)],
       [this.t('Unit', 'الوحدة'), dash(x.unitNumber)],
       [this.t('Finishing', 'التشطيب'), dash(x.finish)],
-      [this.t('Delivery year', 'سنة الاستلام'), dash(x.deliveryYear)],
+      [
+        this.t('Delivery', 'التسليم'),
+        x.immediateDelivery ? this.t('Immediate delivery', 'استلام فوري') : dash(x.deliveryYear),
+      ],
       [this.t('Property additions', 'إضافات العقار'), dash(x.additions)],
       [this.t('Available from', 'متاح من'), dash(d.booking?.leaseEnd || x.availableOn)],
       [this.t('Last confirmation', 'آخر تأكيد'), dash(x.verifiedOn)],
@@ -407,7 +411,22 @@ export class Office {
         { key: 'city', en: 'Project', ar: 'مشروع', options: this.cityOptions(true) },
         { key: 'finish', en: 'Finishing', ar: 'التشطيب' },
         { key: 'groupName', en: 'Group / compound', ar: 'المجموعة / الكمبوند' },
+        { key: 'buildingNumber', en: 'Building number', ar: 'رقم العمارة' },
+        {
+          key: 'unitNumber',
+          en: 'Unit number (exact)',
+          ar: 'رقم الوحدة (مطابقة تامة)',
+        },
         { key: 'deliveryYear', en: 'Delivery year', ar: 'سنة الاستلام', type: 'number' },
+        {
+          key: 'immediateDelivery',
+          en: 'Delivery',
+          ar: 'التسليم',
+          options: [
+            ['true', 'Immediate delivery only', 'استلام فوري فقط'],
+            ['false', 'Has a delivery year', 'له سنة استلام'],
+          ],
+        },
         { key: 'minFloor', en: 'Minimum floor', ar: 'أقل دور', type: 'number' },
         { key: 'maxFloor', en: 'Maximum floor', ar: 'أعلى دور', type: 'number' },
         { key: 'verifiedBefore', en: 'Last confirmed before', ar: 'آخر تأكيد قبل', type: 'date' },
@@ -577,6 +596,7 @@ export class Office {
         floor: null,
         finish: '',
         additions: '',
+        immediateDelivery: false,
         deliveryYear: null,
         salePrice: '',
         downPayment: '',
@@ -1019,8 +1039,11 @@ export class Office {
         rentMinor: d.purpose !== 'sale' ? this.amount(f.rentPrice) : null,
         depositMinor: d.purpose !== 'sale' ? this.amount(f.deposit) : null,
         minLeaseMonths: d.purpose !== 'sale' ? Number(f.minLeaseMonths) : 1,
+        immediateDelivery: !!f.immediateDelivery,
         deliveryYear:
-          f.deliveryYear === '' || f.deliveryYear == null ? null : Number(f.deliveryYear),
+          f.immediateDelivery || f.deliveryYear === '' || f.deliveryYear == null
+            ? null
+            : Number(f.deliveryYear),
         availableOn: f.availableOn || null,
         verifiedOn: f.verifiedOn || null,
         negotiable: !!f.negotiable,

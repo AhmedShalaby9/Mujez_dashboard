@@ -25,6 +25,11 @@ export const ADMIN_ONLY_ROLES: readonly string[] = [
   'hr_manager',
   'sales_admin',
 ];
+/** Roles that only make sense once their module is on -- the Team page
+ * hides them from the assignable list otherwise. Sales/ladder roles and
+ * Employee aren't module-gated: they're core to every company. */
+export const HR_MODULE_ROLES: readonly string[] = ['hr_officer', 'hr_manager', 'payroll_officer'];
+export const FINANCE_MODULE_ROLES: readonly string[] = ['accountant', 'finance_manager'];
 export const TEAM_ROLES = [
   ...OFFICE_SALES_ROLES,
   ...BROKERAGE_SALES_ROLES,

@@ -19,6 +19,10 @@ export const routes: Routes = [
   },
   { path: 'activate/company', loadComponent: () => import('./activate').then((m) => m.Activate) },
   { path: 'activate/team', loadComponent: () => import('./activate').then((m) => m.Activate) },
+  {
+    path: 'reset-password/team',
+    loadComponent: () => import('./activate').then((m) => m.Activate),
+  },
   { path: 'activate', loadComponent: () => import('./activate').then((m) => m.Activate) },
   { path: '', loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
   {

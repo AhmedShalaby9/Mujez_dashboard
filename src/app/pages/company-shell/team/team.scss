@@ -64,6 +64,15 @@ tr.off td {
     font-size: 12px;
   }
 }
+.link-send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  a {
+    text-decoration: none;
+  }
+}
 
 .team-members {
   border: 1px solid #e2e2dc;

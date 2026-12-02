@@ -291,6 +291,14 @@ export class TeamApi {
       expiresAt: string;
     }>;
   }
+  /** A one-time link (24 hours) for an active member to choose a new password. */
+  passwordReset(id: string) {
+    return this.auth.request('/api/v1/team/' + id + '/password-reset', {}) as Promise<{
+      token: string;
+      expiresAt: string;
+      email: string;
+    }>;
+  }
   revoke(id: string) {
     return this.auth.request('/api/v1/team/' + id + '/revoke', {});
   }

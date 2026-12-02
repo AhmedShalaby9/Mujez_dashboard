@@ -453,6 +453,44 @@ export class Team {
   readonly inviteError = signal('');
   readonly inviting = signal(false);
   readonly inviteLink = signal('');
+  /** Whether the link dialog shows an invitation or a password reset link. */
+  readonly linkKind = signal<'invite' | 'reset'>('invite');
+  /** Message the admin sends with the link, by WhatsApp or email. */
+  readonly linkMessage = computed(() =>
+    this.linkKind() === 'reset'
+      ? this.t(
+          'Hi ' +
+            this.inviteName() +
+            ', use this link to choose a new Mujez password (works once, within 24 hours): ',
+          'مرحبًا ' +
+            this.inviteName() +
+            '، استخدم هذا الرابط لاختيار كلمة مرور جديدة على موجز (يعمل مرة واحدة خلال ٢٤ ساعة): ',
+        ) + this.inviteLink()
+      : this.t(
+          'Hi ' +
+            this.inviteName() +
+            ', activate your Mujez account with this link (works once, within 24 hours): ',
+          'مرحبًا ' +
+            this.inviteName() +
+            '، فعّل حسابك على موجز من هذا الرابط (يعمل مرة واحدة خلال ٢٤ ساعة): ',
+        ) + this.inviteLink(),
+  );
+  readonly whatsappHref = computed(
+    () => 'https://wa.me/?text=' + encodeURIComponent(this.linkMessage()),
+  );
+  readonly emailHref = computed(
+    () =>
+      'mailto:' +
+      encodeURIComponent(this.inviteEmail()) +
+      '?subject=' +
+      encodeURIComponent(
+        this.linkKind() === 'reset'
+          ? 'Reset your Mujez password · إعادة تعيين كلمة المرور'
+          : 'Activate your Mujez account · تفعيل حسابك',
+      ) +
+      '&body=' +
+      encodeURIComponent(this.linkMessage()),
+  );
   readonly createdMember = signal<TeamMember | null>(null);
 
   constructor() {
@@ -486,6 +524,7 @@ export class Team {
     this.inviteDraft.set(this.inviteInitial);
     this.inviteError.set('');
     this.inviteLink.set('');
+    this.linkKind.set('invite');
     this.createdMember.set(null);
   }
   closeInvite() {
@@ -543,11 +582,32 @@ export class Team {
     this.error.set('');
     try {
       const r = await this.api.resend(m.id);
+      this.linkKind.set('invite');
       this.inviteLink.set(location.origin + '/activate/team#token=' + r.token);
       this.inviteOpen.set(true);
       this.inviteName.set(m.name);
       this.inviteEmail.set(m.email);
       await this.reload();
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.busy.set(null);
+    }
+  }
+
+  /** Creates a one-time link for an active member to choose a new password. */
+  async resetPassword(m: TeamMember) {
+    if (this.busy()) return;
+    this.busy.set(m.id);
+    this.error.set('');
+    try {
+      const r = await this.api.passwordReset(m.id);
+      this.linkKind.set('reset');
+      this.inviteLink.set(location.origin + '/reset-password/team#token=' + r.token);
+      this.inviteName.set(m.name);
+      this.inviteEmail.set(r.email || m.email);
+      this.createdMember.set(null);
+      this.inviteOpen.set(true);
     } catch (e) {
       this.error.set((e as Error).message);
     } finally {

@@ -2,9 +2,10 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
+import { isStrongPassword, PasswordRules } from './password-rules';
 @Component({
   selector: 'app-change-password',
-  imports: [FormsModule],
+  imports: [FormsModule, PasswordRules],
   template: `<main>
     <section>
       <p>Mujez · موچز</p>
@@ -41,7 +42,7 @@ import { AuthService } from './auth.service';
             minlength="12"
             maxlength="256"
         /></label>
-        <p>At least 12 characters · ١٢ حرفًا على الأقل</p>
+        <app-password-rules [password]="next" [confirm]="confirm" />
         @if (error()) {
           <p role="alert">{{ error() }}</p>
         }
@@ -65,10 +66,15 @@ export class ChangePassword {
   async save() {
     if (this.busy()) return;
     this.error.set('');
-    if (this.next.length < 12 || this.next !== this.confirm || this.next === this.current) {
-      this.error.set(
-        'Use matching passwords of at least 12 characters, different from the temporary password. استخدم كلمة مرور مختلفة ومطابقة للتأكيد، بطول ١٢ حرفًا على الأقل.',
-      );
+    const problem = !isStrongPassword(this.next)
+      ? 'The new password does not meet all the rules below. كلمة المرور الجديدة لا تستوفي كل الشروط.'
+      : this.next !== this.confirm
+        ? 'Passwords do not match. كلمتا المرور غير متطابقتين.'
+        : this.next === this.current
+          ? 'Choose a password different from the temporary one. اختر كلمة مرور مختلفة عن المؤقتة.'
+          : '';
+    if (problem) {
+      this.error.set(problem);
       return;
     }
     this.busy.set(true);

@@ -334,7 +334,11 @@
               >
               <select disabled>
                 <option>
-                  {{ lang() === 'ar' ? '12 حرفًا على الأقل' : 'At least 12 characters' }}
+                  {{
+                    lang() === 'ar'
+                      ? '12 حرفًا على الأقل، بحرف كبير وصغير ورقم ورمز'
+                      : '12+ characters with upper, lower, number and symbol'
+                  }}
                 </option>
               </select>
             </label>

@@ -146,6 +146,19 @@
                       >
                         {{ t('Permissions', 'الصلاحيات') }}
                       </button>
+                      @if (m.status === 'active' && canManageAccount(m)) {
+                        <button
+                          type="button"
+                          class="btn btn--sm"
+                          [attr.aria-label]="
+                            t('Reset password for ', 'إعادة تعيين كلمة مرور ') + m.name
+                          "
+                          [disabled]="!!busy() || loading()"
+                          (click)="resetPassword(m)"
+                        >
+                          {{ t('Reset password', 'إعادة تعيين كلمة المرور') }}
+                        </button>
+                      }
                     }
                   }
                 </td>
@@ -305,17 +318,33 @@
   >
     @if (inviteLink()) {
       <div class="dialog__head">
-        <span class="dialog__title">{{ t('Invitation ready', 'الدعوة جاهزة') }}</span>
-        <span class="dialog__body">{{
-          t(
-            'Share this link with ' +
-              (inviteName() || 'the new member') +
-              '. It works once and expires in 24 hours.',
-            'شارك هذا الرابط مع ' +
-              (inviteName() || 'العضو الجديد') +
-              '. يعمل مرة واحدة وتنتهي صلاحيته خلال 24 ساعة.'
-          )
-        }}</span>
+        @if (linkKind() === 'reset') {
+          <span class="dialog__title">{{
+            t('Password reset link ready', 'رابط إعادة تعيين كلمة المرور جاهز')
+          }}</span>
+          <span class="dialog__body">{{
+            t(
+              'Send this link to ' +
+                inviteName() +
+                '. It works once, expires in 24 hours, and signs them out of other devices when used. Their current password keeps working until then.',
+              'أرسل هذا الرابط إلى ' +
+                inviteName() +
+                '. يعمل مرة واحدة خلال 24 ساعة، ويسجّل خروجه من الأجهزة الأخرى عند استخدامه. كلمة المرور الحالية تظل تعمل حتى ذلك الحين.'
+            )
+          }}</span>
+        } @else {
+          <span class="dialog__title">{{ t('Invitation ready', 'الدعوة جاهزة') }}</span>
+          <span class="dialog__body">{{
+            t(
+              'Share this link with ' +
+                (inviteName() || 'the new member') +
+                '. It works once and expires in 24 hours.',
+              'شارك هذا الرابط مع ' +
+                (inviteName() || 'العضو الجديد') +
+                '. يعمل مرة واحدة وتنتهي صلاحيته خلال 24 ساعة.'
+            )
+          }}</span>
+        }
       </div>
       <div class="dialog__main">
         <div class="link-row">
@@ -327,6 +356,16 @@
             (focus)="$any($event.target).select()"
           />
           <button type="button" class="btn" (click)="copyLink()">{{ t('Copy', 'نسخ') }}</button>
+        </div>
+        <div class="link-send">
+          <a class="btn btn--sm" [href]="whatsappHref()" target="_blank" rel="noopener">{{
+            t('Send on WhatsApp', 'إرسال على واتساب')
+          }}</a>
+          @if (inviteEmail()) {
+            <a class="btn btn--sm" [href]="emailHref()">{{
+              t('Send by email', 'إرسال بالبريد')
+            }}</a>
+          }
         </div>
       </div>
       <div class="dialog__foot">

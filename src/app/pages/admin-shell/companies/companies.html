@@ -474,6 +474,18 @@
           }}</b>
         </div>
         <div class="kv">
+          <span>{{ lang() === 'ar' ? 'الحضور والانصراف' : 'Attendance' }}</span>
+          <b>{{
+            c.attendanceEnabled
+              ? lang() === 'ar'
+                ? 'مفعّل'
+                : 'Enabled'
+              : lang() === 'ar'
+                ? 'معطّل'
+                : 'Disabled'
+          }}</b>
+        </div>
+        <div class="kv">
           <span>{{ lang() === 'ar' ? 'الذكاء الاصطناعي' : 'AI module' }}</span
           ><b>{{
             c.aiEnabled !== false
@@ -508,9 +520,7 @@
       </div>
 
       <div class="sect">
-        <span class="sect__label">{{
-          lang() === 'ar' ? 'حساب المسؤول' : 'ADMIN ACCOUNT'
-        }}</span>
+        <span class="sect__label">{{ lang() === 'ar' ? 'حساب المسؤول' : 'ADMIN ACCOUNT' }}</span>
         @if (ownerLoading()) {
           <p class="muted">{{ lang() === 'ar' ? 'جار التحميل…' : 'Loading admin…' }}</p>
         }
@@ -995,6 +1005,18 @@
           lang() === 'ar'
             ? 'الموظفون والأقسام والمستندات والإجازات. لا يؤثر على صلاحيات CRM.'
             : 'Employees, departments, documents and leave. CRM access is unchanged.'
+        }}</small>
+      </label>
+      <label class="field">
+        <span>{{ lang() === 'ar' ? 'الحضور والانصراف' : 'Attendance' }}</span>
+        <select name="attendanceEnabled" [(ngModel)]="draft.attendanceEnabled">
+          <option [ngValue]="false">{{ lang() === 'ar' ? 'معطّل' : 'Disabled' }}</option>
+          <option [ngValue]="true">{{ lang() === 'ar' ? 'مفعّل' : 'Enabled' }}</option>
+        </select>
+        <small>{{
+          lang() === 'ar'
+            ? 'الحضور وحده بدون الموارد البشرية: كل مستخدم يسجل حضوره وانصرافه، والمسؤول يرى التقرير.'
+            : 'Attendance without HR: every user checks in and out; the admin sees the report.'
         }}</small>
       </label>
       <label class="field"

@@ -31,6 +31,7 @@ interface Form {
   website: string;
   plan: PlanKey;
   hrEnabled: boolean;
+  attendanceEnabled: boolean;
   financeEnabled: boolean;
   aiEnabled: boolean;
   maxUsers: number;
@@ -129,6 +130,7 @@ export class CreateCompany {
     website: '',
     plan: 'pro',
     hrEnabled: false,
+    attendanceEnabled: false,
     financeEnabled: false,
     aiEnabled: false,
     maxUsers: 20,
@@ -178,7 +180,7 @@ export class CreateCompany {
   );
 
   readonly moduleChoices: {
-    key: 'aiEnabled' | 'financeEnabled' | 'hrEnabled';
+    key: 'aiEnabled' | 'financeEnabled' | 'hrEnabled' | 'attendanceEnabled';
     en: string;
     ar: string;
     descriptionEn: string;
@@ -204,6 +206,15 @@ export class CreateCompany {
       ar: 'وحدة الموارد البشرية',
       descriptionEn: 'Employees, documents, attendance, leave, advances and assets.',
       descriptionAr: 'الموظفون والمستندات والحضور والإجازات والسلف والعهد.',
+    },
+    {
+      key: 'attendanceEnabled',
+      en: 'Attendance',
+      ar: 'الحضور والانصراف',
+      descriptionEn:
+        'Attendance on its own, without HR: every user checks in and out (with location) and the admin sees the report.',
+      descriptionAr:
+        'الحضور وحده بدون الموارد البشرية: كل مستخدم يسجل حضوره وانصرافه (مع الموقع) والمسؤول يرى التقرير.',
     },
   ];
   readonly types = TYPES;
@@ -432,6 +443,7 @@ export class CreateCompany {
             .map((k) => [k, p[k]]),
         ),
         hrEnabled: p.hrEnabled ?? false,
+        attendanceEnabled: p.attendanceEnabled ?? false,
         financeEnabled: p.financeEnabled ?? false,
         aiEnabled: p.aiEnabled ?? false,
         maxUsers: p.maxUsers ?? 20,
@@ -547,6 +559,7 @@ export class CreateCompany {
       phone: '',
       website: '',
       hrEnabled: false,
+      attendanceEnabled: false,
       financeEnabled: false,
       aiEnabled: false,
       maxUsers: 20,

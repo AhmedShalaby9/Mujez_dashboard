@@ -33,6 +33,7 @@ interface Usage {
 
 interface Company {
   hrEnabled?: boolean;
+  attendanceEnabled?: boolean;
   financeEnabled?: boolean;
   aiEnabled?: boolean;
   slug: string;
@@ -493,6 +494,7 @@ export class Companies {
     website: '',
     plan: 'starter',
     hrEnabled: false,
+    attendanceEnabled: false,
     financeEnabled: false,
     aiEnabled: false,
   };
@@ -538,6 +540,7 @@ export class Companies {
           website: company.website,
           plan: company.plan,
           hrEnabled: company.hrEnabled !== false,
+          attendanceEnabled: company.attendanceEnabled === true,
           financeEnabled: company.financeEnabled !== false,
           aiEnabled: company.aiEnabled !== false,
         }
@@ -552,6 +555,7 @@ export class Companies {
           website: '',
           plan: defaultPlan,
           hrEnabled: false,
+          attendanceEnabled: false,
           financeEnabled: false,
           aiEnabled: false,
         };

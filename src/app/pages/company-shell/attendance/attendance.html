@@ -395,8 +395,32 @@
                       }}</small>
                     }
                   </td>
-                  <td>{{ time(r.checkIn) }}</td>
-                  <td>{{ time(r.checkOut) }}</td>
+                  <td>
+                    {{ time(r.checkIn) }}
+                    @if (r.checkInLocation) {
+                      <a
+                        class="place"
+                        [href]="mapLink(r.checkInLocation)"
+                        target="_blank"
+                        rel="noopener"
+                        [title]="t('Check-in location', 'مكان تسجيل الحضور')"
+                        >{{ t('Location', 'الموقع') }}</a
+                      >
+                    }
+                  </td>
+                  <td>
+                    {{ time(r.checkOut) }}
+                    @if (r.checkOutLocation) {
+                      <a
+                        class="place"
+                        [href]="mapLink(r.checkOutLocation)"
+                        target="_blank"
+                        rel="noopener"
+                        [title]="t('Check-out location', 'مكان تسجيل الانصراف')"
+                        >{{ t('Location', 'الموقع') }}</a
+                      >
+                    }
+                  </td>
                   <td>{{ hours(r.workedMinutes) }}</td>
                   <td>{{ hours(r.lateMinutes) }}</td>
                   <td>

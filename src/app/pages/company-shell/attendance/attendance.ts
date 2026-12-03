@@ -157,9 +157,11 @@ export class Attendance {
     this.saving.set(true);
     this.error.set('');
     try {
+      const location = await this.currentLocation();
       await this.auth.request('/api/v1/attendance/punch', {
         requestId: crypto.randomUUID(),
         action,
+        ...(location ? { location } : {}),
       });
       this.notice.set(
         action === 'in'
@@ -172,6 +174,34 @@ export class Attendance {
     } finally {
       this.saving.set(false);
     }
+  }
+  /** The device location sent with a punch, when the browser allows it. It is
+   * recorded for the admin only; a punch never waits more than a few seconds
+   * for it and never fails without it. */
+  private currentLocation() {
+    return new Promise<{ lat: number; lng: number; accuracy: number } | null>((done) => {
+      if (!('geolocation' in navigator)) return done(null);
+      const timer = setTimeout(() => done(null), 8000);
+      navigator.geolocation.getCurrentPosition(
+        (p) => {
+          clearTimeout(timer);
+          done({
+            lat: Math.round(p.coords.latitude * 1e6) / 1e6,
+            lng: Math.round(p.coords.longitude * 1e6) / 1e6,
+            accuracy: Math.round(p.coords.accuracy),
+          });
+        },
+        () => {
+          clearTimeout(timer);
+          done(null);
+        },
+        { enableHighAccuracy: true, timeout: 7000, maximumAge: 60000 },
+      );
+    });
+  }
+  /** Google Maps link for a recorded punch location. */
+  mapLink(l: { lat: number; lng: number } | null | undefined) {
+    return l ? 'https://www.google.com/maps?q=' + l.lat + ',' + l.lng : '';
   }
   time(x: string | null) {
     return x

@@ -108,6 +108,16 @@ export const hrTeamRedirect: CanActivateFn = () => {
 export function aiModuleEnabled(u: User | null | undefined) {
   return !!u && u.company?.aiEnabled !== false;
 }
+/** The floating AI chat is offered to the company owner only, once the AI module is on. */
+export function aiChatAvailable(u: User | null | undefined) {
+  return (
+    !!u &&
+    !u.workspace &&
+    u.pool === 'company_admin' &&
+    u.role === 'company_owner' &&
+    aiModuleEnabled(u)
+  );
+}
 export function financeModuleEnabled(u: User | null | undefined) {
   return !!u && u.company?.financeEnabled !== false;
 }

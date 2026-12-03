@@ -2,12 +2,14 @@ import { officeWorkspace } from '../../auth.service';
 import { canCreateLead } from '../../auth.service';
 import {
   aiModuleEnabled,
+  aiChatAvailable,
   financeModuleEnabled,
   hasAccountingAccess,
   brokerageCompany,
   hasAccountingSelf,
   hasPayrollAccess,
 } from '../../auth.service';
+import { AiChatWidget } from '../../ai-chat-widget';
 import { hasFinanceAccess } from '../../auth.service';
 import { visibleCompanyRoles } from '../../company-role-labels';
 import { NavigationState, RouteSkeleton } from '../../route-skeleton';
@@ -334,7 +336,7 @@ const COPY: Record<Lang, Copy> = {
 
 @Component({
   selector: 'app-company-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, RouteSkeleton],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, RouteSkeleton, AiChatWidget],
   templateUrl: './company-shell.html',
   styleUrls: [
     '../admin-shell/admin-sidebar.scss',
@@ -793,6 +795,7 @@ export class CompanyShell {
       (!u?.workspace && u?.pool === 'company_admin' && !!this.leaveContext()?.self)
     );
   });
+  readonly canSeeAiChat = computed(() => aiChatAvailable(this.auth.user()));
   /** Top-bar search goes to Leads (there is no global search endpoint yet). */
   readonly searchResults = signal<Array<{ id: string; name: string; type: string; route: string }>>(
     [],

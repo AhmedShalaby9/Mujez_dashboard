@@ -1,0 +1,72 @@
+<div class="ai-chat" [attr.dir]="lang() === 'ar' ? 'rtl' : 'ltr'">
+  @if (open()) {
+    <section
+      class="ai-chat__panel"
+      role="dialog"
+      aria-modal="false"
+      [attr.aria-label]="t('AI assistant', 'المساعد الذكي')"
+    >
+      <div class="ai-chat__head">
+        <span class="ai-chat__title">{{ t('AI assistant', 'المساعد الذكي') }}</span>
+        <button
+          type="button"
+          class="ai-chat__close"
+          (click)="toggle()"
+          [attr.aria-label]="t('Close', 'إغلاق')"
+        >
+          ×
+        </button>
+      </div>
+      <div class="ai-chat__body">
+        @for (m of messages(); track $index) {
+          <p class="ai-chat__msg" [class.ai-chat__msg--user]="m.from === 'user'">{{ m.text }}</p>
+        }
+        @if (thinking()) {
+          <p class="ai-chat__msg ai-chat__msg--thinking">
+            {{ t('Thinking…', 'جارٍ التفكير…') }}
+          </p>
+        }
+      </div>
+      <form class="ai-chat__foot" (ngSubmit)="send()">
+        <input
+          type="text"
+          [(ngModel)]="draft"
+          name="draft"
+          [placeholder]="t('Ask anything…', 'اسأل أي شيء…')"
+          [disabled]="thinking()"
+          autocomplete="off"
+        />
+        <button
+          type="submit"
+          [disabled]="thinking() || !draft.trim()"
+          [attr.aria-label]="t('Send', 'إرسال')"
+        >
+          {{ t('Send', 'إرسال') }}
+        </button>
+      </form>
+    </section>
+  }
+  <button
+    type="button"
+    class="ai-chat__fab"
+    [class.ai-chat__fab--on]="open()"
+    (click)="toggle()"
+    [attr.aria-label]="t('AI assistant', 'المساعد الذكي')"
+  >
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path
+        d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 20l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"
+      />
+    </svg>
+  </button>
+</div>

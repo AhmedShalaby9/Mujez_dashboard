@@ -1,5 +1,6 @@
 import { officeWorkspace } from '../../auth.service';
 import { canCreateLead } from '../../auth.service';
+import { attendanceEnabled, attendanceForEveryone, managesAttendance } from '../../auth.service';
 import {
   aiModuleEnabled,
   financeModuleEnabled,
@@ -454,6 +455,14 @@ export class CompanyShell {
       if (item.path === 'ai-analytics' && !aiModuleEnabled(u)) return false;
       if (item.path === 'dashboard') return hasCrmWorkspace(u);
       if (item.path === 'employee') return employeeArea(u);
+      // Attendance also runs as its own module, without the rest of HR.
+      if (['my-attendance', 'hr/attendance', 'hr/work-schedules'].includes(item.path)) {
+        if (!attendanceEnabled(u)) return false;
+        if (attendanceForEveryone(u))
+          return item.path === 'my-attendance'
+            ? !!this.attendanceContext()?.self
+            : managesAttendance(u);
+      }
       if (
         (item.path.startsWith('hr/') ||
           [
@@ -769,6 +778,17 @@ export class CompanyShell {
     }
   }
   private readonly initLeave = void this.loadLeaveContext();
+  /** Attendance context, loaded only for the Attendance module (HR uses the leave context). */
+  readonly attendanceContext = signal<{ self: unknown } | null>(null);
+  async loadAttendanceContext() {
+    if (!attendanceForEveryone(this.auth.user())) return this.attendanceContext.set(null);
+    try {
+      this.attendanceContext.set(await this.auth.request('/api/v1/attendance/context'));
+    } catch {
+      this.attendanceContext.set(null);
+    }
+  }
+  private readonly initAttendance = void this.loadAttendanceContext();
   private readonly initAlerts = void this.loadAlerts();
   private readonly initAnnouncements = void this.loadAnnouncements();
   private readonly initNotifications = void this.notificationFeed.refresh();
@@ -790,7 +810,8 @@ export class CompanyShell {
     const u = this.auth.user();
     return (
       hasLeaveSelf(u) ||
-      (!u?.workspace && u?.pool === 'company_admin' && !!this.leaveContext()?.self)
+      (!u?.workspace && u?.pool === 'company_admin' && !!this.leaveContext()?.self) ||
+      (attendanceForEveryone(u) && !!this.attendanceContext()?.self)
     );
   });
   /** Top-bar search goes to Leads (there is no global search endpoint yet). */

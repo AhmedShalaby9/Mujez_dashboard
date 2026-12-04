@@ -456,6 +456,13 @@
                         </div>
                       }
                     }
+                    @if (m.action; as act) {
+                      <app-ai-action
+                        [action]="act"
+                        [messageId]="m.id"
+                        (changed)="actionChanged(m.id, $event)"
+                      />
+                    }
                     <div class="ai-foot">
                       @if (m.areas?.length) {
                         <span class="ai-src">
@@ -561,8 +568,8 @@
               <p>
                 {{
                   t(
-                    'Ask about your sales team, agents, cold calls and deals. Mujez AI answers from your company’s live CRM data.',
-                    'اسأل عن فريق المبيعات والموظفين والمكالمات والصفقات. يجيب موجز AI من بيانات شركتك الحية.'
+                    'Ask about your sales team, agents, cold calls and deals, or ask it to add a lead, assign one or create a task. You review every action before it is saved.',
+                    'اسأل عن فريق المبيعات والموظفين والمكالمات والصفقات، أو اطلب إضافة عميل أو تعيينه أو إنشاء مهمة. بتراجع كل إجراء قبل ما يتحفظ.'
                   )
                 }}
               </p>

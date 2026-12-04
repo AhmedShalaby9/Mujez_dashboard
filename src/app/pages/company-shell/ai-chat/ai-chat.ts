@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ApiError, AuthService } from '../../../auth.service';
 import { CompanyUiState } from '../company-ui-state';
+import { AiAction, type AiChatAction } from './ai-action';
 
 export interface AiChatVisual {
   type: 'table' | 'bar';
@@ -19,6 +20,7 @@ export interface AiChatMessage {
   content: string;
   visual: AiChatVisual | null;
   areas?: string[];
+  action?: AiChatAction | null;
   createdAt?: string;
   pending?: boolean;
 }
@@ -72,9 +74,9 @@ const SUGGESTIONS: [string, string, string][] = [
     'M5 20V11M12 20V5M19 20v-6',
   ],
   [
-    'Who are my salespeople?',
-    'مين موظفين المبيعات عندي؟',
-    'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0',
+    'Add a new lead and assign it to an agent',
+    'ضيف عميل جديد وعيّنه لموظف',
+    'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6',
   ],
 ];
 const DAY = 864e5;
@@ -116,7 +118,7 @@ export function answerParts(content: string): AnswerPart[] {
 
 @Component({
   selector: 'app-ai-chat',
-  imports: [FormsModule],
+  imports: [FormsModule, AiAction],
   templateUrl: './ai-chat.html',
   styleUrl: './ai-chat.scss',
 })
@@ -440,6 +442,15 @@ export class AiChat implements OnDestroy {
       this.sending.set(false);
     }
   }
+  /** Keeps an answer's action card in sync after it was saved or dismissed. */
+  actionChanged(messageId: string, action: AiChatAction) {
+    this.current.update((c) =>
+      c
+        ? { ...c, messages: c.messages.map((m) => (m.id === messageId ? { ...m, action } : m)) }
+        : c,
+    );
+    if (action.status === 'done') this.flash(this.t('Saved in the CRM', 'تم الحفظ في النظام'));
+  }
   /** Regenerate: ask the question behind the last answer again. */
   regenerate() {
     const msgs = this.current()?.messages ?? [];
@@ -548,6 +559,8 @@ export class AiChat implements OnDestroy {
           ? `**${this.t('You', 'أنت')}:** ${m.content}`
           : `**Mujez AI:**\n\n${m.content}`,
       );
+      if (m.action?.status === 'done' && m.action.resultLabel)
+        lines.push('', `✓ ${m.action.resultLabel}`);
       if (m.visual?.type === 'table' && m.visual.columns && m.visual.rows) {
         lines.push(
           '',

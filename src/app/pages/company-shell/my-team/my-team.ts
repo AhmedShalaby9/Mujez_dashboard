@@ -32,6 +32,7 @@ export class MyTeam {
   readonly ar = computed(() => this.ui.lang() === 'ar');
   private readonly api = inject(TeamApi);
   readonly coldOutcomes: { key: ColdCallOutcome; en: string; ar: string }[] = [
+    { key: 'answered', en: 'Answered', ar: 'رد' },
     { key: 'no_answer', en: 'No answer', ar: 'لا يرد' },
     { key: 'busy', en: 'Busy', ar: 'مشغول' },
     { key: 'wrong_number', en: 'Wrong number', ar: 'رقم غير صحيح' },

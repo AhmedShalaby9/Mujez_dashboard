@@ -9,6 +9,7 @@ const coldMetrics = {
   convertedToLeads: 3,
   overdueCallbacks: 2,
   outcomes: {
+    answered: 2,
     no_answer: 4,
     busy: 1,
     wrong_number: 1,
@@ -373,6 +374,7 @@ describe('My team cold call performance', () => {
       convertedToLeads: 0,
       overdueCallbacks: 0,
       outcomes: {
+        answered: 0,
         no_answer: 0,
         busy: 0,
         wrong_number: 0,

@@ -915,6 +915,7 @@
           <th>{{ t('Phone', 'الهاتف') }}</th>
           <th>{{ t('Source', 'المصدر') }}</th>
           <th>{{ t('Owner', 'المسؤول') }}</th>
+          <th>{{ t('Last comment', 'آخر تعليق') }}</th>
           <th>{{ t('Outcome', 'النتيجة') }}</th>
           <th>{{ t('Next callback — Cairo', 'المتابعة القادمة — القاهرة') }}</th>
           <th>{{ t('Actions', 'الإجراءات') }}</th>
@@ -944,6 +945,17 @@
                 <small class="until"
                   >{{ t('Until', 'حتى') }} {{ date(r.assignmentExpiresAt) }}</small
                 >
+              }
+            </td>
+            <td class="last-comment">
+              @if (r.lastComment) {
+                <span class="last-comment__text" [title]="r.lastComment">{{ r.lastComment }}</span>
+                <small class="until"
+                  >{{ r.lastCommentBy ? r.lastCommentBy + ' · ' : ''
+                  }}{{ date(r.lastCommentAt) }}</small
+                >
+              } @else {
+                —
               }
             </td>
             <td>
@@ -1015,7 +1027,7 @@
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="options().canAssign ? 8 : 7">
+            <td [attr.colspan]="options().canAssign ? 9 : 8">
               {{
                 loading()
                   ? t('Loading…', 'جار التحميل…')

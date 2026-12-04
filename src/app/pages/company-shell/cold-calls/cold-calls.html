@@ -437,12 +437,24 @@
               }}</small></label
             >
             <label class="field note-field"
-              ><span>{{ t('Comment (optional)', 'تعليق (اختياري)') }}</span
+              ><span>{{
+                activityMode === 'call' && callOutcome === 'answered'
+                  ? t('What did the contact say? (required)', 'العميل قال إيه؟ (مطلوب)')
+                  : t('Comment (optional)', 'تعليق (اختياري)')
+              }}</span
               ><textarea
                 [(ngModel)]="notes"
                 maxlength="2000"
                 rows="3"
                 [disabled]="saving()"
+                [placeholder]="
+                  activityMode === 'call' && callOutcome === 'answered'
+                    ? t(
+                        'e.g. Interested in a 2-bedroom in New Cairo, budget 5M, call back after Eid',
+                        'مثلًا: مهتم بشقة غرفتين في التجمع، ميزانيته 5 مليون، نكلمه بعد العيد'
+                      )
+                    : ''
+                "
               ></textarea>
             </label>
           </div>

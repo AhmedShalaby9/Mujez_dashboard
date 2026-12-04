@@ -128,15 +128,13 @@ export const hrTeamRedirect: CanActivateFn = () => {
 export function aiModuleEnabled(u: User | null | undefined) {
   return !!u && u.company?.aiEnabled !== false;
 }
-/** The floating AI chat is offered to the company owner only, once the AI module is on. */
+/** Ask Mujez AI is for the company owner and company admins (sales_admin),
+ * once the AI module is on. */
 export function aiChatAvailable(u: User | null | undefined) {
-  return (
-    !!u &&
-    !u.workspace &&
-    u.pool === 'company_admin' &&
-    u.role === 'company_owner' &&
-    aiModuleEnabled(u)
-  );
+  if (!u || u.workspace || !aiModuleEnabled(u)) return false;
+  const owner = u.pool === 'company_admin' && u.role === 'company_owner';
+  const admin = u.pool === 'company_user' && (u.roles ?? [u.role]).includes('sales_admin');
+  return owner || admin;
 }
 export function financeModuleEnabled(u: User | null | undefined) {
   return !!u && u.company?.financeEnabled !== false;
@@ -335,6 +333,7 @@ export const companyGuard: CanActivateFn = async (route) => {
       return router.parseUrl('/company/office/dashboard');
   }
   if (route.data['aiView'] && !aiModuleEnabled(u)) return router.parseUrl(companyHomePath(u));
+  if (route.data['aiChat'] && !aiChatAvailable(u)) return router.parseUrl(companyHomePath(u));
   if (u?.pool === 'platform' && !u?.workspace) return router.createUrlTree(['/admin/dashboard']);
   const isOwner =
     u?.pool === 'company_admin' &&

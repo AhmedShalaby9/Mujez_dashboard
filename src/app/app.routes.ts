@@ -577,6 +577,11 @@ export const routes: Routes = [
           import('./pages/company-shell/marketing/marketing').then((m) => m.Marketing),
       },
       {
+        path: 'ai',
+        data: { aiChat: true },
+        loadComponent: () => import('./pages/company-shell/ai-chat/ai-chat').then((m) => m.AiChat),
+      },
+      {
         path: 'ai-analytics',
         data: { permission: 'reports.read', ownerOnly: true, aiView: true },
         loadComponent: () =>

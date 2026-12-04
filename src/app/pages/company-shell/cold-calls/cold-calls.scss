@@ -211,6 +211,18 @@ details {
 .tbl td {
   vertical-align: top;
 }
+.last-comment {
+  min-width: 180px;
+  max-width: 280px;
+  white-space: normal;
+}
+.last-comment__text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.4;
+}
 .until {
   display: block;
   margin-top: 4px;

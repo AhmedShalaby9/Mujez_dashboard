@@ -449,18 +449,6 @@
           <span>{{ L().drawerFields.adminEmail }}</span
           ><b dir="ltr">{{ c.adminEmail }}</b>
         </div>
-        @if (c.phone) {
-          <div class="kv">
-            <span>{{ L().drawerFields.phone }}</span
-            ><b dir="ltr">{{ c.phone }}</b>
-          </div>
-        }
-        @if (c.website) {
-          <div class="kv">
-            <span>{{ L().drawerFields.website }}</span
-            ><b dir="ltr">{{ c.website }}</b>
-          </div>
-        }
         <div class="kv">
           <span>{{ lang() === 'ar' ? 'وحدة الموارد البشرية' : 'HR module' }}</span>
           <b>{{
@@ -971,14 +959,6 @@
           [(ngModel)]="draft.adminEmail"
           required
           maxlength="254"
-      /></label>
-      <label class="field"
-        ><span>{{ lang() === 'ar' ? 'الهاتف' : 'Phone' }}</span
-        ><input type="text" name="phone" dir="ltr" [(ngModel)]="draft.phone" maxlength="160"
-      /></label>
-      <label class="field"
-        ><span>{{ lang() === 'ar' ? 'الموقع' : 'Website' }}</span
-        ><input type="text" name="website" dir="ltr" [(ngModel)]="draft.website" maxlength="160"
       /></label>
       <label class="field"
         ><span>{{ lang() === 'ar' ? 'نوع الشركة' : 'Company type' }}</span

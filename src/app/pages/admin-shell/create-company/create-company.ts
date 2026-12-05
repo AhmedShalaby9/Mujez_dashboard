@@ -27,8 +27,6 @@ interface Form {
   type: string;
   city: string;
   adminEmail: string;
-  phone: string;
-  website: string;
   plan: PlanKey;
   hrEnabled: boolean;
   attendanceEnabled: boolean;
@@ -126,8 +124,6 @@ export class CreateCompany {
     type: 'brokerage',
     city: 'New Cairo',
     adminEmail: '',
-    phone: '',
-    website: '',
     plan: 'pro',
     hrEnabled: false,
     attendanceEnabled: false,
@@ -144,9 +140,6 @@ export class CreateCompany {
   readonly x = signal({
     country: 'EG',
     address: '',
-    companyEmail: '',
-    tax: '',
-    cr: '',
     aName: '',
     aPhone: '',
     aTitle: '',
@@ -331,14 +324,6 @@ export class CreateCompany {
             ? t('Lowercase letters, numbers and hyphens', 'حروف إنجليزية صغيرة وأرقام وشرطات')
             : '',
         city: !f.city.trim() ? req : '',
-        phone:
-          f.phone.replace(/\D/g, '').length < 8
-            ? t('Enter a valid phone number', 'أدخل رقمًا صحيحًا')
-            : '',
-        website:
-          f.website && !/^(https?:\/\/[^\s]+|[^\s:/]+\.[^\s/]+)$/.test(f.website)
-            ? t('Enter a valid website', 'أدخل موقعًا صحيحًا')
-            : '',
       },
       {
         adminEmail: !EMAIL.test(f.adminEmail.trim())
@@ -414,9 +399,6 @@ export class CreateCompany {
       ...(x.amount ? { customContract: this.contractTerms() } : {}),
       country: x.country,
       address: x.address,
-      companyEmail: x.companyEmail || undefined,
-      taxNumber: x.tax,
-      crNumber: x.cr,
       cycle: x.cycle,
       paymentMethod: ['card', 'bank', 'instapay'].includes(x.pay) ? x.pay : 'bank',
       owner: x.aName.trim()
@@ -458,9 +440,6 @@ export class CreateCompany {
         endsOn: p.customContract?.endsOn ?? '',
         country: p.country ?? x.country,
         address: p.address ?? '',
-        companyEmail: p.companyEmail ?? '',
-        tax: p.taxNumber ?? '',
-        cr: p.crNumber ?? '',
         cycle: p.cycle ?? 'monthly',
         pay: p.paymentMethod ?? 'bank',
         aName: p.owner?.name ?? '',
@@ -556,8 +535,6 @@ export class CreateCompany {
       nameAr: '',
       slug: '',
       adminEmail: '',
-      phone: '',
-      website: '',
       hrEnabled: false,
       attendanceEnabled: false,
       financeEnabled: false,

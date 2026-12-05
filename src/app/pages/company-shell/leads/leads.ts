@@ -1,7 +1,6 @@
 import { PersonPicker } from '../../../shared/person-picker';
 import { CompactAmountDirective } from '../../../compact-amount.directive';
 import { PhoneInput } from '../../../phone-input';
-import { LeadUnitRecommendations } from './lead-unit-recommendations';
 import { Router, ActivatedRoute } from '@angular/router';
 import type { CompanyTask } from '../../../tasks-api.service';
 import {
@@ -17,7 +16,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { CompanyUiState } from '../company-ui-state';
 import { activityTone } from '../activity-tone';
-import { AuthService, ApiError, aiModuleEnabled, canCreateLead } from '../../../auth.service';
+import { AuthService, ApiError, canCreateLead } from '../../../auth.service';
 import {
   SalesApi,
   SALES_STAGES,
@@ -34,7 +33,7 @@ import {
 import { InventoryApi } from '../../../inventory-api.service';
 @Component({
   selector: 'app-leads',
-  imports: [PersonPicker, CompactAmountDirective, PhoneInput, FormsModule, LeadUnitRecommendations],
+  imports: [PersonPicker, CompactAmountDirective, PhoneInput, FormsModule],
   templateUrl: './leads.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
@@ -46,7 +45,6 @@ import { InventoryApi } from '../../../inventory-api.service';
 })
 export class Leads {
   private readonly ui = inject(CompanyUiState);
-  readonly aiModuleEnabled = aiModuleEnabled;
   readonly auth = inject(AuthService);
   readonly api = inject(SalesApi);
   private readonly inventory = inject(InventoryApi);

@@ -161,6 +161,7 @@ type NavEntry = NavHead | NavItem;
 interface Notification {
   id: string;
   path: string;
+  query: Record<string, string>;
   title: string;
   time: string;
   attention: boolean;
@@ -192,12 +193,16 @@ const EN_NAV: NavEntry[] = [
   { kind: 'item', label: 'Pipeline', path: 'pipeline' },
   { kind: 'item', label: 'Leads', path: 'leads' },
   { kind: 'item', label: 'Deals', path: 'deals' },
-  { kind: 'item', label: 'Commissions', path: 'deal-commissions' },
   { kind: 'item', label: 'Cold calls', path: 'cold-calls' },
-  { kind: 'item', label: 'Contacts', path: 'contacts' },
-  { kind: 'item', label: 'Calendar', path: 'calendar' },
-  { kind: 'item', label: 'Tasks', path: 'tasks' },
   { kind: 'item', label: 'My team', path: 'my-team' },
+  { kind: 'head', label: 'Tasks & calendar' },
+  { kind: 'item', label: 'Tasks', path: 'tasks' },
+  { kind: 'item', label: 'Calendar', path: 'calendar' },
+  { kind: 'item', label: 'Contacts', path: 'contacts' },
+  { kind: 'head', label: 'Contracts & commissions' },
+  { kind: 'item', label: 'Contracts', path: 'contracts' },
+  { kind: 'item', label: 'Commissions', path: 'deal-commissions' },
+  { kind: 'item', label: 'Commissions', path: 'commissions' },
   { kind: 'head', label: 'Catalog' },
   { kind: 'item', label: 'Developers', path: 'catalog/developers' },
   { kind: 'item', label: 'Compounds', path: 'catalog/compounds' },
@@ -218,8 +223,6 @@ const EN_NAV: NavEntry[] = [
   { kind: 'item', label: 'Finance settings', path: 'finance/settings' },
   { kind: 'item', label: 'Payroll', path: 'payroll' },
   { kind: 'item', label: 'My financial statement', path: 'my-finance' },
-  { kind: 'item', label: 'Contracts', path: 'contracts' },
-  { kind: 'item', label: 'Commissions', path: 'commissions' },
   { kind: 'item', label: 'Documents', path: 'documents' },
   { kind: 'head', label: 'Growth' },
   { kind: 'item', label: 'Marketing', path: 'marketing' },
@@ -256,12 +259,16 @@ const AR_NAV: NavEntry[] = [
   { kind: 'item', label: 'مراحل الصفقات', path: 'pipeline' },
   { kind: 'item', label: 'العملاء المحتملون', path: 'leads' },
   { kind: 'item', label: 'الصفقات', path: 'deals' },
-  { kind: 'item', label: 'العمولات', path: 'deal-commissions' },
   { kind: 'item', label: 'المكالمات الباردة', path: 'cold-calls' },
-  { kind: 'item', label: 'جهات الاتصال', path: 'contacts' },
-  { kind: 'item', label: 'التقويم', path: 'calendar' },
-  { kind: 'item', label: 'المهام', path: 'tasks' },
   { kind: 'item', label: 'فريقي', path: 'my-team' },
+  { kind: 'head', label: 'المهام والتقويم' },
+  { kind: 'item', label: 'المهام', path: 'tasks' },
+  { kind: 'item', label: 'التقويم', path: 'calendar' },
+  { kind: 'item', label: 'جهات الاتصال', path: 'contacts' },
+  { kind: 'head', label: 'العقود والعمولات' },
+  { kind: 'item', label: 'العقود', path: 'contracts' },
+  { kind: 'item', label: 'العمولات', path: 'deal-commissions' },
+  { kind: 'item', label: 'العمولات', path: 'commissions' },
   { kind: 'head', label: 'الكتالوج' },
   { kind: 'item', label: 'المطوّرون', path: 'catalog/developers' },
   { kind: 'item', label: 'الكمباوندات', path: 'catalog/compounds' },
@@ -282,8 +289,6 @@ const AR_NAV: NavEntry[] = [
   { kind: 'item', label: 'إعدادات الحسابات', path: 'finance/settings' },
   { kind: 'item', label: 'الرواتب', path: 'payroll' },
   { kind: 'item', label: 'كشف حسابي', path: 'my-finance' },
-  { kind: 'item', label: 'العقود', path: 'contracts' },
-  { kind: 'item', label: 'العمولات', path: 'commissions' },
   { kind: 'item', label: 'المستندات', path: 'documents' },
   { kind: 'head', label: 'النمو' },
   { kind: 'item', label: 'التسويق', path: 'marketing' },
@@ -404,7 +409,9 @@ export class CompanyShell {
       .slice(0, 10)
       .map((n) => ({
         id: n.id,
-        path: n.route,
+        // Routes may carry a query (e.g. /company/leads?leadId=…).
+        path: n.route.split('?')[0],
+        query: Object.fromEntries(new URLSearchParams(n.route.split('?')[1] ?? '')),
         title: n.title,
         time: new Date(n.createdAt).toLocaleString(this.lang() === 'ar' ? 'ar-EG' : 'en-GB'),
         attention: !n.readAt,

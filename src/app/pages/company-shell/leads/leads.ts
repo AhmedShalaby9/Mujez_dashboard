@@ -65,6 +65,7 @@ export class Leads {
   );
   readonly projects = signal<Array<{ id: string; name: { en: string; ar: string } }>>([]);
   readonly wantTypes = signal<string[]>([]);
+  private linkedLead = '';
   readonly campaignOptions = signal<any[]>([]);
   readonly campaignTotal = signal(0);
   campaignPage = 0;
@@ -165,8 +166,12 @@ export class Leads {
   async copyRows() {
     const rows = this.bulkSelectedLeads
       .map((l) =>
-        [this.name(l), l.phone, this.stageNames()[this.leadStage(l)] ?? l.stage, l.owner?.name ?? '']
-          .join('\t'),
+        [
+          this.name(l),
+          l.phone,
+          this.stageNames()[this.leadStage(l)] ?? l.stage,
+          l.owner?.name ?? '',
+        ].join('\t'),
       )
       .join('\n');
     try {
@@ -201,7 +206,10 @@ export class Leads {
     await this.saveTags(l, [...l.tags, tag]);
   }
   async removeTag(l: SalesLead, tag: string) {
-    await this.saveTags(l, l.tags.filter((t) => t !== tag));
+    await this.saveTags(
+      l,
+      l.tags.filter((t) => t !== tag),
+    );
   }
   private async saveTags(l: SalesLead, tags: string[]) {
     try {
@@ -210,7 +218,9 @@ export class Leads {
         tags,
       });
       this.leads.update((rows) =>
-        rows.map((r) => (r.id === l.id ? { ...r, tags: updated.tags, version: updated.version } : r)),
+        rows.map((r) =>
+          r.id === l.id ? { ...r, tags: updated.tags, version: updated.version } : r,
+        ),
       );
       if (this.selected()?.id === l.id)
         this.selected.set({ ...this.selected()!, tags: updated.tags, version: updated.version });
@@ -313,11 +323,16 @@ export class Leads {
       }
       // Any value works; the shell sends a timestamp so repeated clicks re-trigger.
       if (p.get('new') && this.canCreate()) this.openNew();
+      // ?leadId= (e.g. from a notification) opens that lead, also when the
+      // page is already open.
+      const linked = p.get('leadId');
+      if (linked && linked !== this.linkedLead && /^[0-9a-f-]{36}$/i.test(linked)) {
+        this.linkedLead = linked;
+        void this.open(linked);
+      }
     });
     this.destroy.onDestroy(() => sub?.unsubscribe());
     void this.loadOwners();
-    const linked = this.route?.snapshot.queryParamMap.get('leadId');
-    if (linked && /^[0-9a-f-]{36}$/i.test(linked)) void this.open(linked);
     this.destroy.onDestroy(() => {
       this.serial++;
       this.detailSerial++;
@@ -335,10 +350,9 @@ export class Leads {
     }
     if (this.canProjects()) {
       try {
-        const r = await this.inventory.get<{ items: Array<{ id: string; name: { en: string; ar: string } }> }>(
-          'projects',
-          { limit: '100', archived: 'active' },
-        );
+        const r = await this.inventory.get<{
+          items: Array<{ id: string; name: { en: string; ar: string } }>;
+        }>('projects', { limit: '100', archived: 'active' });
         this.projects.set(r.items);
       } catch {
         /* Project picker stays empty; not fatal to the lead form. */

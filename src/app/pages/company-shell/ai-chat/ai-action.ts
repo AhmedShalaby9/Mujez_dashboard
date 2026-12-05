@@ -2,6 +2,7 @@ import { Component, computed, inject, input, OnInit, output, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiError, AuthService } from '../../../auth.service';
+import { PhoneInput } from '../../../phone-input';
 import { CompanyUiState } from '../company-ui-state';
 
 export interface AiLeadMatch {
@@ -38,7 +39,7 @@ const SOURCES: [string, string, string][] = [
 
 @Component({
   selector: 'app-ai-action',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PhoneInput],
   templateUrl: './ai-action.html',
   styleUrl: './ai-action.scss',
 })
@@ -55,6 +56,8 @@ export class AiAction implements OnInit {
   }
 
   readonly people = signal<Person[]>([]);
+  /** Unit types for "What they want", the same list the lead form uses. */
+  readonly wantTypes = signal<string[]>([]);
   readonly loadingPeople = signal(true);
   readonly saving = signal(false);
   readonly error = signal('');
@@ -91,7 +94,7 @@ export class AiAction implements OnInit {
   ngOnInit() {
     const v = this.action().values ?? {};
     this.name = v['name'] ?? '';
-    this.phone = v['phone'] ?? '';
+    this.phone = egyptPhone(v['phone'] ?? '');
     this.want = v['want'] ?? '';
     this.source = v['source'] ?? '';
     this.email = v['email'] ?? '';
@@ -116,6 +119,8 @@ export class AiAction implements OnInit {
       } else {
         const r = await this.auth.request('/api/v1/leads/options');
         this.people.set(r.owners ?? []);
+        this.wantTypes.set(r.wantTypes ?? []);
+        this.matchWant();
       }
     } catch {
       this.people.set([]);
@@ -124,14 +129,33 @@ export class AiAction implements OnInit {
     }
   }
 
+  /** The AI may describe the request in words ("3BR in New Cairo"): use the
+   * matching unit type when there is one, and keep the rest as the comment. */
+  private matchWant() {
+    const said = this.want.trim();
+    if (!said) return;
+    const types = this.wantTypes();
+    const exact = types.find((w) => w.toLowerCase() === said.toLowerCase());
+    const inside = types
+      .filter((w) =>
+        new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(said),
+      )
+      .sort((a, b) => b.length - a.length)[0];
+    const pick = exact ?? inside ?? '';
+    if (!exact) {
+      const note = this.t('Looking for: ', 'يبحث عن: ') + said;
+      this.comment = this.comment ? note + '\n' + this.comment : note;
+      this.showOptional.set(true);
+    }
+    this.want = pick;
+  }
   /** Required fields still empty, in the order the form shows them. */
   missing() {
     const k = this.action().kind;
     const m: string[] = [];
     if (k === 'create_lead') {
       if (this.name.trim().length < 2) m.push(this.t('Name', 'الاسم'));
-      if (this.phone.replace(/\D/g, '').length < 8) m.push(this.t('Phone', 'الموبايل'));
-      if (!this.want.trim()) m.push(this.t('Looking for', 'يبحث عن'));
+      if (!/^\+20\d{9,10}$/.test(this.phone)) m.push(this.t('Phone', 'الموبايل'));
       if (!this.source) m.push(this.t('Source', 'المصدر'));
     } else if (k === 'assign_lead') {
       if (!this.leadId) m.push(this.t('Lead', 'العميل'));
@@ -188,7 +212,7 @@ export class AiAction implements OnInit {
           requestId: this.requestId,
           name: this.name.trim(),
           phone: this.phone.trim(),
-          want: this.want.trim(),
+          want: this.want,
           source: this.source,
           ...(this.email.trim() ? { email: this.email.trim() } : {}),
           ...(this.budgetEgp && this.budgetEgp > 0
@@ -264,4 +288,13 @@ export class AiAction implements OnInit {
     if (a.kind === 'create_task') return { path: '/company/tasks', query: {} };
     return { path: '/company/leads', query: { leadId: a.resultId } };
   }
+}
+/** Normalizes an Egyptian number the AI passed ("01011223344",
+ * "+20 101 122 3344", "201011223344") to the phone field's "+20…" value. */
+export function egyptPhone(raw: string) {
+  const d = String(raw).replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('20') && d.length >= 11) return '+' + d;
+  if (d.startsWith('0') && d.length >= 10) return '+20' + d.slice(1);
+  return '+20' + d;
 }

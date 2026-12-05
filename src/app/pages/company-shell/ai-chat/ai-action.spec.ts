@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, AuthService } from '../../../auth.service';
 import { CompanyUiState } from '../company-ui-state';
-import { AiAction, type AiChatAction } from './ai-action';
+import { AiAction, egyptPhone, type AiChatAction } from './ai-action';
 
 const LEAD = '11111111-1111-4111-8111-111111111111';
 const AGENT = '22222222-2222-4222-8222-222222222222';
@@ -13,7 +13,11 @@ const tick = () => new Promise((r) => setTimeout(r));
 
 async function setup(action: AiChatAction, handler: (path: string, body?: any) => any) {
   const request = vi.fn(async (path: string, body?: any) => {
-    if (path === '/api/v1/leads/options') return { owners: [{ id: AGENT, name: 'Mahmoud Gamal' }] };
+    if (path === '/api/v1/leads/options')
+      return {
+        owners: [{ id: AGENT, name: 'Mahmoud Gamal' }],
+        wantTypes: ['Apartment', 'Villa', 'Pent House'],
+      };
     if (path === '/api/v1/tasks/options')
       return { assignees: [{ id: AGENT, name: 'Mahmoud Gamal' }] };
     if (path.endsWith('/action')) return { action: { ...action, ...body } };
@@ -57,10 +61,9 @@ describe('AI action form', () => {
       },
       (path) => (path === '/api/v1/leads' ? { id: LEAD } : null),
     );
-    expect(el.querySelector('.act__missing')!.textContent).toContain('Looking for');
     expect(el.querySelector('.act__missing')!.textContent).toContain('Source');
     expect(el.querySelector<HTMLButtonElement>('.act__btn--go')!.disabled).toBe(true);
-    c.want = '2BR in New Cairo';
+    c.want = 'Apartment';
     c.source = 'social';
     c.budgetEgp = 5000000;
     await c.confirm();
@@ -69,7 +72,7 @@ describe('AI action form', () => {
       expect.objectContaining({
         name: 'Ahmed Samir',
         phone: '+201011223344',
-        want: '2BR in New Cairo',
+        want: 'Apartment',
         source: 'social',
         ownerId: AGENT,
         budgetMinor: '500000000',
@@ -123,5 +126,26 @@ describe('AI action form', () => {
     );
     expect(el.querySelector('.act__grid')).toBeNull();
     expect(el.querySelector('.act__result')!.textContent).toContain('Call Ahmed');
+  });
+  it('uses the +20 phone field and the unit-type list, keeping the AI wording as the comment', async () => {
+    const { c, el } = await setup(
+      {
+        ...base,
+        kind: 'create_lead',
+        values: { name: 'Ahmed Samir', phone: '01011223344', want: '3BR apartment in New Cairo' },
+      },
+      () => null,
+    );
+    expect(c.phone).toBe('+201011223344');
+    expect(el.querySelector('app-phone-input')).not.toBeNull();
+    expect(c.want).toBe('Apartment');
+    expect(c.comment).toContain('Looking for: 3BR apartment in New Cairo');
+    expect(el.querySelector('.act__missing')!.textContent).not.toContain('want');
+  });
+  it('normalizes Egyptian numbers', () => {
+    expect(egyptPhone('01011223344')).toBe('+201011223344');
+    expect(egyptPhone('+20 101 122 3344')).toBe('+201011223344');
+    expect(egyptPhone('201011223344')).toBe('+201011223344');
+    expect(egyptPhone('')).toBe('');
   });
 });

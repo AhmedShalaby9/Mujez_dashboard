@@ -61,15 +61,20 @@
           /></label>
           <label class="f"
             ><span>{{ t('Phone', 'الموبايل') }} *</span
-            ><input [(ngModel)]="phone" maxlength="40" inputmode="tel" dir="ltr"
-          /></label>
-          <label class="f f--wide"
-            ><span>{{ t('Looking for', 'يبحث عن') }} *</span
-            ><input
-              [(ngModel)]="want"
-              maxlength="1000"
-              [placeholder]="t('e.g. 3BR apartment in New Cairo', 'مثلًا: شقة 3 غرف في التجمع')"
-          /></label>
+            ><app-phone-input
+              [(ngModel)]="phone"
+              [ariaLabel]="t('Phone', 'الموبايل')"
+            ></app-phone-input
+          ></label>
+          <label class="f"
+            ><span>{{ t('What they want (optional)', 'الطلب (اختياري)') }}</span
+            ><select [(ngModel)]="want">
+              <option value="">{{ t('Not set', 'غير محدد') }}</option>
+              @for (w of wantTypes(); track w) {
+                <option [value]="w">{{ w }}</option>
+              }
+            </select></label
+          >
           <label class="f"
             ><span>{{ t('Source', 'المصدر') }} *</span>
             <select [(ngModel)]="source">

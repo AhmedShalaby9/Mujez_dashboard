@@ -1,0 +1,49 @@
+name: Deploy dashboard to production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Write production runtime config
+        run: node scripts/write-runtime-config.mjs
+        env:
+          API_URL: https://api.mujez.net
+          DASHBOARD_URL: https://app.mujez.net
+      - run: npm run build
+      - name: Configure SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: bash deploy/staging/setup-ssh.sh
+      - name: Upload and deploy production release
+        env:
+          RELEASE_ID: ${{ github.sha }}-${{ github.run_id }}
+        run: |
+          incoming="/tmp/mujez-dashboard-$RELEASE_ID"
+          tar -czf "$RUNNER_TEMP/dashboard.tar.gz" -C dist/mujez-dashboard .
+          ssh staging-actions "install -d -m 700 $incoming"
+          scp "$RUNNER_TEMP/dashboard.tar.gz" deploy/staging/deploy.sh "staging-actions:$incoming/"
+          ssh staging-actions "chmod 700 $incoming/deploy.sh && bash $incoming/deploy.sh /var/www/mujez-production/releases $RELEASE_ID https://app.mujez.net"

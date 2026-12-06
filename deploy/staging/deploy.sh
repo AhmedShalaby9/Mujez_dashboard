@@ -15,6 +15,12 @@ test -L "$current"
 previous=$(readlink -f "$current")
 install -d -m 755 "$release"
 tar -xzf "/tmp/mujez-dashboard-$release_id/dashboard.tar.gz" -C "$release"
+# Angular's production builder emits the deployable site under `browser/`.
+# Flatten it into the release root so nginx serves index.html and runtime config.
+if [[ -d "$release/browser" ]]; then
+  cp -a "$release/browser/." "$release/"
+  rm -rf "$release/browser"
+fi
 test -s "$release/index.html"
 test -s "$release/runtime-config.json"
 printf '%s\n' "$release_id" > "$release/deployment-version.txt"

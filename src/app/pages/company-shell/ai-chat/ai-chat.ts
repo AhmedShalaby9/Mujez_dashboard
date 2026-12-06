@@ -141,6 +141,8 @@ export class AiChat implements OnDestroy {
   readonly loadingChat = signal(false);
   readonly view = signal<'chat' | 'history'>('chat');
   readonly sending = signal(false);
+  readonly recording = signal(false);
+  readonly transcribing = signal(false);
   readonly step = signal(0);
   readonly error = signal('');
   readonly usage = signal<{ daily: number; dailyLimit: number } | null>(null);
@@ -163,6 +165,9 @@ export class AiChat implements OnDestroy {
   private sub: Subscription;
   private stepTimer?: ReturnType<typeof setInterval>;
   private toastTimer?: ReturnType<typeof setTimeout>;
+  private recorder?: MediaRecorder;
+  private recordingStream?: MediaStream;
+  private recordingChunks: Blob[] = [];
 
   constructor() {
     void this.loadList();
@@ -185,6 +190,7 @@ export class AiChat implements OnDestroy {
     this.sub.unsubscribe();
     clearInterval(this.stepTimer);
     clearTimeout(this.toastTimer);
+    this.recordingStream?.getTracks().forEach((track) => track.stop());
   }
 
   // ---- derived ----
@@ -382,6 +388,64 @@ export class AiChat implements OnDestroy {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       void this.send();
+    }
+  }
+  async toggleRecording() {
+    if (this.transcribing()) return;
+    if (this.recording()) {
+      this.recorder?.stop();
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      this.error.set(this.t('Voice recording is not supported by this browser.', 'تسجيل الصوت غير مدعوم في هذا المتصفح.'));
+      return;
+    }
+    try {
+      this.recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((type) =>
+        MediaRecorder.isTypeSupported(type),
+      );
+      this.recordingChunks = [];
+      this.recorder = new MediaRecorder(this.recordingStream, preferred ? { mimeType: preferred } : undefined);
+      this.recorder.ondataavailable = (e) => {
+        if (e.data.size) this.recordingChunks.push(e.data);
+      };
+      this.recorder.onstop = () => void this.transcribeRecording();
+      this.recorder.start();
+      this.recording.set(true);
+      this.error.set('');
+    } catch {
+      this.recordingStream?.getTracks().forEach((track) => track.stop());
+      this.recordingStream = undefined;
+      this.error.set(this.t('Microphone access was denied.', 'تم رفض الوصول إلى الميكروفون.'));
+    }
+  }
+  private async transcribeRecording() {
+    this.recording.set(false);
+    this.recordingStream?.getTracks().forEach((track) => track.stop());
+    this.recordingStream = undefined;
+    const recorder = this.recorder;
+    this.recorder = undefined;
+    const blob = new Blob(this.recordingChunks, { type: recorder?.mimeType || 'audio/webm' });
+    this.recordingChunks = [];
+    if (!blob.size) return;
+    this.transcribing.set(true);
+    try {
+      const audioBase64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+      const result = await this.auth.request('/api/v1/ai-chat/transcribe', {
+        mimeType: blob.type || 'audio/webm',
+        audioBase64,
+      });
+      this.draft = `${this.draft.trim()}${this.draft.trim() ? ' ' : ''}${result.text}`;
+    } catch (e) {
+      this.error.set(this.message(e));
+    } finally {
+      this.transcribing.set(false);
     }
   }
   async send(raw?: string, intoCurrent = true) {

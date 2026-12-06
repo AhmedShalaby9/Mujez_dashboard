@@ -245,6 +245,17 @@ export class AuthService {
       if (watch) this.watched.update((n) => Math.max(0, n - 1));
     }
   }
+  async requestDelete(path: string) {
+    const response = await fetch(this.config.apiUrl + path, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new ApiError(response.status, body);
+    }
+    return response.json();
+  }
   private async rawRequest(path: string, body?: unknown) {
     const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
     const response = await fetch(this.config.apiUrl + path, {

@@ -305,4 +305,10 @@ export class TeamApi {
   status(id: string, action: 'disable' | 'enable') {
     return this.auth.request('/api/v1/team/' + id + '/status', { action });
   }
+  remove(id: string) {
+    return this.auth.requestDelete('/api/v1/team/' + encodeURIComponent(id)) as Promise<{
+      status: 'deleted';
+      userId: string;
+    }>;
+  }
 }

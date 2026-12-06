@@ -618,6 +618,17 @@
                 )
               }}</span>
               <div class="ai-box-actions">
+                @if (recording() || transcribing()) {
+                  <span class="ai-voice-status" [class.transcribing]="transcribing()" role="status" aria-live="polite">
+                    @if (recording()) {
+                      <span class="ai-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                      <span>{{ t('Recording… tap to stop', 'جارٍ التسجيل… اضغط للإيقاف') }}</span>
+                    } @else {
+                      <span class="ai-voice-spin" aria-hidden="true"></span>
+                      <span>{{ t('Transcribing…', 'جارٍ تحويل الصوت إلى نص…') }}</span>
+                    }
+                  </span>
+                }
                 <button
                   type="button"
                   class="ai-voice"

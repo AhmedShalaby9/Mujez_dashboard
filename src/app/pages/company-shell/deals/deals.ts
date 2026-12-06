@@ -21,6 +21,7 @@ import {
   type DealDocument,
   type DealOptions,
   type DealStatus,
+  financeNoteText,
 } from '../../../brokerage-deals-api.service';
 import { DealCommissionsApi, type CommissionEntry } from '../../../deal-commissions-api.service';
 import { CompanyUiState } from '../company-ui-state';
@@ -193,6 +194,7 @@ export class Deals {
   constructor() {
     if (this.isBrokerage()) void this.refreshAll();
   }
+  readonly financeNoteText = financeNoteText;
   t(en: string, ar: string) {
     return this.ar() ? ar : en;
   }

@@ -11,6 +11,7 @@ import {
   type CommissionEntry,
   type CommissionOptions,
 } from '../../../deal-commissions-api.service';
+import { financeNoteText } from '../../../brokerage-deals-api.service';
 
 const LIMIT = 30;
 type EntryRow = { userId: string; amount: string; note: string };
@@ -32,6 +33,7 @@ export class DealCommissions {
   private readonly route = inject(ActivatedRoute);
   readonly lang = this.ui.lang;
   readonly ar = computed(() => this.lang() === 'ar');
+  readonly financeNoteText = financeNoteText;
   t(en: string, ar: string) {
     return this.ar() ? ar : en;
   }

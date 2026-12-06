@@ -11,6 +11,8 @@ export interface CommissionEntry {
   clientName: string;
   unitValueMinor: string;
   posted: boolean;
+  financeNote?: string | null;
+  reversedAt?: string | null;
 }
 export interface CommissionOptions {
   deals: { id: string; clientName: string; unitValueMinor: string }[];

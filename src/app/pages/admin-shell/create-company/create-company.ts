@@ -27,10 +27,9 @@ interface Form {
   type: string;
   city: string;
   adminEmail: string;
-  phone: string;
-  website: string;
   plan: PlanKey;
   hrEnabled: boolean;
+  attendanceEnabled: boolean;
   financeEnabled: boolean;
   aiEnabled: boolean;
   maxUsers: number;
@@ -125,10 +124,9 @@ export class CreateCompany {
     type: 'brokerage',
     city: 'New Cairo',
     adminEmail: '',
-    phone: '',
-    website: '',
     plan: 'pro',
     hrEnabled: false,
+    attendanceEnabled: false,
     financeEnabled: false,
     aiEnabled: false,
     maxUsers: 20,
@@ -142,9 +140,6 @@ export class CreateCompany {
   readonly x = signal({
     country: 'EG',
     address: '',
-    companyEmail: '',
-    tax: '',
-    cr: '',
     aName: '',
     aPhone: '',
     aTitle: '',
@@ -178,7 +173,7 @@ export class CreateCompany {
   );
 
   readonly moduleChoices: {
-    key: 'aiEnabled' | 'financeEnabled' | 'hrEnabled';
+    key: 'aiEnabled' | 'financeEnabled' | 'hrEnabled' | 'attendanceEnabled';
     en: string;
     ar: string;
     descriptionEn: string;
@@ -204,6 +199,15 @@ export class CreateCompany {
       ar: 'وحدة الموارد البشرية',
       descriptionEn: 'Employees, documents, attendance, leave, advances and assets.',
       descriptionAr: 'الموظفون والمستندات والحضور والإجازات والسلف والعهد.',
+    },
+    {
+      key: 'attendanceEnabled',
+      en: 'Attendance',
+      ar: 'الحضور والانصراف',
+      descriptionEn:
+        'Attendance on its own, without HR: every user checks in and out (with location) and the admin sees the report.',
+      descriptionAr:
+        'الحضور وحده بدون الموارد البشرية: كل مستخدم يسجل حضوره وانصرافه (مع الموقع) والمسؤول يرى التقرير.',
     },
   ];
   readonly types = TYPES;
@@ -320,14 +324,6 @@ export class CreateCompany {
             ? t('Lowercase letters, numbers and hyphens', 'حروف إنجليزية صغيرة وأرقام وشرطات')
             : '',
         city: !f.city.trim() ? req : '',
-        phone:
-          f.phone.replace(/\D/g, '').length < 8
-            ? t('Enter a valid phone number', 'أدخل رقمًا صحيحًا')
-            : '',
-        website:
-          f.website && !/^(https?:\/\/[^\s]+|[^\s:/]+\.[^\s/]+)$/.test(f.website)
-            ? t('Enter a valid website', 'أدخل موقعًا صحيحًا')
-            : '',
       },
       {
         adminEmail: !EMAIL.test(f.adminEmail.trim())
@@ -403,9 +399,6 @@ export class CreateCompany {
       ...(x.amount ? { customContract: this.contractTerms() } : {}),
       country: x.country,
       address: x.address,
-      companyEmail: x.companyEmail || undefined,
-      taxNumber: x.tax,
-      crNumber: x.cr,
       cycle: x.cycle,
       paymentMethod: ['card', 'bank', 'instapay'].includes(x.pay) ? x.pay : 'bank',
       owner: x.aName.trim()
@@ -432,6 +425,7 @@ export class CreateCompany {
             .map((k) => [k, p[k]]),
         ),
         hrEnabled: p.hrEnabled ?? false,
+        attendanceEnabled: p.attendanceEnabled ?? false,
         financeEnabled: p.financeEnabled ?? false,
         aiEnabled: p.aiEnabled ?? false,
         maxUsers: p.maxUsers ?? 20,
@@ -446,9 +440,6 @@ export class CreateCompany {
         endsOn: p.customContract?.endsOn ?? '',
         country: p.country ?? x.country,
         address: p.address ?? '',
-        companyEmail: p.companyEmail ?? '',
-        tax: p.taxNumber ?? '',
-        cr: p.crNumber ?? '',
         cycle: p.cycle ?? 'monthly',
         pay: p.paymentMethod ?? 'bank',
         aName: p.owner?.name ?? '',
@@ -544,9 +535,8 @@ export class CreateCompany {
       nameAr: '',
       slug: '',
       adminEmail: '',
-      phone: '',
-      website: '',
       hrEnabled: false,
+      attendanceEnabled: false,
       financeEnabled: false,
       aiEnabled: false,
       maxUsers: 20,

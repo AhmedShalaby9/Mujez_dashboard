@@ -643,6 +643,28 @@ export class Team {
     }
   }
 
+  async remove(m: TeamMember) {
+    if (this.busy() || !this.isAdmin()) return;
+    const confirmed = window.confirm(
+      this.t(
+        `Delete ${m.name} permanently? This cannot be undone and will also delete this member's CRM, office, HR, team and other associated records.`,
+        `هل تريد حذف ${m.name} نهائيًا؟ لا يمكن التراجع عن ذلك، وسيتم أيضًا حذف سجلاته المرتبطة في الـ CRM والمكتب والموارد البشرية والفريق.`,
+      ),
+    );
+    if (!confirmed) return;
+    this.busy.set(m.id);
+    this.error.set('');
+    try {
+      await this.api.remove(m.id);
+      this.toast.set(this.t('Member and associations deleted', 'تم حذف العضو وكل السجلات المرتبطة به'));
+      await this.reload();
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.busy.set(null);
+    }
+  }
+
   async copyLink() {
     try {
       await navigator.clipboard.writeText(this.inviteLink());

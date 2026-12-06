@@ -33,6 +33,7 @@ interface Usage {
 
 interface Company {
   hrEnabled?: boolean;
+  attendanceEnabled?: boolean;
   financeEnabled?: boolean;
   aiEnabled?: boolean;
   slug: string;
@@ -43,8 +44,6 @@ interface Company {
   type: CompanyType;
   city: string;
   adminEmail: string;
-  phone: string;
-  website: string;
   plan: Plan;
   status: CompanyStatus;
   statusReason?: string | null;
@@ -215,8 +214,6 @@ interface Copy {
     plan: string;
     city: string;
     adminEmail: string;
-    phone: string;
-    website: string;
     users: string;
     mrr: string;
     created: string;
@@ -298,8 +295,6 @@ const COPY: Record<Lang, Copy> = {
       plan: 'Plan',
       city: 'City',
       adminEmail: 'Admin email',
-      phone: 'Phone',
-      website: 'Website',
       users: 'CRM users',
       mrr: 'MRR',
       created: 'Created',
@@ -390,8 +385,6 @@ const COPY: Record<Lang, Copy> = {
       plan: 'الخطة',
       city: 'المدينة',
       adminEmail: 'بريد المشرف',
-      phone: 'الهاتف',
-      website: 'الموقع الإلكتروني',
       users: 'مستخدمو CRM',
       mrr: 'الإيراد الشهري',
       created: 'تاريخ الإنشاء',
@@ -489,10 +482,9 @@ export class Companies {
     type: 'brokerage',
     city: '',
     adminEmail: '',
-    phone: '',
-    website: '',
     plan: 'starter',
     hrEnabled: false,
+    attendanceEnabled: false,
     financeEnabled: false,
     aiEnabled: false,
   };
@@ -534,10 +526,9 @@ export class Companies {
           type: company.type,
           city: company.city,
           adminEmail: company.adminEmail,
-          phone: company.phone,
-          website: company.website,
           plan: company.plan,
           hrEnabled: company.hrEnabled !== false,
+          attendanceEnabled: company.attendanceEnabled === true,
           financeEnabled: company.financeEnabled !== false,
           aiEnabled: company.aiEnabled !== false,
         }
@@ -548,10 +539,9 @@ export class Companies {
           type: 'brokerage',
           city: '',
           adminEmail: '',
-          phone: '',
-          website: '',
           plan: defaultPlan,
           hrEnabled: false,
+          attendanceEnabled: false,
           financeEnabled: false,
           aiEnabled: false,
         };

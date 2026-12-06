@@ -1,7 +1,9 @@
 import { officeWorkspace } from '../../auth.service';
 import { canCreateLead } from '../../auth.service';
+import { attendanceEnabled, attendanceForEveryone, managesAttendance } from '../../auth.service';
 import {
   aiModuleEnabled,
+  aiChatAvailable,
   financeModuleEnabled,
   hasAccountingAccess,
   brokerageCompany,
@@ -134,6 +136,7 @@ const COMPANY_ICONS: Record<string, string> = {
   marketing: 'M4 10v4h3l7 4V6l-7 4zM18 9a4 4 0 0 1 0 6',
   reports: 'M5 20V11M12 20V5M19 20v-6',
   'ai-analytics': 'M5 20V11M12 20V5M19 20v-6M3 3l2 2M18 3l2 2',
+  ai: 'M12 2c.6 4.8 2.6 6.8 7.4 7.4-4.8.6-6.8 2.6-7.4 7.4-.6-4.8-2.6-6.8-7.4-7.4C9.4 8.8 11.4 6.8 12 2zM19 15c.3 2 1 2.7 3 3-2 .3-2.7 1-3 3-.3-2-1-2.7-3-3 2-.3 2.7-1 3-3z',
   'lead-routing': 'M4 4h5v5H4zM15 15h5v5h-5zM15 4h5v5h-5zM9 6.5h6M6.5 9v8.5H15',
   'audit-log': 'M5 3h10l4 4v14H5zM9 12h6M9 16h6M9 8h3',
   'office/cities': 'M3 21h18M5 21V5h6v16M11 9h8v12',
@@ -158,6 +161,7 @@ type NavEntry = NavHead | NavItem;
 interface Notification {
   id: string;
   path: string;
+  query: Record<string, string>;
   title: string;
   time: string;
   attention: boolean;
@@ -189,12 +193,16 @@ const EN_NAV: NavEntry[] = [
   { kind: 'item', label: 'Pipeline', path: 'pipeline' },
   { kind: 'item', label: 'Leads', path: 'leads' },
   { kind: 'item', label: 'Deals', path: 'deals' },
-  { kind: 'item', label: 'Commissions', path: 'deal-commissions' },
   { kind: 'item', label: 'Cold calls', path: 'cold-calls' },
-  { kind: 'item', label: 'Contacts', path: 'contacts' },
-  { kind: 'item', label: 'Calendar', path: 'calendar' },
-  { kind: 'item', label: 'Tasks', path: 'tasks' },
   { kind: 'item', label: 'My team', path: 'my-team' },
+  { kind: 'head', label: 'Tasks & calendar' },
+  { kind: 'item', label: 'Tasks', path: 'tasks' },
+  { kind: 'item', label: 'Calendar', path: 'calendar' },
+  { kind: 'item', label: 'Contacts', path: 'contacts' },
+  { kind: 'head', label: 'Contracts & commissions' },
+  { kind: 'item', label: 'Contracts', path: 'contracts' },
+  { kind: 'item', label: 'Commissions', path: 'deal-commissions' },
+  { kind: 'item', label: 'Commissions', path: 'commissions' },
   { kind: 'head', label: 'Catalog' },
   { kind: 'item', label: 'Developers', path: 'catalog/developers' },
   { kind: 'item', label: 'Compounds', path: 'catalog/compounds' },
@@ -215,12 +223,11 @@ const EN_NAV: NavEntry[] = [
   { kind: 'item', label: 'Finance settings', path: 'finance/settings' },
   { kind: 'item', label: 'Payroll', path: 'payroll' },
   { kind: 'item', label: 'My financial statement', path: 'my-finance' },
-  { kind: 'item', label: 'Contracts', path: 'contracts' },
-  { kind: 'item', label: 'Commissions', path: 'commissions' },
   { kind: 'item', label: 'Documents', path: 'documents' },
   { kind: 'head', label: 'Growth' },
   { kind: 'item', label: 'Marketing', path: 'marketing' },
   { kind: 'item', label: 'Reports', path: 'reports' },
+  { kind: 'item', label: 'Ask Mujez AI', path: 'ai' },
   { kind: 'item', label: 'AI analytics', path: 'ai-analytics' },
   { kind: 'head', label: 'People' },
   { kind: 'item', label: 'Employee area', path: 'employee' },
@@ -252,12 +259,16 @@ const AR_NAV: NavEntry[] = [
   { kind: 'item', label: 'مراحل الصفقات', path: 'pipeline' },
   { kind: 'item', label: 'العملاء المحتملون', path: 'leads' },
   { kind: 'item', label: 'الصفقات', path: 'deals' },
-  { kind: 'item', label: 'العمولات', path: 'deal-commissions' },
   { kind: 'item', label: 'المكالمات الباردة', path: 'cold-calls' },
-  { kind: 'item', label: 'جهات الاتصال', path: 'contacts' },
-  { kind: 'item', label: 'التقويم', path: 'calendar' },
-  { kind: 'item', label: 'المهام', path: 'tasks' },
   { kind: 'item', label: 'فريقي', path: 'my-team' },
+  { kind: 'head', label: 'المهام والتقويم' },
+  { kind: 'item', label: 'المهام', path: 'tasks' },
+  { kind: 'item', label: 'التقويم', path: 'calendar' },
+  { kind: 'item', label: 'جهات الاتصال', path: 'contacts' },
+  { kind: 'head', label: 'العقود والعمولات' },
+  { kind: 'item', label: 'العقود', path: 'contracts' },
+  { kind: 'item', label: 'العمولات', path: 'deal-commissions' },
+  { kind: 'item', label: 'العمولات', path: 'commissions' },
   { kind: 'head', label: 'الكتالوج' },
   { kind: 'item', label: 'المطوّرون', path: 'catalog/developers' },
   { kind: 'item', label: 'الكمباوندات', path: 'catalog/compounds' },
@@ -278,12 +289,11 @@ const AR_NAV: NavEntry[] = [
   { kind: 'item', label: 'إعدادات الحسابات', path: 'finance/settings' },
   { kind: 'item', label: 'الرواتب', path: 'payroll' },
   { kind: 'item', label: 'كشف حسابي', path: 'my-finance' },
-  { kind: 'item', label: 'العقود', path: 'contracts' },
-  { kind: 'item', label: 'العمولات', path: 'commissions' },
   { kind: 'item', label: 'المستندات', path: 'documents' },
   { kind: 'head', label: 'النمو' },
   { kind: 'item', label: 'التسويق', path: 'marketing' },
   { kind: 'item', label: 'التقارير', path: 'reports' },
+  { kind: 'item', label: 'اسأل موجز AI', path: 'ai' },
   { kind: 'item', label: 'تحليلات الذكاء الاصطناعي', path: 'ai-analytics' },
   { kind: 'head', label: 'الموارد البشرية' },
   { kind: 'item', label: 'مساحة الموظف', path: 'employee' },
@@ -399,7 +409,9 @@ export class CompanyShell {
       .slice(0, 10)
       .map((n) => ({
         id: n.id,
-        path: n.route,
+        // Routes may carry a query (e.g. /company/leads?leadId=…).
+        path: n.route.split('?')[0],
+        query: Object.fromEntries(new URLSearchParams(n.route.split('?')[1] ?? '')),
         title: n.title,
         time: new Date(n.createdAt).toLocaleString(this.lang() === 'ar' ? 'ar-EG' : 'en-GB'),
         attention: !n.readAt,
@@ -452,8 +464,17 @@ export class CompanyShell {
       if (item.path === 'payroll') return hasPayrollAccess(u);
       if (item.path === 'my-finance') return hasAccountingSelf(u);
       if (item.path === 'ai-analytics' && !aiModuleEnabled(u)) return false;
+      if (item.path === 'ai') return aiChatAvailable(u);
       if (item.path === 'dashboard') return hasCrmWorkspace(u);
       if (item.path === 'employee') return employeeArea(u);
+      // Attendance also runs as its own module, without the rest of HR.
+      if (['my-attendance', 'hr/attendance', 'hr/work-schedules'].includes(item.path)) {
+        if (!attendanceEnabled(u)) return false;
+        if (attendanceForEveryone(u))
+          return item.path === 'my-attendance'
+            ? !!this.attendanceContext()?.self
+            : managesAttendance(u);
+      }
       if (
         (item.path.startsWith('hr/') ||
           [
@@ -769,6 +790,17 @@ export class CompanyShell {
     }
   }
   private readonly initLeave = void this.loadLeaveContext();
+  /** Attendance context, loaded only for the Attendance module (HR uses the leave context). */
+  readonly attendanceContext = signal<{ self: unknown } | null>(null);
+  async loadAttendanceContext() {
+    if (!attendanceForEveryone(this.auth.user())) return this.attendanceContext.set(null);
+    try {
+      this.attendanceContext.set(await this.auth.request('/api/v1/attendance/context'));
+    } catch {
+      this.attendanceContext.set(null);
+    }
+  }
+  private readonly initAttendance = void this.loadAttendanceContext();
   private readonly initAlerts = void this.loadAlerts();
   private readonly initAnnouncements = void this.loadAnnouncements();
   private readonly initNotifications = void this.notificationFeed.refresh();
@@ -790,7 +822,8 @@ export class CompanyShell {
     const u = this.auth.user();
     return (
       hasLeaveSelf(u) ||
-      (!u?.workspace && u?.pool === 'company_admin' && !!this.leaveContext()?.self)
+      (!u?.workspace && u?.pool === 'company_admin' && !!this.leaveContext()?.self) ||
+      (attendanceForEveryone(u) && !!this.attendanceContext()?.self)
     );
   });
   /** Top-bar search goes to Leads (there is no global search endpoint yet). */

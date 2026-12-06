@@ -67,6 +67,7 @@ export class ColdCalls {
   private assignmentRequest = '';
   private detailSerial = 0;
   readonly outcomes: { key: string; en: string; ar: string }[] = [
+    { key: 'answered', en: 'Answered', ar: 'رد' },
     { key: 'no_answer', en: 'No answer', ar: 'لا يرد' },
     { key: 'busy', en: 'Busy', ar: 'مشغول' },
     { key: 'wrong_number', en: 'Wrong number', ar: 'رقم غير صحيح' },
@@ -369,6 +370,12 @@ export class ColdCalls {
   async saveActivity(cancelCallback = false) {
     const d = this.detail();
     if (!d || this.saving()) return;
+    if (this.activityMode === 'call' && this.callOutcome === 'answered' && !this.notes.trim()) {
+      this.error.set(
+        this.t('Write what the contact said on the call.', 'اكتب العميل قال إيه في المكالمة.'),
+      );
+      return;
+    }
     if (this.activityMode === 'call' && this.callOutcome === 'callback' && !this.followUpAt) {
       this.error.set(this.t('Choose a callback date and time.', 'اختر موعد إعادة الاتصال.'));
       return;

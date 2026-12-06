@@ -104,7 +104,7 @@ export interface TeamMetrics {
   completedTasks: number;
 }
 export type ColdCallOutcome =
-  'no_answer' | 'busy' | 'wrong_number' | 'not_interested' | 'interested' | 'callback';
+  'answered' | 'no_answer' | 'busy' | 'wrong_number' | 'not_interested' | 'interested' | 'callback';
 export interface ColdCallMetrics {
   calls: number;
   convertedToLeads: number;
@@ -304,5 +304,11 @@ export class TeamApi {
   }
   status(id: string, action: 'disable' | 'enable') {
     return this.auth.request('/api/v1/team/' + id + '/status', { action });
+  }
+  remove(id: string) {
+    return this.auth.requestDelete('/api/v1/team/' + encodeURIComponent(id)) as Promise<{
+      status: 'deleted';
+      userId: string;
+    }>;
   }
 }

@@ -213,6 +213,16 @@
                           {{ m.status === 'active' ? t('Disable', 'تعطيل') : t('Enable', 'تفعيل') }}
                         </button>
                       }
+                      @if (isAdmin()) {
+                        <button
+                          type="button"
+                          class="btn btn--sm btn--badText"
+                          [disabled]="busy() === m.id"
+                          (click)="remove(m)"
+                        >
+                          {{ t('Delete permanently', 'حذف نهائي') }}
+                        </button>
+                      }
                     </span>
                   }
                 </td>

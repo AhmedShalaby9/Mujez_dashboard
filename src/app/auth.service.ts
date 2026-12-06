@@ -21,6 +21,8 @@ export interface User {
     name: { en: string; ar: string };
     status: string;
     hrEnabled?: boolean;
+    /** Attendance on its own: every user checks in and out, the admin manages it. */
+    attendanceEnabled?: boolean;
     financeEnabled?: boolean;
     aiEnabled?: boolean;
     type?: string;
@@ -63,6 +65,24 @@ export const brokerageUnitsRedirect: CanActivateFn = () => {
 };
 export function hrModuleEnabled(u: User | null | undefined) {
   return !!u && u.company?.hrEnabled !== false;
+}
+/** The Attendance module: every user records their own attendance. */
+export function attendanceForEveryone(u: User | null | undefined) {
+  return !!u && !u.workspace && u.company?.attendanceEnabled === true;
+}
+/** Attendance pages work with the HR module or the Attendance module. */
+export function attendanceEnabled(u: User | null | undefined) {
+  return hrModuleEnabled(u) || attendanceForEveryone(u);
+}
+/** The company admin manages attendance under the Attendance module without HR roles. */
+export function managesAttendance(u: User | null | undefined) {
+  return (
+    hasHrAccess(u) ||
+    (attendanceForEveryone(u) &&
+      u!.pool === 'company_admin' &&
+      u!.role === 'company_owner' &&
+      u!.permissions.includes('workspace.view'))
+  );
 }
 /** Brokerage and office sales users can create leads; other workspaces retain their existing rule. */
 export function canCreateLead(u: User | null | undefined) {
@@ -107,6 +127,14 @@ export const hrTeamRedirect: CanActivateFn = () => {
 };
 export function aiModuleEnabled(u: User | null | undefined) {
   return !!u && u.company?.aiEnabled !== false;
+}
+/** Ask Mujez AI is for the company owner and company admins (sales_admin),
+ * once the AI module is on. */
+export function aiChatAvailable(u: User | null | undefined) {
+  if (!u || u.workspace || !aiModuleEnabled(u)) return false;
+  const owner = u.pool === 'company_admin' && u.role === 'company_owner';
+  const admin = u.pool === 'company_user' && (u.roles ?? [u.role]).includes('sales_admin');
+  return owner || admin;
 }
 export function financeModuleEnabled(u: User | null | undefined) {
   return !!u && u.company?.financeEnabled !== false;
@@ -217,6 +245,17 @@ export class AuthService {
       if (watch) this.watched.update((n) => Math.max(0, n - 1));
     }
   }
+  async requestDelete(path: string) {
+    const response = await fetch(this.config.apiUrl + path, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new ApiError(response.status, body);
+    }
+    return response.json();
+  }
   private async rawRequest(path: string, body?: unknown) {
     const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
     const response = await fetch(this.config.apiUrl + path, {
@@ -305,6 +344,7 @@ export const companyGuard: CanActivateFn = async (route) => {
       return router.parseUrl('/company/office/dashboard');
   }
   if (route.data['aiView'] && !aiModuleEnabled(u)) return router.parseUrl(companyHomePath(u));
+  if (route.data['aiChat'] && !aiChatAvailable(u)) return router.parseUrl(companyHomePath(u));
   if (u?.pool === 'platform' && !u?.workspace) return router.createUrlTree(['/admin/dashboard']);
   const isOwner =
     u?.pool === 'company_admin' &&
@@ -325,10 +365,13 @@ export const companyGuard: CanActivateFn = async (route) => {
   if (route.data['officeView'] && (!officeWorkspace(u) || !hasCrmWorkspace(u)))
     return router.parseUrl(companyHomePath(u));
   if (route.data['crmView'] && !hasCrmWorkspace(u)) return router.parseUrl(companyHomePath(u));
+  if (route.data['attendanceView'] && !attendanceEnabled(u))
+    return router.parseUrl(companyHomePath(u));
+  const attendanceAdmin =
+    ['company', 'schedules'].includes(route.data['attendanceView']) && managesAttendance(u);
   if (
-    (route.data['hrAccess'] ||
+    ((route.data['hrAccess'] && !attendanceAdmin) ||
       route.data['leaveView'] ||
-      route.data['attendanceView'] ||
       route.data['resourcesView']) &&
     !hrModuleEnabled(u)
   )
@@ -337,7 +380,12 @@ export const companyGuard: CanActivateFn = async (route) => {
     return router.parseUrl(companyHomePath(u));
   if (String(route.data['resourcesView'] ?? '').startsWith('my-') && !hasLeaveSelf(u) && !isOwner)
     return router.parseUrl(companyHomePath(u));
-  if (route.data['attendanceView'] === 'my' && !hasLeaveSelf(u) && !isOwner)
+  if (
+    route.data['attendanceView'] === 'my' &&
+    !hasLeaveSelf(u) &&
+    !isOwner &&
+    !attendanceForEveryone(u)
+  )
     return router.parseUrl(companyHomePath(u));
   if (route.data['attendanceView'] === 'team') {
     try {
@@ -359,7 +407,8 @@ export const companyGuard: CanActivateFn = async (route) => {
       return router.parseUrl(companyHomePath(u));
     }
   }
-  if (route.data['hrAccess'] && !hasHrAccess(u)) return router.parseUrl(companyHomePath(u));
+  if (route.data['hrAccess'] && !hasHrAccess(u) && !attendanceAdmin)
+    return router.parseUrl(companyHomePath(u));
   if (route.data['ownerOnly'] && (!isOwner || isWorkspace))
     return router.parseUrl(companyHomePath(u));
   return isOwner || isWorkspace || isEmployee

@@ -184,61 +184,6 @@
                     (input)="setX('address', $any($event.target).value)"
                   />
                 </label>
-                <label class="field">
-                  <span>{{ t('Company email', 'بريد الشركة') }}</span>
-                  <input
-                    type="email"
-                    dir="ltr"
-                    placeholder="info@company.eg"
-                    [value]="x().companyEmail"
-                    (input)="setX('companyEmail', $any($event.target).value)"
-                  />
-                </label>
-                <label class="field">
-                  <span>{{ t('Company phone', 'هاتف الشركة') }} <em>*</em></span>
-                  <input
-                    dir="ltr"
-                    placeholder="+20 2 2345 6789"
-                    [class.invalid]="err(0, 'phone')"
-                    [value]="f().phone"
-                    (input)="set('phone', $any($event.target).value)"
-                  />
-                  @if (err(0, 'phone')) {
-                    <span class="err">{{ err(0, 'phone') }}</span>
-                  }
-                </label>
-                <label class="field">
-                  <span
-                    >{{ t('Website', 'الموقع الإلكتروني') }}
-                    <small>{{ t('(optional)', '(اختياري)') }}</small></span
-                  >
-                  <input
-                    dir="ltr"
-                    placeholder="company.eg"
-                    [class.invalid]="err(0, 'website')"
-                    [value]="f().website"
-                    (input)="set('website', $any($event.target).value)"
-                  />
-                  @if (err(0, 'website')) {
-                    <span class="err">{{ err(0, 'website') }}</span>
-                  }
-                </label>
-                <label class="field">
-                  <span>{{ t('Tax registration no.', 'رقم التسجيل الضريبي') }}</span>
-                  <input
-                    dir="ltr"
-                    [value]="x().tax"
-                    (input)="setX('tax', $any($event.target).value)"
-                  />
-                </label>
-                <label class="field">
-                  <span>{{ t('Commercial registration no.', 'رقم السجل التجاري') }}</span>
-                  <input
-                    dir="ltr"
-                    [value]="x().cr"
-                    (input)="setX('cr', $any($event.target).value)"
-                  />
-                </label>
               </div>
             }
             @case (1) {

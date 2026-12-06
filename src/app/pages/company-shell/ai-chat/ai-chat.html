@@ -1,0 +1,659 @@
+<div class="ai-root" [attr.dir]="dir()" (click)="menuOpen.set(false)">
+  <div class="ai-shell">
+    <aside class="ai-side">
+      <button type="button" class="ai-new" (click)="newChat()">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        {{ t('New chat', 'محادثة جديدة') }}
+      </button>
+      <label class="ai-search">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
+        </svg>
+        <input
+          [(ngModel)]="q"
+          (ngModelChange)="qSig.set($event)"
+          [placeholder]="t('Search your chats', 'ابحث في محادثاتك')"
+          [attr.aria-label]="t('Search your chats', 'ابحث في محادثاتك')"
+        />
+      </label>
+      <div class="ai-hist">
+        @for (g of groups(); track g.key) {
+          <div class="ai-gl">{{ g.label }}</div>
+          @for (c of g.items; track c.id) {
+            <button
+              type="button"
+              class="ai-hi"
+              [class.ai-hi--on]="view() === 'chat' && current()?.id === c.id"
+              (click)="go({ c: c.id })"
+            >
+              <span class="ai-ht">{{ titleOf(c) }}</span>
+              <span class="ai-hm">{{ when(c) }} · {{ questionCount(c.questionCount) }}</span>
+            </button>
+          }
+        }
+        @if (!loadingList() && !groups().length) {
+          <div class="ai-nohist">
+            {{
+              q ? t('No chats found', 'لا توجد محادثات') : t('No chats yet', 'لا توجد محادثات بعد')
+            }}
+          </div>
+        }
+        <button
+          type="button"
+          class="ai-all"
+          [class.ai-all--on]="view() === 'history'"
+          (click)="go({ view: 'history' })"
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 8v4l3 2M3.05 11a9 9 0 1 1 .5 4M3 4v7h7" />
+          </svg>
+          <span>{{ t('All chats', 'كل المحادثات') }}</span>
+          <span class="ai-alln mono">{{ chats().length }}</span>
+        </button>
+      </div>
+      <div class="ai-use">
+        @if (usage(); as u) {
+          <div class="ai-usel">
+            <span>{{ t('Questions today', 'أسئلة اليوم') }}</span>
+            <b class="mono">{{ u.daily }} / {{ u.dailyLimit }}</b>
+          </div>
+          <div class="ai-bar"><i [style.width.%]="(100 * u.daily) / u.dailyLimit"></i></div>
+        }
+        <div class="ai-uses">
+          <svg
+            width="11"
+            height="11"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+          {{ t('Only you can see your chats.', 'محادثاتك تظهر لك فقط.') }}
+        </div>
+      </div>
+    </aside>
+
+    <section class="ai-main">
+      @if (view() === 'history') {
+        <div class="ai-hpage">
+          <div class="ai-hhead">
+            <div>
+              <h2>{{ t('Chat history', 'سجل المحادثات') }}</h2>
+              <p>
+                {{
+                  t(
+                    chats().length + ' chats · only you can see them',
+                    chats().length + ' محادثة · تظهر لك فقط'
+                  )
+                }}
+              </p>
+            </div>
+            <button type="button" class="ai-btn dark" (click)="newChat()">
+              + {{ t('New chat', 'محادثة جديدة') }}
+            </button>
+          </div>
+          <div class="ai-hfil">
+            <label class="ai-search wide">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
+              </svg>
+              <input
+                [(ngModel)]="hq"
+                (ngModelChange)="hqSig.set($event)"
+                [placeholder]="t('Search titles and questions', 'ابحث في العناوين والأسئلة')"
+                [attr.aria-label]="t('Search titles and questions', 'ابحث في العناوين والأسئلة')"
+              />
+            </label>
+            <div class="ai-chips">
+              @for (
+                p of [
+                  ['all', t('All time', 'كل الوقت')],
+                  ['7', t('Last 7 days', 'آخر 7 أيام')],
+                  ['30', t('Last 30 days', 'آخر 30 يومًا')],
+                  ['older', t('Older than 30 days', 'أقدم من 30 يومًا')],
+                ];
+                track p[0]
+              ) {
+                <button
+                  type="button"
+                  [class.on]="period() === p[0]"
+                  (click)="period.set($any(p[0]))"
+                >
+                  {{ p[1] }}
+                </button>
+              }
+              <button
+                type="button"
+                class="pin"
+                [class.on]="pinnedOnly()"
+                (click)="pinnedOnly.set(!pinnedOnly())"
+              >
+                ★ {{ t('Pinned only', 'المثبتة فقط') }}
+              </button>
+            </div>
+          </div>
+          <div class="ai-hbar">
+            <span>{{ t(historyRows().length + ' results', historyRows().length + ' نتيجة') }}</span>
+            @if (selectedIds().length) {
+              <div class="ai-selbar">
+                <b>{{ t(selectedIds().length + ' selected', selectedIds().length + ' محددة') }}</b>
+                <button type="button" (click)="exportSelected()">{{ t('Export', 'تصدير') }}</button>
+                @if (confirmBulk()) {
+                  <button type="button" class="danger" (click)="deleteSelected()">
+                    {{ t('Yes, delete', 'نعم، احذف') }}
+                  </button>
+                } @else {
+                  <button type="button" class="danger" (click)="confirmBulk.set(true)">
+                    {{ t('Delete selected', 'حذف المحدد') }}
+                  </button>
+                }
+                <button type="button" (click)="selected.set({}); confirmBulk.set(false)">
+                  {{ t('Clear', 'إلغاء') }}
+                </button>
+              </div>
+            }
+          </div>
+          <div class="ai-hlist">
+            @for (c of historyRows(); track c.id) {
+              <div class="ai-hrow" [class.on]="selected()[c.id]">
+                <button
+                  type="button"
+                  class="ai-ck"
+                  [class.on]="selected()[c.id]"
+                  (click)="toggleSelect(c.id)"
+                  [attr.aria-label]="t('Select', 'تحديد')"
+                  [attr.aria-pressed]="!!selected()[c.id]"
+                >
+                  {{ selected()[c.id] ? '✓' : '' }}
+                </button>
+                <button type="button" class="ai-hmain" (click)="go({ c: c.id })">
+                  <span class="ai-hrt">{{ titleOf(c) }}</span>
+                  @if (c.firstQuestion) {
+                    <span class="ai-hrq">“{{ c.firstQuestion }}”</span>
+                  }
+                  <span class="ai-hrm">
+                    @for (a of c.areas; track a) {
+                      <i>{{ areaLabel(a) }}</i>
+                    }
+                    <span>{{ questionCount(c.questionCount) }}</span>
+                    @if (isOld(c.updatedAt)) {
+                      <em>{{ t('Old data', 'بيانات قديمة') }}</em>
+                    }
+                  </span>
+                </button>
+                <div class="ai-hdate">
+                  <b>{{ formatDate(c.createdAt, true) }}</b>
+                  <span>{{ ago(c.updatedAt) }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="ai-star"
+                  [class.on]="c.pinned"
+                  (click)="togglePin(c.id, c.pinned)"
+                  [attr.aria-label]="c.pinned ? t('Unpin', 'إلغاء التثبيت') : t('Pin', 'تثبيت')"
+                >
+                  {{ c.pinned ? '★' : '☆' }}
+                </button>
+                <button type="button" class="ai-btn sm" (click)="go({ c: c.id })">
+                  {{ t('Open', 'فتح') }}
+                </button>
+              </div>
+            }
+            @if (!loadingList() && !historyRows().length) {
+              <div class="ai-nohist big">
+                {{ t('No chats match these filters', 'لا توجد محادثات مطابقة') }}
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <header class="ai-head">
+          <div class="ai-hl">
+            <span class="ai-spark">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="#111113" aria-hidden="true">
+                <path
+                  d="M12 2c.6 4.8 2.6 6.8 7.4 7.4-4.8.6-6.8 2.6-7.4 7.4-.6-4.8-2.6-6.8-7.4-7.4C9.4 8.8 11.4 6.8 12 2zM19 15c.3 2 1 2.7 3 3-2 .3-2.7 1-3 3-.3-2-1-2.7-3-3 2-.3 2.7-1 3-3z"
+                />
+              </svg>
+            </span>
+            @if (renaming()) {
+              <input
+                class="ai-ren"
+                [(ngModel)]="renameValue"
+                (keydown)="renameKey($event)"
+                [attr.aria-label]="t('Rename', 'إعادة تسمية')"
+                maxlength="120"
+              />
+              <button type="button" class="ai-btn sm dark" (click)="saveRename()">
+                {{ t('Save', 'حفظ') }}
+              </button>
+            } @else {
+              <div class="ai-titlew">
+                <div class="ai-title">
+                  {{ current()?.id ? titleOf(current()!) : t('Ask Mujez AI', 'اسأل موجز AI') }}
+                </div>
+                <div class="ai-scope">
+                  <span class="ai-dot"></span>{{ t('Company data', 'بيانات الشركة') }} ·
+                  {{ companyName() }} ·
+                  {{ roleLabel() }}
+                </div>
+              </div>
+            }
+          </div>
+          @if (current()?.id && !sending()) {
+            <div class="ai-menuw" (click)="$event.stopPropagation()">
+              <button
+                type="button"
+                class="ai-ib"
+                (click)="menuOpen.set(!menuOpen()); confirmDelete.set(false)"
+                [attr.aria-label]="t('Chat options', 'خيارات المحادثة')"
+                [attr.aria-expanded]="menuOpen()"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h.01M12 12h.01M19 12h.01" />
+                </svg>
+              </button>
+              @if (menuOpen()) {
+                <div class="ai-menu" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    (click)="togglePin(current()!.id, current()!.pinned)"
+                  >
+                    {{ current()!.pinned ? t('Unpin', 'إلغاء التثبيت') : t('Pin', 'تثبيت') }}
+                  </button>
+                  <button type="button" role="menuitem" (click)="startRename()">
+                    {{ t('Rename', 'إعادة تسمية') }}
+                  </button>
+                  <button type="button" role="menuitem" (click)="exportCurrent()">
+                    {{ t('Export', 'تصدير') }}
+                  </button>
+                  @if (confirmDelete()) {
+                    <button type="button" role="menuitem" class="danger" (click)="deleteCurrent()">
+                      {{ t('Yes, delete this chat', 'نعم، احذف المحادثة') }}
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="danger"
+                      (click)="confirmDelete.set(true)"
+                    >
+                      {{ t('Delete chat', 'حذف المحادثة') }}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </header>
+
+        <div class="ai-body">
+          @if (loadingChat()) {
+            <div class="ai-busy center">{{ t('Loading chat…', 'جارٍ تحميل المحادثة…') }}</div>
+          } @else if (current(); as c) {
+            @if (c.id && age() > 7 && !sending()) {
+              <div class="ai-old" role="status">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2" />
+                </svg>
+                <div>
+                  <b>{{
+                    t(
+                      'This chat is from ' + formatDate(c.createdAt) + ' (' + age() + ' days ago).',
+                      'هذه المحادثة من ' + formatDate(c.createdAt) + ' (منذ ' + age() + ' يوم).'
+                    )
+                  }}</b>
+                  <span>{{
+                    t(
+                      'The numbers were correct on that day and may have changed since.',
+                      'الأرقام كانت صحيحة في ذلك اليوم وربما تغيرت.'
+                    )
+                  }}</span>
+                </div>
+                <button type="button" (click)="askAgain()">
+                  {{ t('Ask again with today’s data', 'اسأل مجددًا ببيانات اليوم') }}
+                </button>
+              </div>
+            }
+            <div class="ai-sep">
+              <span>{{ separator() }}</span>
+            </div>
+            @for (m of c.messages; track m.id) {
+              @if (m.role === 'user') {
+                <div class="ai-me">
+                  <div class="ai-meb">{{ m.content }}</div>
+                  <span class="ai-time mono">{{ formatTime(m.createdAt) }}</span>
+                </div>
+              } @else {
+                <div class="ai-ai">
+                  <span class="ai-av">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="#C8F169"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M12 2c.6 4.8 2.6 6.8 7.4 7.4-4.8.6-6.8 2.6-7.4 7.4-.6-4.8-2.6-6.8-7.4-7.4C9.4 8.8 11.4 6.8 12 2z"
+                      />
+                    </svg>
+                  </span>
+                  <div class="ai-ans">
+                    <div class="ai-name">Mujez AI</div>
+                    @for (p of parts(m); track $index) {
+                      @if (p.kind === 'p') {
+                        <p class="ai-p">{{ p.text }}</p>
+                      } @else {
+                        <ul class="ai-ul">
+                          @for (it of p.items; track $index) {
+                            <li>{{ it }}</li>
+                          }
+                        </ul>
+                      }
+                    }
+                    @if (m.visual; as v) {
+                      @if (v.type === 'table') {
+                        <div class="ai-vt">{{ v.title }}</div>
+                        <div class="ai-tw">
+                          <table class="ai-tb">
+                            <thead>
+                              <tr>
+                                @for (col of v.columns; track $index) {
+                                  <th>{{ col }}</th>
+                                }
+                              </tr>
+                            </thead>
+                            <tbody>
+                              @for (row of v.rows; track $index) {
+                                <tr>
+                                  @for (cell of row; track $index) {
+                                    <td [class.first]="$first">{{ cell }}</td>
+                                  }
+                                </tr>
+                              }
+                            </tbody>
+                          </table>
+                        </div>
+                      } @else {
+                        <div class="ai-vis">
+                          <div class="ai-vt">{{ v.title }}</div>
+                          @for (bar of v.bars; track $index) {
+                            <div class="ai-brow">
+                              <span class="ai-bl">{{ bar.label }}</span>
+                              <span class="ai-btrack"
+                                ><i [style.width.%]="barWidth(bar, v)"></i
+                              ></span>
+                              <span class="ai-bv mono"
+                                >{{ bar.value }}{{ v.unit ? ' ' + v.unit : '' }}</span
+                              >
+                            </div>
+                          }
+                        </div>
+                      }
+                    }
+                    @if (m.action; as act) {
+                      <app-ai-action
+                        [action]="act"
+                        [messageId]="m.id"
+                        (changed)="actionChanged(m.id, $event)"
+                      />
+                    }
+                    <div class="ai-foot">
+                      @if (m.areas?.length) {
+                        <span class="ai-src">
+                          <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"
+                            />
+                          </svg>
+                          {{ t('Used', 'استخدم') }}:
+                          @for (a of m.areas; track a; let last = $last) {
+                            {{ areaLabel(a) }}{{ last ? '' : ' · ' }}
+                          }
+                        </span>
+                      } @else {
+                        <span></span>
+                      }
+                      <div class="ai-fbtn">
+                        <button
+                          type="button"
+                          (click)="copy(m)"
+                          [attr.aria-label]="t('Copy', 'نسخ')"
+                          [title]="t('Copy', 'نسخ')"
+                        >
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M9 9h11v11H9zM5 15H4V4h11v1" />
+                          </svg>
+                        </button>
+                        @if (m.id === lastAssistantId() && !sending()) {
+                          <button type="button" class="ai-regen" (click)="regenerate()">
+                            <svg
+                              width="13"
+                              height="13"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2.2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="M23 4v6h-6M20.5 15a9 9 0 1 1-2.1-9.4L23 10" />
+                            </svg>
+                            {{ t('Regenerate', 'إعادة الإنشاء') }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+            }
+            @if (sending()) {
+              <div class="ai-ai">
+                <span class="ai-av">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="#C8F169" aria-hidden="true">
+                    <path
+                      d="M12 2c.6 4.8 2.6 6.8 7.4 7.4-4.8.6-6.8 2.6-7.4 7.4-.6-4.8-2.6-6.8-7.4-7.4C9.4 8.8 11.4 6.8 12 2z"
+                    />
+                  </svg>
+                </span>
+                <div class="ai-busy" role="status">
+                  <span class="ai-dots"><i></i><i></i><i></i></span>{{ steps()[step()] }}
+                </div>
+              </div>
+            }
+          } @else {
+            <div class="ai-empty">
+              <span class="ai-spark big">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="#111113" aria-hidden="true">
+                  <path
+                    d="M12 2c.6 4.8 2.6 6.8 7.4 7.4-4.8.6-6.8 2.6-7.4 7.4-.6-4.8-2.6-6.8-7.4-7.4C9.4 8.8 11.4 6.8 12 2zM19 15c.3 2 1 2.7 3 3-2 .3-2.7 1-3 3-.3-2-1-2.7-3-3 2-.3 2.7-1 3-3z"
+                  />
+                </svg>
+              </span>
+              <h2>
+                {{
+                  t(
+                    'Hi ' + firstName() + ', what do you want to know?',
+                    'أهلًا ' + firstName() + '، عايز تعرف إيه؟'
+                  )
+                }}
+              </h2>
+              <p>
+                {{
+                  t(
+                    'Ask about your sales team, agents, cold calls and deals, or ask it to add a lead, assign one or create a task. You review every action before it is saved.',
+                    'اسأل عن فريق المبيعات والموظفين والمكالمات والصفقات، أو اطلب إضافة عميل أو تعيينه أو إنشاء مهمة. بتراجع كل إجراء قبل ما يتحفظ.'
+                  )
+                }}
+              </p>
+              <div class="ai-sugg">
+                @for (s of suggestions; track s[0]) {
+                  <button type="button" (click)="send(t(s[0], s[1]))">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path [attr.d]="s[2]" />
+                    </svg>
+                    <span>{{ t(s[0], s[1]) }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+          @if (error()) {
+            <p class="ai-error" role="alert">{{ error() }}</p>
+          }
+        </div>
+
+        <div class="ai-comp">
+          <div class="ai-box">
+            <textarea
+              rows="2"
+              [(ngModel)]="draft"
+              (keydown)="keyDown($event)"
+              [placeholder]="t('Ask Mujez AI about your company…', 'اسأل موجز AI عن شركتك…')"
+              [attr.aria-label]="t('Ask Mujez AI about your company…', 'اسأل موجز AI عن شركتك…')"
+              maxlength="4000"
+            ></textarea>
+            <div class="ai-boxb">
+              <span class="ai-hint">{{
+                t(
+                  'Enter to send · Shift+Enter for a new line',
+                  'Enter للإرسال · Shift+Enter لسطر جديد'
+                )
+              }}</span>
+              <button
+                type="button"
+                class="ai-send"
+                [class.on]="draft.trim() && !sending()"
+                [disabled]="!draft.trim() || sending()"
+                (click)="send()"
+                [attr.aria-label]="t('Send', 'إرسال')"
+              >
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 19V5M5 12l7-7 7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="ai-disc">
+            {{
+              t(
+                'Mujez AI can make mistakes. Check important numbers before you act on them.',
+                'قد يخطئ موجز AI. راجع الأرقام المهمة قبل التصرف بناءً عليها.'
+              )
+            }}
+          </div>
+        </div>
+      }
+    </section>
+  </div>
+  @if (toast()) {
+    <div class="ai-toast" role="status">{{ toast() }}</div>
+  }
+</div>

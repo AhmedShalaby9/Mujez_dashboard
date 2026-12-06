@@ -1,0 +1,265 @@
+@let a = action();
+<div class="act" [class.act--done]="a.status !== 'pending'">
+  <div class="act__head">
+    <span class="act__icon" aria-hidden="true">
+      @if (a.kind === 'create_task') {
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+        </svg>
+      } @else {
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6"
+          />
+        </svg>
+      }
+    </span>
+    <b>{{ heading() }}</b>
+    @if (a.status === 'done') {
+      <span class="act__badge act__badge--ok">{{ t('Saved', 'تم الحفظ') }}</span>
+    } @else if (a.status === 'dismissed') {
+      <span class="act__badge">{{ t('Dismissed', 'تم الإلغاء') }}</span>
+    } @else {
+      <span class="act__badge act__badge--wait">{{ t('Review and confirm', 'راجع وأكّد') }}</span>
+    }
+  </div>
+
+  @if (a.status === 'done') {
+    <p class="act__result">
+      {{ a.resultLabel }}
+      @if (a.resultId || a.kind === 'create_task') {
+        ·
+        <a [routerLink]="resultLink().path" [queryParams]="resultLink().query">{{
+          a.kind === 'create_task' ? t('Open tasks', 'فتح المهام') : t('Open lead', 'فتح العميل')
+        }}</a>
+      }
+    </p>
+  } @else if (a.status === 'pending') {
+    <div class="act__grid">
+      @switch (a.kind) {
+        @case ('create_lead') {
+          <label class="f"
+            ><span>{{ t('Name', 'الاسم') }} *</span><input [(ngModel)]="name" maxlength="160"
+          /></label>
+          <label class="f"
+            ><span>{{ t('Phone', 'الموبايل') }} *</span
+            ><app-phone-input
+              [(ngModel)]="phone"
+              [ariaLabel]="t('Phone', 'الموبايل')"
+            ></app-phone-input
+          ></label>
+          <label class="f"
+            ><span>{{ t('What they want (optional)', 'الطلب (اختياري)') }}</span
+            ><select [(ngModel)]="want">
+              <option value="">{{ t('Not set', 'غير محدد') }}</option>
+              @for (w of wantTypes(); track w) {
+                <option [value]="w">{{ w }}</option>
+              }
+            </select></label
+          >
+          <label class="f"
+            ><span>{{ t('Source', 'المصدر') }} *</span>
+            <select [(ngModel)]="source">
+              <option value="">{{ t('Choose…', 'اختر…') }}</option>
+              @for (s of sources; track s[0]) {
+                <option [value]="s[0]">{{ t(s[1], s[2]) }}</option>
+              }
+            </select>
+          </label>
+          <label class="f"
+            ><span>{{ t('Owner / assigned agent', 'المسؤول / الموظف') }}</span>
+            <select [(ngModel)]="ownerId" [disabled]="loadingPeople()">
+              <option value="">
+                {{ t('Unassigned (routing rules)', 'بدون تعيين (قواعد التوزيع)') }}
+              </option>
+              @for (p of people(); track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </label>
+        }
+        @case ('assign_lead') {
+          <label class="f f--wide"
+            ><span>{{ t('Lead', 'العميل') }} *</span>
+            <select [(ngModel)]="leadId">
+              <option value="">
+                {{
+                  a.leadMatches.length
+                    ? t('Choose the lead…', 'اختر العميل…')
+                    : t('No matching lead found', 'لا يوجد عميل مطابق')
+                }}
+              </option>
+              @for (l of a.leadMatches; track l.id) {
+                <option [value]="l.id">
+                  {{ l.name }} · {{ l.phone }}{{ l.ownerName ? ' · ' + l.ownerName : '' }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="f f--wide"
+            ><span>{{ t('Assign to', 'تعيين إلى') }} *</span>
+            <select [(ngModel)]="ownerId" [disabled]="loadingPeople()">
+              <option value="">{{ t('Choose the agent…', 'اختر الموظف…') }}</option>
+              @for (p of people(); track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </label>
+        }
+        @default {
+          <label class="f f--wide"
+            ><span>{{ t('Title', 'العنوان') }} *</span><input [(ngModel)]="title" maxlength="200"
+          /></label>
+          <label class="f"
+            ><span>{{ t('Priority', 'الأولوية') }} *</span>
+            <select [(ngModel)]="priority">
+              <option value="high">{{ t('High', 'عالية') }}</option>
+              <option value="med">{{ t('Medium', 'متوسطة') }}</option>
+              <option value="low">{{ t('Low', 'منخفضة') }}</option>
+            </select>
+          </label>
+          <label class="f"
+            ><span>{{ t('Assign to', 'تعيين إلى') }}</span>
+            <select [(ngModel)]="ownerId" [disabled]="loadingPeople()">
+              <option value="">{{ t('Me', 'أنا') }}</option>
+              @for (p of people(); track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </label>
+        }
+      }
+    </div>
+
+    @if (a.agentName && !a.agentMatched) {
+      <p class="act__note">
+        {{
+          t(
+            'No active agent matches “' + a.agentName + '”. Pick one from the list.',
+            'لا يوجد موظف نشط باسم “' + a.agentName + '”. اختر من القائمة.'
+          )
+        }}
+      </p>
+    }
+
+    @if (a.kind !== 'assign_lead') {
+      <button
+        type="button"
+        class="act__more"
+        (click)="showOptional.set(!showOptional())"
+        [attr.aria-expanded]="showOptional()"
+      >
+        {{ showOptional() ? '−' : '+' }} {{ t('Optional details', 'بيانات إضافية (اختياري)') }}
+      </button>
+      @if (showOptional()) {
+        <div class="act__grid">
+          @if (a.kind === 'create_lead') {
+            <label class="f"
+              ><span>{{ t('Email', 'البريد الإلكتروني') }}</span
+              ><input type="email" [(ngModel)]="email" maxlength="254" dir="ltr"
+            /></label>
+            <label class="f"
+              ><span>{{ t('Budget (EGP)', 'الميزانية (ج.م)') }}</span
+              ><input type="number" min="0" step="1000" [(ngModel)]="budgetEgp" dir="ltr"
+            /></label>
+            <label class="f"
+              ><span>{{ t('Segment', 'النوع') }}</span>
+              <select [(ngModel)]="segment">
+                <option value="">—</option>
+                <option value="res">{{ t('Residential', 'سكني') }}</option>
+                <option value="com">{{ t('Commercial', 'تجاري') }}</option>
+              </select>
+            </label>
+            <label class="f f--wide"
+              ><span>{{ t('First comment', 'أول تعليق') }}</span
+              ><textarea rows="2" [(ngModel)]="comment" maxlength="2000"></textarea>
+            </label>
+          } @else {
+            <label class="f"
+              ><span>{{ t('Due date', 'تاريخ الاستحقاق') }}</span
+              ><input type="date" [(ngModel)]="dueDate"
+            /></label>
+            @if (a.leadMatches.length) {
+              <label class="f"
+                ><span>{{ t('Related lead', 'العميل المرتبط') }}</span>
+                <select [(ngModel)]="leadId">
+                  <option value="">—</option>
+                  @for (l of a.leadMatches; track l.id) {
+                    <option [value]="l.id">{{ l.name }} · {{ l.phone }}</option>
+                  }
+                </select>
+              </label>
+            }
+            <label class="f f--wide"
+              ><span>{{ t('Details', 'التفاصيل') }}</span
+              ><textarea rows="2" [(ngModel)]="description" maxlength="2000"></textarea>
+            </label>
+          }
+        </div>
+      }
+    }
+
+    @if (error()) {
+      <p class="act__error" role="alert">
+        {{ error() }}
+        @for (d of duplicates(); track d.id) {
+          ·
+          <a routerLink="/company/leads" [queryParams]="{ leadId: d.id }">{{
+            d.name || t('Open', 'فتح')
+          }}</a>
+        }
+      </p>
+    }
+
+    <div class="act__foot">
+      @if (missing().length) {
+        <span class="act__missing"
+          >{{ t('Still needed:', 'مطلوب:') }} {{ missing().join(' · ') }}</span
+        >
+      } @else {
+        <span class="act__missing ok">{{
+          t('Saved with your own CRM permissions.', 'يُحفظ بصلاحياتك في النظام.')
+        }}</span>
+      }
+      <div class="act__btns">
+        <button type="button" class="act__btn" (click)="dismiss()" [disabled]="saving()">
+          {{ t('Dismiss', 'إلغاء') }}
+        </button>
+        <button
+          type="button"
+          class="act__btn act__btn--go"
+          (click)="confirm()"
+          [disabled]="saving() || missing().length > 0"
+        >
+          {{
+            saving()
+              ? t('Saving…', 'جارٍ الحفظ…')
+              : a.kind === 'create_lead'
+                ? t('Create lead', 'إنشاء العميل')
+                : a.kind === 'assign_lead'
+                  ? t('Assign', 'تعيين')
+                  : t('Create task', 'إنشاء المهمة')
+          }}
+        </button>
+      </div>
+    </div>
+  }
+</div>

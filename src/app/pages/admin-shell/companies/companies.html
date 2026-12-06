@@ -449,18 +449,6 @@
           <span>{{ L().drawerFields.adminEmail }}</span
           ><b dir="ltr">{{ c.adminEmail }}</b>
         </div>
-        @if (c.phone) {
-          <div class="kv">
-            <span>{{ L().drawerFields.phone }}</span
-            ><b dir="ltr">{{ c.phone }}</b>
-          </div>
-        }
-        @if (c.website) {
-          <div class="kv">
-            <span>{{ L().drawerFields.website }}</span
-            ><b dir="ltr">{{ c.website }}</b>
-          </div>
-        }
         <div class="kv">
           <span>{{ lang() === 'ar' ? 'وحدة الموارد البشرية' : 'HR module' }}</span>
           <b>{{
@@ -470,6 +458,18 @@
                 : 'Enabled'
               : lang() === 'ar'
                 ? 'معطّلة'
+                : 'Disabled'
+          }}</b>
+        </div>
+        <div class="kv">
+          <span>{{ lang() === 'ar' ? 'الحضور والانصراف' : 'Attendance' }}</span>
+          <b>{{
+            c.attendanceEnabled
+              ? lang() === 'ar'
+                ? 'مفعّل'
+                : 'Enabled'
+              : lang() === 'ar'
+                ? 'معطّل'
                 : 'Disabled'
           }}</b>
         </div>
@@ -508,9 +508,7 @@
       </div>
 
       <div class="sect">
-        <span class="sect__label">{{
-          lang() === 'ar' ? 'حساب المسؤول' : 'ADMIN ACCOUNT'
-        }}</span>
+        <span class="sect__label">{{ lang() === 'ar' ? 'حساب المسؤول' : 'ADMIN ACCOUNT' }}</span>
         @if (ownerLoading()) {
           <p class="muted">{{ lang() === 'ar' ? 'جار التحميل…' : 'Loading admin…' }}</p>
         }
@@ -963,14 +961,6 @@
           maxlength="254"
       /></label>
       <label class="field"
-        ><span>{{ lang() === 'ar' ? 'الهاتف' : 'Phone' }}</span
-        ><input type="text" name="phone" dir="ltr" [(ngModel)]="draft.phone" maxlength="160"
-      /></label>
-      <label class="field"
-        ><span>{{ lang() === 'ar' ? 'الموقع' : 'Website' }}</span
-        ><input type="text" name="website" dir="ltr" [(ngModel)]="draft.website" maxlength="160"
-      /></label>
-      <label class="field"
         ><span>{{ lang() === 'ar' ? 'نوع الشركة' : 'Company type' }}</span
         ><select name="type" [(ngModel)]="draft.type">
           @for (type of companyTypes; track type) {
@@ -995,6 +985,18 @@
           lang() === 'ar'
             ? 'الموظفون والأقسام والمستندات والإجازات. لا يؤثر على صلاحيات CRM.'
             : 'Employees, departments, documents and leave. CRM access is unchanged.'
+        }}</small>
+      </label>
+      <label class="field">
+        <span>{{ lang() === 'ar' ? 'الحضور والانصراف' : 'Attendance' }}</span>
+        <select name="attendanceEnabled" [(ngModel)]="draft.attendanceEnabled">
+          <option [ngValue]="false">{{ lang() === 'ar' ? 'معطّل' : 'Disabled' }}</option>
+          <option [ngValue]="true">{{ lang() === 'ar' ? 'مفعّل' : 'Enabled' }}</option>
+        </select>
+        <small>{{
+          lang() === 'ar'
+            ? 'الحضور وحده بدون الموارد البشرية: كل مستخدم يسجل حضوره وانصرافه، والمسؤول يرى التقرير.'
+            : 'Attendance without HR: every user checks in and out; the admin sees the report.'
         }}</small>
       </label>
       <label class="field"

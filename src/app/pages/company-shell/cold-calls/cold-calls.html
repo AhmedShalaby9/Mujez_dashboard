@@ -437,12 +437,24 @@
               }}</small></label
             >
             <label class="field note-field"
-              ><span>{{ t('Comment (optional)', 'تعليق (اختياري)') }}</span
+              ><span>{{
+                activityMode === 'call' && callOutcome === 'answered'
+                  ? t('What did the contact say? (required)', 'العميل قال إيه؟ (مطلوب)')
+                  : t('Comment (optional)', 'تعليق (اختياري)')
+              }}</span
               ><textarea
                 [(ngModel)]="notes"
                 maxlength="2000"
                 rows="3"
                 [disabled]="saving()"
+                [placeholder]="
+                  activityMode === 'call' && callOutcome === 'answered'
+                    ? t(
+                        'e.g. Interested in a 2-bedroom in New Cairo, budget 5M, call back after Eid',
+                        'مثلًا: مهتم بشقة غرفتين في التجمع، ميزانيته 5 مليون، نكلمه بعد العيد'
+                      )
+                    : ''
+                "
               ></textarea>
             </label>
           </div>
@@ -903,6 +915,7 @@
           <th>{{ t('Phone', 'الهاتف') }}</th>
           <th>{{ t('Source', 'المصدر') }}</th>
           <th>{{ t('Owner', 'المسؤول') }}</th>
+          <th>{{ t('Last comment', 'آخر تعليق') }}</th>
           <th>{{ t('Outcome', 'النتيجة') }}</th>
           <th>{{ t('Next callback — Cairo', 'المتابعة القادمة — القاهرة') }}</th>
           <th>{{ t('Actions', 'الإجراءات') }}</th>
@@ -932,6 +945,17 @@
                 <small class="until"
                   >{{ t('Until', 'حتى') }} {{ date(r.assignmentExpiresAt) }}</small
                 >
+              }
+            </td>
+            <td class="last-comment">
+              @if (r.lastComment) {
+                <span class="last-comment__text" [title]="r.lastComment">{{ r.lastComment }}</span>
+                <small class="until"
+                  >{{ r.lastCommentBy ? r.lastCommentBy + ' · ' : ''
+                  }}{{ date(r.lastCommentAt) }}</small
+                >
+              } @else {
+                —
               }
             </td>
             <td>
@@ -1003,7 +1027,7 @@
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="options().canAssign ? 8 : 7">
+            <td [attr.colspan]="options().canAssign ? 9 : 8">
               {{
                 loading()
                   ? t('Loading…', 'جار التحميل…')

@@ -165,6 +165,10 @@
             </button>
           } @else {
             <div class="forgot-sent">{{ L().fSent }}</div>
+            <label class="field"><span class="field__label">{{ L().fVerify }}</span><input class="input" inputmode="numeric" maxlength="6" [value]="forgotOtp()" (input)="forgotOtp.set($any($event.target).value)" /></label>
+            <label class="field"><span class="field__label">{{ L().fNewPassword }}</span><input class="input" type="password" [value]="forgotPassword()" (input)="forgotPassword.set($any($event.target).value)" /></label>
+            <label class="field"><span class="field__label">{{ L().fConfirmPassword }}</span><input class="input" type="password" [value]="forgotConfirm()" (input)="forgotConfirm.set($any($event.target).value)" /></label>
+            <button type="button" class="submit-btn" [disabled]="forgotLoading()" (click)="completeReset()">{{ L().fComplete }}</button>
           }
 
           <button type="button" class="back-link" (click)="closeForgot()">{{ L().back }}</button>

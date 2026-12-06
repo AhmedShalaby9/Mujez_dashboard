@@ -27,6 +27,12 @@ interface Copy {
   fTitle: string;
   forgotSub: string;
   fBtn: string;
+  fVerify: string;
+  fNewPassword: string;
+  fConfirmPassword: string;
+  fComplete: string;
+  fInvalidCode: string;
+  fPasswordMismatch: string;
   fSent: string;
   back: string;
   foot: string;
@@ -61,9 +67,8 @@ const COPY: Record<Lang, Copy> = {
     notice:
       'Activated accounts for company staff, company admins and Mujez administrators can sign in here.',
     fTitle: 'Reset your password',
-    forgotSub: "Enter the email linked to your admin account and we'll send a reset link.",
-    fBtn: 'Send reset link',
-    fSent: 'If that email exists, a reset link is on its way. Check your inbox.',
+    forgotSub: "Enter your email and we'll send a verification code.",
+    fBtn: 'Send verification code', fSent: 'Check your inbox for the 6-digit verification code.', fVerify: 'Verification code', fNewPassword: 'New password', fConfirmPassword: 'Confirm new password', fComplete: 'Reset password', fInvalidCode: 'The code is invalid or expired.', fPasswordMismatch: 'Passwords do not match.',
     back: 'Back to sign in',
     foot: 'Need access? Contact your company admin or Mujez administrator.',
     otherLang: 'العربية',
@@ -93,9 +98,8 @@ const COPY: Record<Lang, Copy> = {
     hide: 'إخفاء',
     notice: 'يمكن لموظفي الشركات وملاكها ومشرفي موچز تسجيل الدخول هنا بعد تفعيل حساباتهم.',
     fTitle: 'إعادة تعيين كلمة المرور',
-    forgotSub: 'أدخل البريد الإلكتروني المرتبط بحساب المشرف وسنرسل لك رابط إعادة التعيين.',
-    fBtn: 'إرسال رابط إعادة التعيين',
-    fSent: 'إذا كان هذا البريد مسجلاً، فسيصلك رابط إعادة التعيين. تحقق من بريدك الوارد.',
+    forgotSub: 'أدخل بريدك الإلكتروني وسنرسل لك كود تحقق.',
+    fBtn: 'إرسال كود التحقق', fSent: 'تحقق من بريدك الإلكتروني للحصول على كود التحقق المكون من ٦ أرقام.', fVerify: 'كود التحقق', fNewPassword: 'كلمة المرور الجديدة', fConfirmPassword: 'تأكيد كلمة المرور الجديدة', fComplete: 'تغيير كلمة المرور', fInvalidCode: 'الكود غير صحيح أو منتهي الصلاحية.', fPasswordMismatch: 'كلمتا المرور غير متطابقتين.',
     back: 'الرجوع لتسجيل الدخول',
     foot: 'تحتاج حسابًا؟ تواصل مع مالك شركتك أو مشرف موچز.',
     otherLang: 'English',
@@ -141,6 +145,9 @@ export class Login {
   readonly forgotEmail = signal('');
   readonly forgotTouched = signal(false);
   readonly forgotSent = signal(false);
+  readonly forgotOtp = signal('');
+  readonly forgotPassword = signal('');
+  readonly forgotConfirm = signal('');
   readonly forgotLoading = signal(false);
 
   readonly emailInvalid = computed(
@@ -178,6 +185,7 @@ export class Login {
     this.forgotEmail.set(this.email());
     this.forgotSent.set(false);
     this.forgotTouched.set(false);
+    this.formError.set('');
     this.view.set('forgot');
   }
 
@@ -215,16 +223,24 @@ export class Login {
     }
   }
 
-  sendReset(): void {
+  async sendReset(): Promise<void> {
     this.forgotTouched.set(true);
     if (this.forgotEmailInvalid()) {
       return;
     }
 
-    this.formError.set(
-      this.lang() === 'ar'
-        ? 'تواصل مع مسؤول المنصة لإعادة تعيين كلمة المرور.'
-        : 'Contact your platform administrator to reset your password.',
-    );
+    this.forgotLoading.set(true); this.formError.set('');
+    try { await this.auth.request('/api/v1/auth/forgot-password', { email: this.forgotEmail().trim() }); this.forgotSent.set(true); }
+    catch { this.formError.set(this.lang() === 'ar' ? 'تعذر إرسال الكود. حاول مجددًا.' : 'Unable to send the code. Try again.'); }
+    finally { this.forgotLoading.set(false); }
+  }
+
+  async completeReset(): Promise<void> {
+    if (this.forgotOtp().trim().length !== 6) { this.formError.set(this.L().fInvalidCode); return; }
+    if (!this.forgotPassword() || this.forgotPassword() !== this.forgotConfirm()) { this.formError.set(this.L().fPasswordMismatch); return; }
+    this.forgotLoading.set(true); this.formError.set('');
+    try { await this.auth.request('/api/v1/auth/forgot-password/complete', { email: this.forgotEmail().trim(), otp: this.forgotOtp().trim(), newPassword: this.forgotPassword() }); this.view.set('signin'); this.email.set(this.forgotEmail()); this.password.set(''); this.forgotSent.set(false); }
+    catch { this.formError.set(this.L().fInvalidCode); }
+    finally { this.forgotLoading.set(false); }
   }
 }

@@ -21,6 +21,9 @@ export interface Deal {
   status: DealStatus;
   approvalStatus: ApprovalStatus;
   rejectionReason: string | null;
+  /** Why finance did not book this deal; see financeNoteText(). */
+  financeNote?: string | null;
+  financeReversedAt?: string | null;
   developerId: string;
   developer: string;
   projectId: string;
@@ -36,6 +39,32 @@ export interface Deal {
   updatedAt: string;
   documents?: DealDocument[];
   events?: { action: string; version: number; actorId: string; createdAt: string }[];
+}
+/** Readable text for a deal / commission finance note from the API. */
+export function financeNoteText(note: string, t: (en: string, ar: string) => string) {
+  if (note === 'finance_not_setup')
+    return t(
+      'Not booked in Finance: Finance is not set up yet.',
+      'لم يُسجّل في المالية: المالية غير مُعدّة بعد.',
+    );
+  if (note === 'no_developer_agreement')
+    return t(
+      'Developer claim not booked: this developer has no active commission agreement in Finance.',
+      'لم تُسجّل مطالبة المطوّر: لا توجد اتفاقية عمولة مفعّلة لهذا المطوّر في المالية.',
+    );
+  if (note === 'zero_commission')
+    return t(
+      'Developer claim not booked: the agreement gives no commission for this value.',
+      'لم تُسجّل مطالبة المطوّر: الاتفاقية لا تعطي عمولة لهذه القيمة.',
+    );
+  if (note.startsWith('reversal_failed'))
+    return (
+      t('Finance could not be reversed: ', 'تعذّر عكس القيود المالية: ') +
+      note.replace(/^reversal_failed:\s*/, '')
+    );
+  return (
+    t('Not booked in Finance: ', 'لم يُسجّل في المالية: ') + note.replace(/^posting_failed:\s*/, '')
+  );
 }
 export interface DealOptions {
   leads: { id: string; name: string; phone: string; ownerId: string | null }[];

@@ -25,6 +25,19 @@
                 <span>{{ d.rejectionReason }}</span>
               }
             </div>
+            @if (d.financeReversedAt) {
+              <p class="finance-note finance-note--ok">
+                {{
+                  t(
+                    'Finance reversed: the developer claim was credited and the commissions were reversed.',
+                    'تم عكس القيود المالية: أُضيف إشعار دائن لمطالبة المطوّر وعُكست العمولات.'
+                  )
+                }}
+              </p>
+            }
+            @if (d.financeNote) {
+              <p class="finance-note">{{ financeNoteText(d.financeNote, t.bind(this)) }}</p>
+            }
           </div>
           <div class="detail detail-actions">
             @if (canConvert(d)) {

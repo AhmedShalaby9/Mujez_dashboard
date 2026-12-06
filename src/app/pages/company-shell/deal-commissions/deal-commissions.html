@@ -52,9 +52,15 @@
             <td>{{ r.note || '—' }}</td>
             <td>{{ r.createdAt | date: 'mediumDate' }}</td>
             <td>
-              <em [class]="r.posted ? 'approved' : 'pending'">{{
-                r.posted ? t('Posted', 'مُرحّلة') : t('Not posted', 'غير مُرحّلة')
-              }}</em>
+              @if (r.reversedAt) {
+                <em class="rejected">{{ t('Reversed', 'معكوسة') }}</em>
+              } @else {
+                <em
+                  [class]="r.posted ? 'approved' : 'pending'"
+                  [attr.title]="r.financeNote ? financeNoteText(r.financeNote, t.bind(this)) : null"
+                  >{{ r.posted ? t('Posted', 'مُرحّلة') : t('Not posted', 'غير مُرحّلة') }}</em
+                >
+              }
             </td>
           </tr>
         } @empty {

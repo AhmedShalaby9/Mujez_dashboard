@@ -185,6 +185,14 @@ export class Office {
   money(v: any) {
     return v == null ? this.t('Not set', 'غير محدد') : salesMoney(String(v));
   }
+  budgetRange(needs: any, kind: 'sale' | 'rent') {
+    const from = needs?.[kind + 'BudgetFromMinor'] ?? needs?.[kind + 'BudgetMinor'] ?? null;
+    const to = needs?.[kind + 'BudgetToMinor'] ?? needs?.[kind + 'BudgetMinor'] ?? null;
+    if (from == null && to == null) return this.t('Not set', 'غير محدد');
+    if (from == null) return this.t('Up to ' + this.money(to), 'حتى ' + this.money(to));
+    if (to == null || String(from) === String(to)) return this.money(from);
+    return this.money(from) + ' – ' + this.money(to);
+  }
   title() {
     return this.t(
       {
@@ -536,8 +544,10 @@ export class Office {
         projectIds: [],
         type: '',
         furnishing: '',
-        saleBudget: '',
-        rentBudget: '',
+        saleBudgetFrom: '',
+        saleBudgetTo: '',
+        rentBudgetFrom: '',
+        rentBudgetTo: '',
         minBedrooms: null,
         minBathrooms: null,
         minArea: null,
@@ -549,8 +559,18 @@ export class Office {
               ...row,
               ...row.needs,
               areas: (row.needs.areas ?? []).join('\n'),
-              saleBudget: row.needs.saleBudgetMinor ? majorAmount(row.needs.saleBudgetMinor) : '',
-              rentBudget: row.needs.rentBudgetMinor ? majorAmount(row.needs.rentBudgetMinor) : '',
+              saleBudgetFrom: row.needs.saleBudgetFromMinor || row.needs.saleBudgetMinor
+                ? majorAmount(row.needs.saleBudgetFromMinor ?? row.needs.saleBudgetMinor)
+                : '',
+              saleBudgetTo: row.needs.saleBudgetToMinor || row.needs.saleBudgetMinor
+                ? majorAmount(row.needs.saleBudgetToMinor ?? row.needs.saleBudgetMinor)
+                : '',
+              rentBudgetFrom: row.needs.rentBudgetFromMinor || row.needs.rentBudgetMinor
+                ? majorAmount(row.needs.rentBudgetFromMinor ?? row.needs.rentBudgetMinor)
+                : '',
+              rentBudgetTo: row.needs.rentBudgetToMinor || row.needs.rentBudgetMinor
+                ? majorAmount(row.needs.rentBudgetToMinor ?? row.needs.rentBudgetMinor)
+                : '',
               followUpAt: this.local(row.followUpAt),
               ownerId: row.owner.id,
               projectIds: [...(row.needs.projectIds ?? [])],
@@ -990,8 +1010,10 @@ export class Office {
           projectIds: f.projectIds ?? [],
           type: f.type || '',
           furnishing: f.furnishing || '',
-          saleBudgetMinor: this.amount(f.saleBudget),
-          rentBudgetMinor: this.amount(f.rentBudget),
+          saleBudgetFromMinor: this.amount(f.saleBudgetFrom),
+          saleBudgetToMinor: this.amount(f.saleBudgetTo),
+          rentBudgetFromMinor: this.amount(f.rentBudgetFrom),
+          rentBudgetToMinor: this.amount(f.rentBudgetTo),
           minBedrooms: nullable(f.minBedrooms),
           minBathrooms: nullable(f.minBathrooms),
           minArea: nullable(f.minArea),

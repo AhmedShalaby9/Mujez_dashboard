@@ -37,6 +37,14 @@ export class OfficePipeline {
   money(v: string | null) {
     return v == null ? this.t('Not set', 'غير محدد') : salesMoney(v);
   }
+  budgetRange(needs: any, kind: 'sale' | 'rent') {
+    const from = needs?.[kind + 'BudgetFromMinor'] ?? needs?.[kind + 'BudgetMinor'] ?? null;
+    const to = needs?.[kind + 'BudgetToMinor'] ?? needs?.[kind + 'BudgetMinor'] ?? null;
+    if (from == null && to == null) return this.t('Not set', 'غير محدد');
+    if (from == null) return this.t('Up to ' + this.money(to), 'حتى ' + this.money(to));
+    if (to == null || String(from) === String(to)) return this.money(from);
+    return this.money(from) + ' – ' + this.money(to);
+  }
   items(status: string) {
     return this.rows().filter((c) => c.status === status);
   }

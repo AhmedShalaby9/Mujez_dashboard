@@ -167,6 +167,8 @@ export class ColdCalls {
   distributeTarget: 'agent' | 'team' = 'agent';
   distributeOwner = '';
   distributeTeam = '';
+  /** For a team: all to the leader, or split evenly among the members. */
+  distributeSplit: 'leader' | 'members' | 'all' = 'leader';
   distributeDays = 1;
   private distributeRequest = '';
   /** Hand a source's unassigned contacts to an agent or a team for some days. */
@@ -177,6 +179,7 @@ export class ColdCalls {
     this.distributeTarget = 'agent';
     this.distributeOwner = '';
     this.distributeTeam = '';
+    this.distributeSplit = 'leader';
     this.distributeDays = 1;
     this.distributeChanged();
     this.distributeOpen.set(true);
@@ -211,14 +214,17 @@ export class ColdCalls {
         days: this.distributeDays,
         ...(this.distributeTarget === 'agent'
           ? { ownerId: this.distributeOwner }
-          : { teamId: this.distributeTeam }),
+          : { teamId: this.distributeTeam, split: this.distributeSplit }),
       });
       this.distributeOpen.set(false);
       this.leadId.set('');
       this.notice.set(
         r.assigned +
           this.t(' contacts distributed until ', ' جهة اتصال تم توزيعها حتى ') +
-          this.date(r.expiresAt),
+          this.date(r.expiresAt) +
+          ((r.perOwner?.length ?? 0) > 1
+            ? ' (' + r.perOwner.map((x: any) => `${x.ownerName}: ${x.assigned}`).join('، ') + ')'
+            : ''),
       );
       await Promise.all([this.load(), this.loadOptions()]);
     } catch (e) {

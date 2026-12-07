@@ -376,11 +376,11 @@
           <section class="card content-panel">
             <div class="c-head">
               <h2>{{ text('Needs attention', 'تحتاج إلى متابعة') }}</h2>
-              @if (d.alerts.length) {
-                <span class="count mono">{{ d.alerts.length }}</span>
+              @if (shownAlerts(d.alerts).length) {
+                <span class="count mono">{{ shownAlerts(d.alerts).length }}</span>
               }
             </div>
-            @for (a of d.alerts; track a.id) {
+            @for (a of shownAlerts(d.alerts); track a.id) {
               <a class="alert" [routerLink]="a.route">
                 <span class="alert__n mono">{{ a.count }}</span>
                 <span class="ell">{{ alertName(a.id) }}</span>

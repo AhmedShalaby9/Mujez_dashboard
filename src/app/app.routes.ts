@@ -595,12 +595,13 @@ export const routes: Routes = [
         data: { permission: 'reports.read' },
         loadComponent: () => import('./pages/company-shell/reports/reports').then((m) => m.Reports),
       },
-      {
-        path: 'lead-routing',
-        data: { permission: 'routing.read' },
-        loadComponent: () =>
-          import('./pages/company-shell/lead-routing/lead-routing').then((m) => m.LeadRouting),
-      },
+      // Lead Routing is hidden for now (commented out, not deleted).
+      // {
+      //   path: 'lead-routing',
+      //   data: { permission: 'routing.read' },
+      //   loadComponent: () =>
+      //     import('./pages/company-shell/lead-routing/lead-routing').then((m) => m.LeadRouting),
+      // },
       {
         path: 'audit-log',
         data: { permission: 'audit.read' },

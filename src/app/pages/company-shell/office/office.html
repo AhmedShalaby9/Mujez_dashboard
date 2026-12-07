@@ -451,8 +451,8 @@
                         }
                         <span class="sub">{{
                           r.needs.purpose === 'rent'
-                            ? money(r.needs.rentBudgetMinor)
-                            : money(r.needs.saleBudgetMinor)
+                            ? budgetRange(r.needs, 'rent')
+                            : budgetRange(r.needs, 'sale')
                         }}</span>
                       </td>
                       <td>{{ r.owner.name }}</td>
@@ -590,10 +590,10 @@
       @if (projectNames(d.needs); as names) {
         <p>{{ t('Projects', 'المشاريع') }}: {{ names }}</p>
       }
-      <p>{{ t('Purchase budget', 'ميزانية الشراء') }}: {{ money(d.needs.saleBudgetMinor) }}</p>
+      <p>{{ t('Purchase budget', 'ميزانية الشراء') }}: {{ budgetRange(d.needs, 'sale') }}</p>
       <p>
         {{ t('Monthly rent budget', 'ميزانية الإيجار الشهري') }}:
-        {{ money(d.needs.rentBudgetMinor) }}
+        {{ budgetRange(d.needs, 'rent') }}
       </p>
       <p>{{ t('Next follow-up', 'المتابعة القادمة') }}: {{ date(d.followUpAt) }}</p>
       <div class="office-actions">

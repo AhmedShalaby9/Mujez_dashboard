@@ -173,10 +173,12 @@
             ><b>{{ e.place || '—' }}</b>
             <span>{{ t('Client', 'العميل') }}</span>
             <b>
+              <!-- Contacts is hidden for now: show the name without a link.
+              <button type="button" class="link" (click)="openContact(e)">
+                {{ e.contact.name[lang()] }}
+              </button> -->
               @if (e.contact) {
-                <button type="button" class="link" (click)="openContact(e)">
-                  {{ e.contact.name[lang()] }}
-                </button>
+                {{ e.contact.name[lang()] }}
               } @else if (e.lead) {
                 <button type="button" class="link" (click)="openLead(e)">
                   {{ e.lead.name[lang()] }}
@@ -339,6 +341,7 @@
         /></label>
       </div>
       <div class="grid">
+        <!-- Contacts is hidden for now (commented out, not deleted).
         <label class="field"
           ><span>{{ t('Contact', 'جهة الاتصال') }}</span
           ><select name="contactId" [(ngModel)]="draft.contactId">
@@ -347,7 +350,7 @@
               <option [value]="c.id">{{ c.name[lang()] }} · {{ c.reference }}</option>
             }
           </select></label
-        >
+        > -->
         <label class="field"
           ><span>{{ t(isOffice() ? 'Client' : 'Lead', 'العميل') }}</span
           ><select name="leadId" [(ngModel)]="draft.leadId">

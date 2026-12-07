@@ -70,13 +70,13 @@
             @if (client.needs.purpose !== 'rent') {
               <span
                 >{{ t('Purchase budget', 'ميزانية الشراء') }}:
-                {{ money(client.needs.saleBudgetMinor) }}</span
+                {{ budgetRange(client.needs, 'sale') }}</span
               >
             }
             @if (client.needs.purpose !== 'sale') {
               <span
                 >{{ t('Monthly budget', 'الميزانية الشهرية') }}:
-                {{ money(client.needs.rentBudgetMinor) }}</span
+                {{ budgetRange(client.needs, 'rent') }}</span
               >
             }
             @if (canManage() && client.status !== 'closed') {

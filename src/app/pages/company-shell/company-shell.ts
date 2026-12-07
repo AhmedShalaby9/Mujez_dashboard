@@ -198,7 +198,8 @@ const EN_NAV: NavEntry[] = [
   { kind: 'head', label: 'Tasks & calendar' },
   { kind: 'item', label: 'Tasks', path: 'tasks' },
   { kind: 'item', label: 'Calendar', path: 'calendar' },
-  { kind: 'item', label: 'Contacts', path: 'contacts' },
+  // Contacts is hidden for now (commented out, not deleted).
+  // { kind: 'item', label: 'Contacts', path: 'contacts' },
   { kind: 'head', label: 'Contracts & commissions' },
   { kind: 'item', label: 'Contracts', path: 'contracts' },
   { kind: 'item', label: 'Commissions', path: 'deal-commissions' },
@@ -264,7 +265,7 @@ const AR_NAV: NavEntry[] = [
   { kind: 'head', label: 'المهام والتقويم' },
   { kind: 'item', label: 'المهام', path: 'tasks' },
   { kind: 'item', label: 'التقويم', path: 'calendar' },
-  { kind: 'item', label: 'جهات الاتصال', path: 'contacts' },
+  // { kind: 'item', label: 'جهات الاتصال', path: 'contacts' },
   { kind: 'head', label: 'العقود والعمولات' },
   { kind: 'item', label: 'العقود', path: 'contracts' },
   { kind: 'item', label: 'العمولات', path: 'deal-commissions' },

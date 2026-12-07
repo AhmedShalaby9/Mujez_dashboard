@@ -248,7 +248,8 @@ const EN_NAV: NavEntry[] = [
   { kind: 'item', label: 'Team', path: 'hr/team' },
   { kind: 'item', label: 'Employee documents', path: 'hr/documents' },
   { kind: 'head', label: 'Administration' },
-  { kind: 'item', label: 'Lead Routing', path: 'lead-routing' },
+  // Lead Routing is hidden for now (commented out, not deleted).
+  // { kind: 'item', label: 'Lead Routing', path: 'lead-routing' },
   { kind: 'item', label: 'Audit Log', path: 'audit-log' },
   { kind: 'item', label: 'Team', path: 'team' },
   { kind: 'item', label: 'Commission Scheme', path: 'commission-scheme' },
@@ -314,7 +315,7 @@ const AR_NAV: NavEntry[] = [
   { kind: 'item', label: 'الفريق', path: 'hr/team' },
   { kind: 'item', label: 'مستندات الموظفين', path: 'hr/documents' },
   { kind: 'head', label: 'الإدارة' },
-  { kind: 'item', label: 'توزيع العملاء', path: 'lead-routing' },
+  // { kind: 'item', label: 'توزيع العملاء', path: 'lead-routing' },
   { kind: 'item', label: 'سجل التدقيق', path: 'audit-log' },
   { kind: 'item', label: 'الفريق', path: 'team' },
   { kind: 'item', label: 'مخطط العمولة', path: 'commission-scheme' },
@@ -763,7 +764,8 @@ export class CompanyShell {
     try {
       const d = await this.insights.get<Overview>('/company-overview');
       if (n !== this.alertsSerial) return;
-      this.alerts.set(d.alerts.filter((a) => a.count > 0));
+      // The routing-worker alert opens Lead Routing, which is hidden for now.
+      this.alerts.set(d.alerts.filter((a) => a.count > 0 && a.id !== 'routing-worker'));
     } catch {
       // The bell stays empty if the overview isn't available (no workspace.view).
       if (n === this.alertsSerial) this.alerts.set([]);

@@ -435,12 +435,13 @@ export const routes: Routes = [
         data: { permission: 'leads.read' },
         loadComponent: () => import('./pages/company-shell/leads/leads').then((m) => m.Leads),
       },
-      {
-        path: 'contacts',
-        data: { permission: 'contacts.read' },
-        loadComponent: () =>
-          import('./pages/company-shell/contacts/contacts').then((m) => m.Contacts),
-      },
+      // Contacts is hidden for now (commented out, not deleted).
+      // {
+      //   path: 'contacts',
+      //   data: { permission: 'contacts.read' },
+      //   loadComponent: () =>
+      //     import('./pages/company-shell/contacts/contacts').then((m) => m.Contacts),
+      // },
       {
         path: 'calendar',
         data: { permission: 'calendar.read' },

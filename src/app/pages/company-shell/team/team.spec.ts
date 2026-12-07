@@ -203,7 +203,8 @@ describe('Team lead workspace', () => {
       role: 'team_lead',
       permissions: [...user().permissions, 'team.self.read'],
     });
-    expect(paths()).toEqual(['dashboard', 'leads', 'cold-calls', 'tasks', 'my-team']);
+    // My team stays in Sales; Tasks has its own "Tasks & calendar" section.
+    expect(paths()).toEqual(['dashboard', 'leads', 'cold-calls', 'my-team', 'tasks']);
     expect(paths()).not.toContain('team');
   });
 });
@@ -228,7 +229,7 @@ it('offers only Sales Agent and no teams for real estate offices', async () => {
   expect(c.selectedRoles()).toEqual(['agent']);
 });
 
-it('keeps tasks, calendar and contacts in office navigation for sales, team leads and owners', async () => {
+it('keeps tasks and calendar (contacts hidden) in office navigation for sales, team leads and owners', async () => {
   const user = signal<any>({
     pool: 'company_user',
     role: 'agent',
@@ -255,7 +256,8 @@ it('keeps tasks, calendar and contacts in office navigation for sales, team lead
       .map((x) => (x as any).path);
     expect(paths).toContain('tasks');
     expect(paths).toContain('calendar');
-    expect(paths).toContain('contacts');
+    // Contacts is hidden from the menu for now.
+    expect(paths).not.toContain('contacts');
     expect(paths).toContain('office/clients');
     // Offices have no team leads, so no My team.
     expect(paths).not.toContain('office/my-team');

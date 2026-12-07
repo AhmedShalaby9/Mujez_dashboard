@@ -340,10 +340,10 @@
             [disabled]="!canSearchLeads()"
             [placeholder]="
               lang() === 'ar'
-                ? 'ابحث في العملاء وجهات الاتصال والوحدات والعقود…'
+                ? 'ابحث في العملاء والوحدات والعقود…'
                 : isOffice()
                   ? 'Search clients and office properties…'
-                  : 'Search leads, contacts, units and contracts…'
+                  : 'Search leads, units and contracts…'
             "
             [attr.aria-label]="lang() === 'ar' ? 'بحث العملاء' : 'Search leads'"
           />

@@ -154,7 +154,8 @@ describe('Company navigation redesign', () => {
       expect(paths.sort()).toEqual(
         [
           'dashboard',
-          ...pages,
+          // Contacts is hidden from the menu for now.
+          ...pages.filter((p) => p !== 'contacts'),
           'cold-calls',
           'my-finance',
           'catalog/developers',
@@ -489,7 +490,8 @@ describe('Real estate office navigation', () => {
       expect(paths).toContain('/company/office/' + p);
     expect(paths).not.toContain('/company/commissions');
     expect(paths).not.toContain('/company/contracts');
-    for (const p of ['tasks', 'calendar', 'contacts']) expect(paths).toContain('/company/' + p);
+    for (const p of ['tasks', 'calendar']) expect(paths).toContain('/company/' + p);
+    expect(paths).not.toContain('/company/contacts');
     expect(f.nativeElement.textContent).toContain('+ New client');
     user.set({ ...user(), company: { ...owner.company, type: 'brokerage' } });
     f.detectChanges();

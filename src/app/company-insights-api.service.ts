@@ -12,6 +12,8 @@ export interface CompanyReport {
   timeZone: string;
   volume: Volume[];
   funnel: { key: string; count: number }[];
+  /** "status": brokerage lead statuses (not ordered steps); "stage": an office's ordered funnel. */
+  funnelKind?: 'status' | 'stage';
   sources: { key: string; leads: number; won: number; conversion: number | null }[];
   owners: {
     id: string | null;

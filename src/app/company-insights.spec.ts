@@ -62,6 +62,30 @@ describe('Company insights', () => {
     expect(calls.at(-1).q.period).toBe('ytd');
     expect(f.componentInstance.canExport()).toBe(false);
   });
+  it('shows a brokerage its leads by lead status with shares, not an office funnel', async () => {
+    const f = await setup(Reports, {
+      money,
+      get: async () => ({
+        ...report,
+        funnelKind: 'status',
+        funnel: [
+          { key: 'new_lead', count: 1 },
+          { key: 'hot_case', count: 3 },
+          { key: 'closed_deal', count: 0 },
+        ],
+      }),
+    });
+    const text = f.nativeElement.textContent;
+    expect(text).toContain('Leads by status');
+    expect(text).not.toContain('Conversion funnel');
+    expect(text).not.toContain('Attempting');
+    expect(text).toContain('Hot');
+    expect(text).toContain('75%');
+    expect(f.componentInstance.statusRows().map((r: any) => r.key)).toEqual([
+      'hot_case',
+      'new_lead',
+    ]);
+  });
   it('keeps failed reports unknown instead of replacing them with preview statistics', async () => {
     const f = await setup(Reports, {
       money,

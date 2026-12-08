@@ -11,7 +11,12 @@ const options = {
   departments: [{ id: 'department', name: 'Operations', archived: false }],
   users: [],
 };
-async function setup(view = 'employees', queryEmployee = '') {
+async function setup(
+  view = 'employees',
+  queryEmployee = '',
+  user: any = null,
+  salaryMinor: string | null = null,
+) {
   const request = vi.fn(async (path: string, _body?: unknown): Promise<any> =>
     path.includes('/options')
       ? options
@@ -28,6 +33,7 @@ async function setup(view = 'employees', queryEmployee = '') {
                 employmentType: 'full_time',
                 userId: null,
                 version: 2,
+                salaryMinor,
                 openTasks: 4,
                 kind: 'contract',
                 sizeBytes: 12,
@@ -42,7 +48,7 @@ async function setup(view = 'employees', queryEmployee = '') {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: AuthService, useValue: { request } },
+      { provide: AuthService, useValue: { request, user: signal(user) } },
       { provide: RUNTIME_CONFIG, useValue: { apiUrl: 'https://api.example.test' } },
       { provide: CompanyUiState, useValue: { lang: signal('en') } },
       {
@@ -106,5 +112,33 @@ describe('HR workspace', () => {
     const call = request.mock.calls.find((c) => c[0] === '/api/v1/hr/documents');
     expect(call?.[1]).toBeInstanceOf(FormData);
     expect((call?.[1] as FormData).get('employeeId')).toBe('person');
+  });
+  it('lets the company admin set a salary and sends it only when it changes', async () => {
+    const admin = { role: 'company_owner', company: { hrEnabled: true, financeEnabled: true } };
+    const { f, c, request } = await setup('employees', '', admin, '1500000');
+    expect(f.nativeElement.textContent).toContain('Salary: 15,000 EGP');
+    c.show(c.items()[0]);
+    expect(c.form.salary).toBe('15k');
+    await c.save();
+    let call = request.mock.calls.find((x) => x[0] === '/api/v1/hr/employees/person');
+    expect(call?.[1]).not.toHaveProperty('salaryMinor');
+    expect(call?.[1]).not.toHaveProperty('salary');
+    request.mockClear();
+    c.show(c.items()[0]);
+    c.form.salary = '18,500';
+    await c.save();
+    call = request.mock.calls.find((x) => x[0] === '/api/v1/hr/employees/person');
+    expect(call?.[1]).toMatchObject({ salaryMinor: '1850000' });
+  });
+  it('hides salary from HR staff and when Finance is off', async () => {
+    for (const user of [
+      { role: 'hr_manager', company: { hrEnabled: true, financeEnabled: true } },
+      { role: 'company_owner', company: { hrEnabled: true, financeEnabled: false } },
+    ]) {
+      const { f, c } = await setup('employees', '', user, '1500000');
+      expect(c.canSetSalary).toBe(false);
+      expect(f.nativeElement.textContent).not.toContain('Salary:');
+      TestBed.resetTestingModule();
+    }
   });
 });

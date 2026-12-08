@@ -311,3 +311,15 @@ tr.sel {
     flex: 1;
   }
 }
+
+/* Sales team filter, sized like the salesperson pill beside it. */
+.team-filter {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-card, #e2e2dc);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}

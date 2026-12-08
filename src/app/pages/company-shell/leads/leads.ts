@@ -272,6 +272,9 @@ export class Leads {
   readonly budgetMaxFilter = signal('');
   readonly segmentFilter = signal<'all' | 'res' | 'com'>('all');
   readonly ownerFilter = signal('');
+  /** Sales team filter: leads owned by the team's members or its leader. */
+  readonly teamFilter = signal('');
+  readonly teams = signal<Array<{ id: string; name: string; leadName?: string }>>([]);
   readonly callOutcome = signal('');
   readonly note = signal('');
   readonly reason = signal('');
@@ -308,6 +311,7 @@ export class Leads {
       if (['all', 'res', 'com'].includes(segment ?? ''))
         this.segmentFilter.set(segment as 'all' | 'res' | 'com');
       this.ownerFilter.set(p.get('ownerId') ?? '');
+      this.teamFilter.set(p.get('teamId') ?? '');
       this.budgetMinFilter.set(p.get('budgetMinMinor') ?? '');
       this.budgetMaxFilter.set(p.get('budgetMaxMinor') ?? '');
       const stage = p.get('stage');
@@ -344,6 +348,7 @@ export class Leads {
     try {
       const r = await this.api.get('leads/options');
       this.owners.set(r.owners);
+      this.teams.set(r.teams ?? []);
       this.wantTypes.set(r.wantTypes ?? []);
     } catch (e) {
       this.error.set((e as Error).message);
@@ -371,6 +376,7 @@ export class Leads {
       };
       if (this.segmentFilter() !== 'all') q['segment'] = this.segmentFilter();
       if (this.ownerFilter()) q['ownerId'] = this.ownerFilter();
+      if (this.teamFilter()) q['teamId'] = this.teamFilter();
       if (this.budgetMinFilter()) q['budgetMinMinor'] = this.budgetMinFilter();
       if (this.budgetMaxFilter()) q['budgetMaxMinor'] = this.budgetMaxFilter();
       if (this.campaignFilter()) q['campaignId'] = this.campaignFilter();

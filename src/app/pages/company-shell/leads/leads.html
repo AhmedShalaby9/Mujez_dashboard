@@ -87,6 +87,19 @@
         }
       </select>
     }
+    @if (teams().length) {
+      <select
+        class="team-filter"
+        [attr.aria-label]="t('Filter by team', 'التصفية حسب الفريق')"
+        [value]="teamFilter()"
+        (change)="teamFilter.set($any($event.target).value); reload()"
+      >
+        <option value="">{{ t('All teams', 'كل الفرق') }}</option>
+        @for (team of teams(); track team.id) {
+          <option [value]="team.id" [selected]="team.id === teamFilter()">{{ team.name }}</option>
+        }
+      </select>
+    }
     <div class="chips status-tabs">
       <button
         type="button"

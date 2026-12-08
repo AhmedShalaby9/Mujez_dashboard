@@ -219,6 +219,68 @@ export class Reports {
   sourceName(k: string) {
     return SOURCE_NAMES[k]?.[this.ar() ? 1 : 0] ?? k;
   }
+  /** Cold-call status shares for the report bars. */
+  readonly coldRows = computed(() => {
+    const c = this.data()?.coldCalls;
+    if (!c) return [];
+    const rows = [
+      {
+        key: 'notCalled',
+        label: this.t('Not called yet', 'لم يتم الاتصال'),
+        n: c.notCalled,
+        color: '#C4C4BE',
+      },
+      {
+        key: 'inProgress',
+        label: this.t('Called, in progress', 'تم الاتصال، قيد المتابعة'),
+        n: c.inProgress,
+        color: '#F2B84B',
+      },
+      {
+        key: 'onPipeline',
+        label: this.t('On pipeline (potential)', 'في الـPipeline (محتمل)'),
+        n: c.onPipeline,
+        color: '#8BB33A',
+      },
+      {
+        key: 'closed',
+        label: this.t('Closed — no interest / wrong number', 'مغلق — غير مهتم أو رقم خاطئ'),
+        n: c.closed,
+        color: '#B4442F',
+      },
+    ];
+    const max = Math.max(1, ...rows.map((r) => r.n));
+    return rows.map((r) => ({ ...r, w: Math.round((r.n / max) * 100) + '%' }));
+  });
+  coldOutcome(k: string) {
+    const m: Record<string, [string, string]> = {
+      answered: ['Answered', 'تم الرد'],
+      no_answer: ['No answer', 'لا يرد'],
+      busy: ['Busy', 'مشغول'],
+      switched_off: ['Switched off', 'مغلق'],
+      wrong_number: ['Wrong number', 'رقم خاطئ'],
+      callback: ['Call back requested', 'طلب معاودة'],
+      interested: ['Interested', 'مهتم'],
+      not_interested: ['Not interested', 'غير مهتم'],
+    };
+    const v = m[k];
+    return v ? this.t(v[0], v[1]) : k;
+  }
+  coldPipelineStatus(k: string) {
+    const m: Record<string, [string, string]> = {
+      potential: ['Potential', 'محتمل'],
+      hot_case: ['Hot case', 'حالة ساخنة'],
+      call_back: ['Call back', 'معاودة اتصال'],
+      meeting_scheduled: ['Meeting scheduled', 'اجتماع محدد'],
+      meeting_done: ['Meeting done', 'تم الاجتماع'],
+      eoi: ['EOI', 'إبداء اهتمام'],
+      reserved: ['Reserved', 'محجوز'],
+      closed_deal: ['Closed deal', 'صفقة مغلقة'],
+      non_potential: ['Non potential', 'غير محتمل'],
+    };
+    const v = m[k];
+    return v ? this.t(v[0], v[1]) : k.replace(/_/g, ' ');
+  }
   stageName(k: string) {
     return (STAGE_NAMES[this.lang()] as Record<string, string>)[k] ?? k;
   }

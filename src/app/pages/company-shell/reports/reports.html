@@ -156,6 +156,51 @@
         }
       </section>
 
+      @if (data()?.coldCalls; as cc) {
+        <section class="card content-panel content-panel--wide2">
+          <div class="c-head">
+            <h2>{{ t('Cold calls', 'المكالمات الباردة') }}</h2>
+            <span class="muted small">{{
+              t(
+                cc.total + ' contacts now · ' + cc.callsLogged + ' calls logged in the period',
+                cc.total + ' جهة حاليًا · ' + cc.callsLogged + ' مكالمة مسجلة في الفترة'
+              )
+            }}</span>
+          </div>
+          <div class="funnel">
+            @for (r of coldRows(); track r.key) {
+              <div class="fu">
+                <div class="fu__row">
+                  <span class="small">{{ r.label }}</span>
+                  <span class="mono small strong end-auto">{{ r.n }}</span>
+                </div>
+                <div class="track"><div [style.width]="r.w" [style.background]="r.color"></div></div>
+              </div>
+            }
+            <span class="sub">
+              {{ t('Moved to the pipeline in the period', 'نُقلت للـPipeline في الفترة') }}:
+              {{ cc.movedToPipeline }} · {{ t('Unassigned', 'غير مسندة') }}: {{ cc.unassigned }}
+            </span>
+          </div>
+          @if (cc.pipeline.length) {
+            <h3 class="small strong">{{ t('On the pipeline by status', 'في الـPipeline حسب الحالة') }}</h3>
+            <div class="chips">
+              @for (p of cc.pipeline; track p.status) {
+                <span class="chip">{{ coldPipelineStatus(p.status) }} · {{ p.count }}</span>
+              }
+            </div>
+          }
+          @if (cc.outcomes.length) {
+            <h3 class="small strong">{{ t('Call outcomes in the period', 'نتائج المكالمات في الفترة') }}</h3>
+            <div class="chips">
+              @for (o of cc.outcomes; track o.outcome) {
+                <span class="chip">{{ coldOutcome(o.outcome) }} · {{ o.count }}</span>
+              }
+            </div>
+          }
+        </section>
+      }
+
       <section class="card content-panel content-panel--wide2">
         <div class="c-head">
           <h2>{{ t('Agent performance', 'أداء الوكلاء') }}</h2>

@@ -157,7 +157,10 @@ details {
   text-align: start;
   padding: 5px 12px;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
 }
 .callback-cards span {
   color: var(--ink-muted, #6b6b73);
@@ -268,4 +271,37 @@ details {
 .latest-comment .sub {
   color: var(--ink-muted, #6b6b73);
   font-size: 11.5px;
+}
+
+/* A contact marked as potential stays a cold call but sits on the pipeline. */
+.row--pipeline {
+  background: #f7fbec;
+  box-shadow: inset 3px 0 0 #8bb33a;
+}
+.row--pipeline:hover {
+  background: #eef6da;
+}
+.pipe-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 6px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #c8f169;
+  color: #111113;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pipe-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #eef6da;
+  color: #2f4a0a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pipe-note .pipe-badge {
+  margin-inline: 0 6px;
 }

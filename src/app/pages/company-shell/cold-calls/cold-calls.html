@@ -411,9 +411,12 @@
           <a class="btn" [href]="whatsappLink(d.item)" target="_blank" rel="noopener">WhatsApp</a>
         </div>
         @if (d.item.pipelineStatus) {
-          <p class="note" role="status">
-            {{ t('On the pipeline as ', 'موجود في الـPipeline باعتباره ')
-            }}{{ pipelineStatusLabel(d.item.pipelineStatus) }}
+          <p class="pipe-note" role="status">
+            <span class="pipe-badge">{{ t('On pipeline', 'في الـPipeline') }}</span>
+            {{ t('Marked as potential and moved to the pipeline as ', 'تم تحديده كمحتمل ونقله للـPipeline باعتباره ')
+            }}<strong>{{ pipelineStatusLabel(d.item.pipelineStatus) }}</strong>. {{
+              t('It stays a cold call.', 'ويظل مكالمة باردة.')
+            }}
             <a routerLink="/company/pipeline">{{ t('Open pipeline', 'فتح الـPipeline') }}</a>
           </p>
         }
@@ -928,8 +931,7 @@
         <option value="closed">
           {{ t('Closed — no interest / wrong number', 'مغلق — غير مهتم أو رقم خاطئ') }}
         </option>
-        <option value="pending">{{ t('Not converted', 'لم يتم تحويله') }}</option>
-        <option value="converted">{{ t('Converted', 'تم تحويله') }}</option>
+        <option value="pipeline">{{ t('On pipeline', 'في الـPipeline') }}</option>
         <option value="all">{{ t('All', 'الكل') }}</option>
       </select></label
     ><button type="button" class="btn" (click)="apply()">{{ t('Search', 'بحث') }}</button>
@@ -959,7 +961,12 @@
       </thead>
       <tbody>
         @for (r of rows(); track r.id) {
-          <tr class="row" [class.row--open]="detail()?.item.id === r.id" (click)="openRow(r)">
+          <tr
+            class="row"
+            [class.row--open]="detail()?.item.id === r.id"
+            [class.row--pipeline]="!!r.pipelineStatus"
+            (click)="openRow(r)"
+          >
             @if (options().canAssign) {
               <td (click)="$event.stopPropagation()">
                 @if (!r.leadId && !r.pipelineStatus) {
@@ -972,7 +979,15 @@
                 }
               </td>
             }
-            <td>{{ r.name }}</td>
+            <td>
+              {{ r.name }}
+              @if (r.pipelineStatus) {
+                <span class="pipe-badge"
+                  >{{ t('On pipeline', 'في الـPipeline') }} ·
+                  {{ pipelineStatusLabel(r.pipelineStatus) }}</span
+                >
+              }
+            </td>
             <td dir="ltr">{{ r.phone }}</td>
             <td>{{ r.source || '—' }}</td>
             <td>
@@ -996,12 +1011,6 @@
             </td>
             <td>
               {{ outcomeLabel(r.outcome) }}
-              @if (r.pipelineStatus) {
-                <small class="until"
-                  >{{ t('On pipeline', 'في الـPipeline') }}:
-                  {{ pipelineStatusLabel(r.pipelineStatus) }}</small
-                >
-              }
             </td>
             <td [class.callback-due]="r.callbackDue">
               {{ date(r.followUpAt) }}

@@ -956,6 +956,17 @@
           "
       /></label>
     }
+    @if (view !== 'mine' && (options().filterTeams ?? []).length) {
+      <label class="field"
+        ><span>{{ t('Team', 'الفريق') }}</span
+        ><select [(ngModel)]="teamFilter" (ngModelChange)="apply()">
+          <option value="">{{ t('All teams', 'كل الفرق') }}</option>
+          @for (team of options().filterTeams ?? []; track team.id) {
+            <option [value]="team.id">{{ team.name }}</option>
+          }
+        </select></label
+      >
+    }
     <label class="field"
       ><span>{{ t('Outcome', 'النتيجة') }}</span
       ><select [(ngModel)]="outcomeFilter" (ngModelChange)="apply()">

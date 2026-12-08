@@ -1,7 +1,8 @@
 import { Component, computed, inject, signal, HostListener, ElementRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AuthService } from '../../../auth.service';
+import { AuthService, financeModuleEnabled, hrModuleEnabled } from '../../../auth.service';
+import { majorAmount, minorAmount } from '../../../sales-api.service';
 import { RUNTIME_CONFIG } from '../../../runtime-config';
 import { CompanyUiState } from '../company-ui-state';
 type View = 'employees' | 'departments' | 'documents';
@@ -53,6 +54,19 @@ export class Hr {
   form: any = {};
   file: File | null = null;
   readonly employeeStatuses = ['active', 'on_leave', 'offboarded'];
+  /** Salaries are set and seen by the company admin, with HR and Finance on. */
+  get canSetSalary() {
+    const u = this.auth.user();
+    return u?.role === 'company_owner' && hrModuleEnabled(u) && financeModuleEnabled(u);
+  }
+  salaryText(minor: string | null | undefined) {
+    if (!minor) return '';
+    return (
+      (Number(minor) / 100).toLocaleString(this.ar() ? 'ar-EG' : 'en-US', {
+        maximumFractionDigits: 2,
+      }) + this.t(' EGP', ' ج.م')
+    );
+  }
   readonly types = ['full_time', 'part_time', 'contract', 'intern'];
   readonly kinds = ['contract', 'identity', 'certificate', 'other'];
   constructor() {
@@ -166,6 +180,7 @@ export class Hr {
         joiningDate: joiningDate || '',
         endDate: endDate || '',
         notes,
+        salary: majorAmount(row?.salaryMinor ?? null),
       };
     } else if (this.view === 'departments') {
       this.form = {
@@ -225,6 +240,14 @@ export class Hr {
       if (row) b.version = row.version;
       if (this.view === 'employees') {
         delete b.employeeCode;
+        delete b.salary;
+        const salary = String(this.form.salary ?? '').trim();
+        if (this.canSetSalary && salary) {
+          const minor = minorAmount(salary);
+          if (!minor || !/^[1-9][0-9]*$/.test(minor))
+            throw new Error(this.t('Enter a valid salary amount.', 'أدخل راتبًا صحيحًا.'));
+          if (minor !== (row?.salaryMinor ?? null)) b.salaryMinor = minor;
+        }
         for (const k of ['departmentId', 'managerId', 'userId', 'joiningDate', 'endDate', 'email'])
           b[k] = b[k] || null;
       }

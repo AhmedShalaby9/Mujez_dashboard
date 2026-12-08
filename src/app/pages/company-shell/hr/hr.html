@@ -172,6 +172,12 @@
                     >{{ label(row.employmentType) }} ·
                     {{ row.joiningDate || t('No joining date', 'بدون تاريخ بدء') }}</small
                   >
+                  @if (canSetSalary) {
+                    <small
+                      >{{ t('Salary: ', 'الراتب: ')
+                      }}{{ salaryText(row.salaryMinor) || t('Not set', 'غير محدد') }}</small
+                    >
+                  }
                 </td>
                 <td>
                   {{
@@ -400,7 +406,17 @@
                   <option [value]="s">{{ label(s) }}</option>
                 }
               </select></label
-            ><label class="field"
+            >@if (canSetSalary) {
+              <label class="field"
+                ><span>{{ t('Monthly salary (EGP)', 'الراتب الشهري (جنيه)') }}</span
+                ><input
+                  name="salary"
+                  [(ngModel)]="form.salary"
+                  inputmode="decimal"
+                  dir="ltr"
+                  [placeholder]="t('e.g. 15,000', 'مثال: 15,000')"
+              /></label>
+            }<label class="field"
               ><span>{{ t('Joining date', 'تاريخ الانضمام') }}</span
               ><input name="joiningDate" [(ngModel)]="form.joiningDate" type="date" /></label
             ><label class="field"

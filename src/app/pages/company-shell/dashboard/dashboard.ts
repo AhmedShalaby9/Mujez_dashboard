@@ -168,9 +168,6 @@ export class Dashboard {
           ? this.text('Low', 'منخفضة')
           : p;
   }
-  scoreColor(n: number) {
-    return n >= 85 ? '#B4442F' : n >= 75 ? '#B7791F' : '#6E6E73';
-  }
   stageName(s: string) {
     return (STAGE_NAMES[this.ui.lang()] as Record<string, string>)[s] ?? s;
   }

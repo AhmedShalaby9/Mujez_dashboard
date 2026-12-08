@@ -170,6 +170,8 @@ export class ColdCalls {
   /** For a team: all to the leader, or split evenly among the members. */
   distributeSplit: 'leader' | 'members' | 'all' = 'leader';
   distributeDays = 1;
+  /** How many contacts to hand out; empty means all available. */
+  distributeCount: number | null = null;
   private distributeRequest = '';
   /** Hand a source's unassigned contacts to an agent or a team for some days. */
   async openDistribute() {
@@ -181,6 +183,7 @@ export class ColdCalls {
     this.distributeTeam = '';
     this.distributeSplit = 'leader';
     this.distributeDays = 1;
+    this.distributeCount = null;
     this.distributeChanged();
     this.distributeOpen.set(true);
     await this.loadOptions();
@@ -194,9 +197,18 @@ export class ColdCalls {
   availableFor(source: string): number {
     return this.options().distributable?.find((s: any) => s.source === source)?.available ?? 0;
   }
+  countValid() {
+    const n = this.distributeCount;
+    return (
+      n === null ||
+      (n as unknown) === '' ||
+      (Number.isInteger(n) && n >= 1 && n <= this.availableFor(this.distributeSource))
+    );
+  }
   canDistributeNow() {
     return (
       this.availableFor(this.distributeSource) > 0 &&
+      this.countValid() &&
       !!(this.distributeTarget === 'agent' ? this.distributeOwner : this.distributeTeam) &&
       Number.isInteger(this.distributeDays) &&
       this.distributeDays >= 1 &&
@@ -212,6 +224,7 @@ export class ColdCalls {
         requestId: this.distributeRequest,
         source: this.distributeSource,
         days: this.distributeDays,
+        ...(this.distributeCount ? { count: this.distributeCount } : {}),
         ...(this.distributeTarget === 'agent'
           ? { ownerId: this.distributeOwner }
           : { teamId: this.distributeTeam, split: this.distributeSplit }),

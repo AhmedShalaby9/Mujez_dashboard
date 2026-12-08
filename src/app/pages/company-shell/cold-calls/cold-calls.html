@@ -200,8 +200,8 @@
         }}</span>
         <span class="dialog__body">{{
           t(
-            'All open, unassigned contacts of the source are assigned. When the period ends, those not called, not answered or busy become unassigned again.',
-            'يتم إسناد كل أرقام المصدر المفتوحة غير المسندة. عند انتهاء المدة تعود الأرقام التي لم يتم الاتصال بها أو لا ترد أو المشغولة بدون إسناد.'
+            'Choose how many of the source\'s open, unassigned contacts to assign, or leave it empty for all of them. When the period ends, those not called, not answered or busy become unassigned again.',
+            'اختر عدد الأرقام المفتوحة غير المسندة من المصدر، أو اتركه فارغًا لإسنادها كلها. عند انتهاء المدة تعود الأرقام التي لم يتم الاتصال بها أو لا ترد أو المشغولة بدون إسناد.'
           )
         }}</span>
       </div>
@@ -222,6 +222,44 @@
             }
           </select></label
         >
+        @if (distributeSource) {
+          <label class="field"
+            ><span>{{ t('How many', 'العدد') }}</span
+            ><input
+              type="number"
+              min="1"
+              [max]="availableFor(distributeSource)"
+              step="1"
+              [(ngModel)]="distributeCount"
+              (ngModelChange)="distributeChanged()"
+              [disabled]="saving()"
+              [placeholder]="
+                t('All', 'الكل') + ' (' + availableFor(distributeSource) + ')'
+              "
+          /></label>
+          @if (!countValid()) {
+            <p class="note note--bad">
+              {{
+                t('Enter a number from 1 to ', 'أدخل رقمًا من 1 إلى ') +
+                  availableFor(distributeSource)
+              }}
+            </p>
+          } @else {
+            <p class="muted">
+              {{
+                distributeCount
+                  ? t(
+                      distributeCount + ' of ' + availableFor(distributeSource) + ' contacts, oldest uploads first. The rest stay unassigned for a later distribution.',
+                      distributeCount + ' من ' + availableFor(distributeSource) + ' رقم، الأقدم رفعًا أولًا. الباقي يفضل بدون إسناد لتوزيع لاحق.'
+                    )
+                  : t(
+                      'Leave empty to distribute all ' + availableFor(distributeSource) + ' contacts.',
+                      'اتركه فارغًا لتوزيع كل الـ' + availableFor(distributeSource) + ' رقم.'
+                    )
+              }}
+            </p>
+          }
+        }
         @if (!(options().distributable ?? []).length) {
           <p class="muted">
             {{

@@ -289,7 +289,7 @@
 .lgrid {
   min-width: 600px;
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.4fr) 120px minmax(0, 0.9fr) 54px;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.4fr) 120px minmax(0, 0.9fr);
   gap: 10px;
   align-items: center;
   padding: 8px 14px;

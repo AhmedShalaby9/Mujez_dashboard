@@ -799,9 +799,6 @@ export class Leads {
     if (m < 1440) return this.t(`${Math.round(m / 60)} h ago`, `منذ ${Math.round(m / 60)} س`);
     return this.t(`${Math.round(m / 1440)} d ago`, `منذ ${Math.round(m / 1440)} يوم`);
   }
-  scoreColor(n: number | null) {
-    return n === null ? '#A1A1A6' : n >= 85 ? '#B4442F' : n >= 75 ? '#B7791F' : '#6E6E73';
-  }
   segLabel(l: SalesLead) {
     return l.segment === 'com'
       ? this.t('Com', 'تجاري')

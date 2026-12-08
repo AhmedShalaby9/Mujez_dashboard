@@ -272,7 +272,6 @@
             <section class="card content-panel content-panel--wide">
               <div class="c-head">
                 <h2>{{ text('Top leads', 'أهم العملاء') }}</h2>
-                <span class="muted small">{{ text('sorted by score', 'مرتبة حسب التقييم') }}</span>
                 <a class="c-link" routerLink="/company/leads">{{
                   text('All leads', 'كل العملاء')
                 }}</a>
@@ -283,7 +282,6 @@
                   <span>{{ text('Looking for', 'يبحث عن') }}</span>
                   <span class="end">{{ text('Budget', 'الميزانية') }}</span>
                   <span>{{ text('Owner', 'المسؤول') }}</span>
-                  <span class="end">{{ text('Score', 'التقييم') }}</span>
                 </div>
                 @for (l of d.scoredLeads; track l.id) {
                   <a
@@ -300,18 +298,10 @@
                     <span class="small muted ell">{{
                       l.owner ?? text('Unassigned', 'غير مسند')
                     }}</span>
-                    <span class="mono strong end" [style.color]="scoreColor(l.score)">{{
-                      l.score
-                    }}</span>
                   </a>
                 } @empty {
                   <p class="muted empty">
-                    {{
-                      text(
-                        'No open leads have a recorded score.',
-                        'لا يوجد عملاء مفتوحون بتقييم مسجل.'
-                      )
-                    }}
+                    {{ text('No open leads.', 'لا يوجد عملاء مفتوحون.') }}
                   </p>
                 }
               </div>
@@ -376,11 +366,11 @@
           <section class="card content-panel">
             <div class="c-head">
               <h2>{{ text('Needs attention', 'تحتاج إلى متابعة') }}</h2>
-              @if (d.alerts.length) {
-                <span class="count mono">{{ d.alerts.length }}</span>
+              @if (shownAlerts(d.alerts).length) {
+                <span class="count mono">{{ shownAlerts(d.alerts).length }}</span>
               }
             </div>
-            @for (a of d.alerts; track a.id) {
+            @for (a of shownAlerts(d.alerts); track a.id) {
               <a class="alert" [routerLink]="a.route">
                 <span class="alert__n mono">{{ a.count }}</span>
                 <span class="ell">{{ alertName(a.id) }}</span>

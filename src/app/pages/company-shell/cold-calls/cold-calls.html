@@ -240,7 +240,7 @@
             [disabled]="saving()"
           >
             <option value="agent">{{ t('An agent', 'مندوب') }}</option>
-            <option value="team">{{ t('A team (its leader)', 'فريق (قائد الفريق)') }}</option>
+            <option value="team">{{ t('A team', 'فريق') }}</option>
           </select></label
         >
         @if (distributeTarget === 'agent') {
@@ -267,6 +267,42 @@
               }
             </select></label
           >
+          <label class="field"
+            ><span>{{ t('How', 'طريقة التوزيع') }}</span
+            ><select
+              [(ngModel)]="distributeSplit"
+              (ngModelChange)="distributeChanged()"
+              [disabled]="saving()"
+            >
+              <option value="leader">{{ t('All to the team leader', 'الكل لقائد الفريق') }}</option>
+              <option value="members">
+                {{
+                  t(
+                    'Split evenly among the members (not the leader)',
+                    'تقسيم بالتساوي على الأعضاء (بدون القائد)'
+                  )
+                }}
+              </option>
+              <option value="all">
+                {{
+                  t(
+                    'Split evenly among the members and the leader',
+                    'تقسيم بالتساوي على الأعضاء والقائد'
+                  )
+                }}
+              </option>
+            </select></label
+          >
+          @if (distributeSplit !== 'leader') {
+            <p class="muted">
+              {{
+                t(
+                  'Contacts are shuffled and dealt in turn, so each person gets an equal share at random.',
+                  'يتم خلط الأرقام وتوزيعها بالدور، فكل شخص ياخد نصيب متساوي بشكل عشوائي.'
+                )
+              }}
+            </p>
+          }
         }
         <label class="field"
           ><span>{{ t('Days', 'عدد الأيام') }}</span
@@ -348,6 +384,9 @@
           <span class="drawer__name" id="cold-history-title">{{ d.item.name }}</span>
           <span class="muted">
             <span dir="ltr">{{ d.item.phone }}</span> · {{ outcomeLabel(d.item.outcome) }}
+            @if (d.item.project) {
+              · {{ t('Project', 'المشروع') }}: {{ d.item.project }}
+            }
             @if (d.item.source) {
               · {{ t('Source', 'المصدر') }}: {{ d.item.source }}
             }
@@ -375,9 +414,12 @@
           <a class="btn" [href]="whatsappLink(d.item)" target="_blank" rel="noopener">WhatsApp</a>
         </div>
         @if (d.item.pipelineStatus) {
-          <p class="note" role="status">
-            {{ t('On the pipeline as ', 'موجود في الـPipeline باعتباره ')
-            }}{{ pipelineStatusLabel(d.item.pipelineStatus) }}
+          <p class="pipe-note" role="status">
+            <span class="pipe-badge">{{ t('On pipeline', 'في الـPipeline') }}</span>
+            {{ t('Marked as potential and moved to the pipeline as ', 'تم تحديده كمحتمل ونقله للـPipeline باعتباره ')
+            }}<strong>{{ pipelineStatusLabel(d.item.pipelineStatus) }}</strong>. {{
+              t('It stays a cold call.', 'ويظل مكالمة باردة.')
+            }}
             <a routerLink="/company/pipeline">{{ t('Open pipeline', 'فتح الـPipeline') }}</a>
           </p>
         }
@@ -692,6 +734,20 @@
               }
             </select></label
           >
+          <label class="field"
+            ><span>{{ t('Project column (optional)', 'عمود المشروع (اختياري)') }}</span
+            ><select [(ngModel)]="projectColumn">
+              <option value="">{{ t('— None —', '— بدون —') }}</option>
+              @for (col of projectOptions(); track col.index) {
+                <option [value]="col.index">
+                  {{ columnLabel(col) }}
+                  @if (columnHint(col.index)) {
+                    — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }}
+                  }
+                </option>
+              }
+            </select></label
+          >
         </div>
         <div class="table-wrap">
           <table class="tbl">
@@ -777,6 +833,7 @@
               <tr>
                 <th>{{ t('Name', 'الاسم') }}</th>
                 <th>{{ t('Phone', 'الهاتف') }}</th>
+                <th>{{ t('Project', 'المشروع') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -784,6 +841,7 @@
                 <tr>
                   <td>{{ r.name }}</td>
                   <td dir="ltr">{{ r.phone }}</td>
+                  <td>{{ r.project || '—' }}</td>
                 </tr>
               }
             </tbody>
@@ -880,7 +938,7 @@
       </select></label
     >
     <label class="field"
-      ><span>{{ t('Search name or phone', 'البحث بالاسم أو الهاتف') }}</span
+      ><span>{{ t('Search name, phone or project', 'البحث بالاسم أو الهاتف أو المشروع') }}</span
       ><input
         [(ngModel)]="search"
         (keydown.enter)="apply()"
@@ -892,8 +950,7 @@
         <option value="closed">
           {{ t('Closed — no interest / wrong number', 'مغلق — غير مهتم أو رقم خاطئ') }}
         </option>
-        <option value="pending">{{ t('Not converted', 'لم يتم تحويله') }}</option>
-        <option value="converted">{{ t('Converted', 'تم تحويله') }}</option>
+        <option value="pipeline">{{ t('On pipeline', 'في الـPipeline') }}</option>
         <option value="all">{{ t('All', 'الكل') }}</option>
       </select></label
     ><button type="button" class="btn" (click)="apply()">{{ t('Search', 'بحث') }}</button>
@@ -913,6 +970,7 @@
           }
           <th>{{ t('Name', 'الاسم') }}</th>
           <th>{{ t('Phone', 'الهاتف') }}</th>
+          <th>{{ t('Project', 'المشروع') }}</th>
           <th>{{ t('Source', 'المصدر') }}</th>
           <th>{{ t('Owner', 'المسؤول') }}</th>
           <th>{{ t('Last comment', 'آخر تعليق') }}</th>
@@ -923,7 +981,12 @@
       </thead>
       <tbody>
         @for (r of rows(); track r.id) {
-          <tr class="row" [class.row--open]="detail()?.item.id === r.id" (click)="openRow(r)">
+          <tr
+            class="row"
+            [class.row--open]="detail()?.item.id === r.id"
+            [class.row--pipeline]="!!r.pipelineStatus"
+            (click)="openRow(r)"
+          >
             @if (options().canAssign) {
               <td (click)="$event.stopPropagation()">
                 @if (!r.leadId && !r.pipelineStatus) {
@@ -936,8 +999,17 @@
                 }
               </td>
             }
-            <td>{{ r.name }}</td>
+            <td>
+              {{ r.name }}
+              @if (r.pipelineStatus) {
+                <span class="pipe-badge"
+                  >{{ t('On pipeline', 'في الـPipeline') }} ·
+                  {{ pipelineStatusLabel(r.pipelineStatus) }}</span
+                >
+              }
+            </td>
             <td dir="ltr">{{ r.phone }}</td>
+            <td>{{ r.project || '—' }}</td>
             <td>{{ r.source || '—' }}</td>
             <td>
               {{ r.owner || t('Unassigned', 'بدون إسناد') }}
@@ -960,12 +1032,6 @@
             </td>
             <td>
               {{ outcomeLabel(r.outcome) }}
-              @if (r.pipelineStatus) {
-                <small class="until"
-                  >{{ t('On pipeline', 'في الـPipeline') }}:
-                  {{ pipelineStatusLabel(r.pipelineStatus) }}</small
-                >
-              }
             </td>
             <td [class.callback-due]="r.callbackDue">
               {{ date(r.followUpAt) }}
@@ -1027,7 +1093,7 @@
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="options().canAssign ? 9 : 8">
+            <td [attr.colspan]="options().canAssign ? 10 : 9">
               {{
                 loading()
                   ? t('Loading…', 'جار التحميل…')

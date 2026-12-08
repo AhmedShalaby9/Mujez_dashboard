@@ -398,7 +398,6 @@
             <th>{{ t('Owner', 'المسؤول') }}</th>
             <th>{{ t('Last activity', 'آخر نشاط') }}</th>
             <th>{{ t('Tags', 'الوسوم') }}</th>
-            <th class="end">{{ t('Score', 'التقييم') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -520,9 +519,6 @@
                   }
                 </div>
               </td>
-              <td class="end mono strong" [style.color]="scoreColor(l.score)">
-                {{ l.score ?? '—' }}
-              </td>
             </tr>
           }
         </tbody>
@@ -558,8 +554,8 @@
   }
   <span class="muted">{{
     t(
-      'Scores are entered manually. Sample records are labeled; no automated scoring or external messaging is implied.',
-      'التقييمات يدوية. السجلات التجريبية موضحة، ولا يوجد تقييم آلي أو إرسال خارجي.'
+      'Sample records are labeled; no external messaging is implied.',
+      'السجلات التجريبية موضحة، ولا يوجد إرسال خارجي.'
     )
   }}</span>
 </div>
@@ -579,7 +575,7 @@
         <div class="drawer__title">
           <span class="drawer__name" id="overlay-company-shell-leads-1-title">{{ name(l) }}</span>
           <span class="muted"
-            >{{ stageNames()[leadStage(l)] }} · {{ t('score', 'التقييم') }} {{ l.score ?? '—' }} ·
+            >{{ stageNames()[leadStage(l)] }} ·
             <span class="mono">{{ l.reference }}</span></span
           >
         </div>
@@ -1016,17 +1012,6 @@
             "
           /></label
         >
-        <label class="field"
-          ><span>{{ t('Manual score (optional)', 'التقييم اليدوي (اختياري)') }}</span
-          ><input
-            class="mono"
-            type="number"
-            [(ngModel)]="draft.score"
-            name="score"
-            min="0"
-            max="100"
-            placeholder="e.g. 75"
-        /></label>
         @if (!editing()) {
           <label class="field field--full"
             ><span>{{ t('First comment (optional)', 'أول تعليق (اختياري)') }}</span

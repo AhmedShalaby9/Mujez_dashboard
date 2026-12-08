@@ -234,3 +234,20 @@
   text-align: end;
   color: #6e6e73;
 }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.chip {
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #f1f1ed;
+  color: #45454a;
+  font-size: 12px;
+}
+h3.small {
+  margin: 12px 0 0;
+}

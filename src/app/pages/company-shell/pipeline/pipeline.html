@@ -84,6 +84,7 @@
         @for (d of col.items; track d.id) {
           <article
             class="cardx"
+            [class.cardx--cold]="d.kind === 'cold_call'"
             [class.cardx--drag]="dragging()?.id === d.id"
             [attr.draggable]="canMove()"
             (dragstart)="dragStart($event, d)"
@@ -98,7 +99,13 @@
                     : t('Sale', 'بيع')
               }}</span>
               @if (d.kind === 'cold_call') {
-                <i class="soon">{{ t('Cold call', 'مكالمة باردة') }}</i>
+                <span class="cold-tag"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M5 3h4l2 5-3 2a16 16 0 0 0 6 6l2-3 5 2v4c0 2-3 3-6 2C8 19 5 16 3 9 2 6 3 3 5 3"
+                    /></svg
+                  >{{ t('Cold call', 'مكالمة باردة') }}</span
+                >
               } @else if (d.sample) {
                 <i class="soon">{{ t('Sample', 'تجريبي') }}</i>
               }

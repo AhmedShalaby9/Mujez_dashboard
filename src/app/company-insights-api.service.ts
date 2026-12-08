@@ -26,6 +26,20 @@ export interface CompanyReport {
     signedSaleValueMinor: string;
     recordedPaidCommissionMinor: string | null;
   };
+  /** Brokerages only: where cold calls stand now, and calls logged in the period. */
+  coldCalls?: ColdCallReport | null;
+}
+export interface ColdCallReport {
+  total: number;
+  notCalled: number;
+  inProgress: number;
+  onPipeline: number;
+  closed: number;
+  unassigned: number;
+  pipeline: { status: string; count: number }[];
+  callsLogged: number;
+  movedToPipeline: number;
+  outcomes: { outcome: string; count: number }[];
 }
 export interface AuditEntry {
   id: string;

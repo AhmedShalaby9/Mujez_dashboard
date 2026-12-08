@@ -384,6 +384,9 @@
           <span class="drawer__name" id="cold-history-title">{{ d.item.name }}</span>
           <span class="muted">
             <span dir="ltr">{{ d.item.phone }}</span> · {{ outcomeLabel(d.item.outcome) }}
+            @if (d.item.project) {
+              · {{ t('Project', 'المشروع') }}: {{ d.item.project }}
+            }
             @if (d.item.source) {
               · {{ t('Source', 'المصدر') }}: {{ d.item.source }}
             }
@@ -731,6 +734,20 @@
               }
             </select></label
           >
+          <label class="field"
+            ><span>{{ t('Project column (optional)', 'عمود المشروع (اختياري)') }}</span
+            ><select [(ngModel)]="projectColumn">
+              <option value="">{{ t('— None —', '— بدون —') }}</option>
+              @for (col of projectOptions(); track col.index) {
+                <option [value]="col.index">
+                  {{ columnLabel(col) }}
+                  @if (columnHint(col.index)) {
+                    — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }}
+                  }
+                </option>
+              }
+            </select></label
+          >
         </div>
         <div class="table-wrap">
           <table class="tbl">
@@ -816,6 +833,7 @@
               <tr>
                 <th>{{ t('Name', 'الاسم') }}</th>
                 <th>{{ t('Phone', 'الهاتف') }}</th>
+                <th>{{ t('Project', 'المشروع') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -823,6 +841,7 @@
                 <tr>
                   <td>{{ r.name }}</td>
                   <td dir="ltr">{{ r.phone }}</td>
+                  <td>{{ r.project || '—' }}</td>
                 </tr>
               }
             </tbody>
@@ -919,7 +938,7 @@
       </select></label
     >
     <label class="field"
-      ><span>{{ t('Search name or phone', 'البحث بالاسم أو الهاتف') }}</span
+      ><span>{{ t('Search name, phone or project', 'البحث بالاسم أو الهاتف أو المشروع') }}</span
       ><input
         [(ngModel)]="search"
         (keydown.enter)="apply()"
@@ -951,6 +970,7 @@
           }
           <th>{{ t('Name', 'الاسم') }}</th>
           <th>{{ t('Phone', 'الهاتف') }}</th>
+          <th>{{ t('Project', 'المشروع') }}</th>
           <th>{{ t('Source', 'المصدر') }}</th>
           <th>{{ t('Owner', 'المسؤول') }}</th>
           <th>{{ t('Last comment', 'آخر تعليق') }}</th>
@@ -989,6 +1009,7 @@
               }
             </td>
             <td dir="ltr">{{ r.phone }}</td>
+            <td>{{ r.project || '—' }}</td>
             <td>{{ r.source || '—' }}</td>
             <td>
               {{ r.owner || t('Unassigned', 'بدون إسناد') }}
@@ -1072,7 +1093,7 @@
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="options().canAssign ? 9 : 8">
+            <td [attr.colspan]="options().canAssign ? 10 : 9">
               {{
                 loading()
                   ? t('Loading…', 'جار التحميل…')

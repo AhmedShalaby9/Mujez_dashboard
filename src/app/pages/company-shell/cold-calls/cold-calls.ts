@@ -494,6 +494,8 @@ export class ColdCalls {
   readonly columnSample = signal<string[][]>([]);
   nameColumn = '';
   phoneColumn = '';
+  /** Optional column with the project the contact asked about. */
+  projectColumn = '';
   private requestId = '';
   private serial = 0;
   constructor() {
@@ -553,6 +555,7 @@ export class ColdCalls {
     this.source = '';
     this.nameColumn = '';
     this.phoneColumn = '';
+    this.projectColumn = '';
   }
   backToFile() {
     this.resetImport();
@@ -580,6 +583,11 @@ export class ColdCalls {
   phoneOptions() {
     return this.columns().filter((c) => String(c.index) !== this.nameColumn);
   }
+  projectOptions() {
+    return this.columns().filter(
+      (c) => String(c.index) !== this.nameColumn && String(c.index) !== this.phoneColumn,
+    );
+  }
   mappingReady() {
     return !!this.nameColumn && !!this.phoneColumn && this.nameColumn !== this.phoneColumn;
   }
@@ -597,6 +605,7 @@ export class ColdCalls {
     this.columnSample.set([]);
     this.nameColumn = '';
     this.phoneColumn = '';
+    this.projectColumn = '';
     this.requestId = crypto.randomUUID();
     if (!this.file) return;
     this.saving.set(true);
@@ -618,6 +627,14 @@ export class ColdCalls {
         'موبايل',
         'رقم الهاتف',
         'رقم الموبايل',
+      ]);
+      this.projectColumn = this.guessColumn([
+        'project',
+        'project name',
+        'compound',
+        'المشروع',
+        'مشروع',
+        'الكمبوند',
       ]);
       this.importStep.set(2);
     } catch (e) {
@@ -644,6 +661,12 @@ export class ColdCalls {
       b.append('file', this.file);
       b.append('nameColumn', this.nameColumn);
       b.append('phoneColumn', this.phoneColumn);
+      if (
+        this.projectColumn &&
+        this.projectColumn !== this.nameColumn &&
+        this.projectColumn !== this.phoneColumn
+      )
+        b.append('projectColumn', this.projectColumn);
       if (this.ownerId === 'unassigned') b.append('unassigned', 'true');
       else if (this.ownerId) b.append('ownerId', this.ownerId);
       if (commit) {

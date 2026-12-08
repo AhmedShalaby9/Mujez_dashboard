@@ -50,6 +50,8 @@ export class ColdCalls {
   view = 'all';
   outcomeFilter = '';
   sourceFilter = '';
+  /** Sales team filter: contacts owned by the team's members or its leader. */
+  teamFilter = '';
   /** Free text naming where the uploaded list came from. */
   source = '';
   readonly sources = signal<string[]>([]);
@@ -534,6 +536,7 @@ export class ColdCalls {
             ? { ownerId: this.filterOwner }
             : {}),
         ...(this.sourceFilter ? { source: this.sourceFilter } : {}),
+        ...(this.teamFilter ? { teamId: this.teamFilter } : {}),
       });
       const r = await this.auth.request('/api/v1/cold-calls?' + p);
       if (n === this.serial) {

@@ -6,7 +6,7 @@ import {
   volumePercent,
 } from '../../../company-insights-api.service';
 import { AuthService } from '../../../auth.service';
-import { SOURCE_NAMES, STAGE_NAMES } from '../../../sales-api.service';
+import { SOURCE_NAMES, STAGE_COLORS, STAGE_NAMES } from '../../../sales-api.service';
 type Period = 'month' | 'quarter' | 'ytd';
 interface Copy {
   eyebrow: string;
@@ -196,6 +196,23 @@ export class Reports {
       w: (reached[i] / top) * 100 + '%',
       conv: i && reached[i - 1] ? Math.round((reached[i] / reached[i - 1]) * 100) + '%' : '',
     }));
+  });
+  /** A brokerage works leads by lead status, which are not ordered steps. */
+  readonly statusMode = computed(() => this.data()?.funnelKind === 'status');
+  /** Leads in the period by current lead status, largest first, with their share. */
+  readonly statusRows = computed(() => {
+    const f = (this.data()?.funnel ?? []).filter((x) => x.count > 0);
+    const total = f.reduce((a, x) => a + x.count, 0);
+    const max = Math.max(1, ...f.map((x) => x.count));
+    return [...f]
+      .sort((a, b) => b.count - a.count)
+      .map((x) => ({
+        key: x.key,
+        n: x.count,
+        w: (x.count / max) * 100 + '%',
+        share: this.pct(x.count, total),
+        color: STAGE_COLORS[x.key] ?? '#111113',
+      }));
   });
   readonly lost = computed(() => this.data()?.funnel.find((x) => x.key === 'lost')?.count ?? 0);
   readonly sourceRows = computed(() => {

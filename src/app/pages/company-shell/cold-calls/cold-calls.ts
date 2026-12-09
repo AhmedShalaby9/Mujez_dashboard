@@ -7,9 +7,11 @@ import { RUNTIME_CONFIG } from '../../../runtime-config';
 import { CompanyUiState } from '../company-ui-state';
 import { activityTone } from '../activity-tone';
 import { STAGE_NAMES } from '../../../sales-api.service';
+import { VoiceNote } from '../../../shared/voice-note';
+import { VoiceRecorder, clock } from '../../../shared/voice-recorder';
 @Component({
   selector: 'app-cold-calls',
-  imports: [PersonPicker, FormsModule, RouterLink],
+  imports: [PersonPicker, FormsModule, RouterLink, VoiceNote],
   templateUrl: './cold-calls.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
@@ -442,6 +444,49 @@ export class ColdCalls {
   /** The newest loaded entry that carries a written comment. */
   latestComment() {
     return this.detail()?.history.find((a: any) => a.notes) ?? null;
+  }
+  // ---- voice comments ----
+  readonly voice = new VoiceRecorder();
+  readonly clock = clock;
+  readonly canRecord = VoiceRecorder.supported();
+  async startVoice() {
+    this.error.set('');
+    try {
+      await this.voice.start();
+    } catch {
+      this.error.set(
+        this.t('Allow microphone access to record.', 'اسمح بالوصول للميكروفون للتسجيل.'),
+      );
+    }
+  }
+  /** Uploads the recording; the server saves it and its transcript as a comment. */
+  async sendVoice() {
+    const d = this.detail();
+    const r = await this.voice.stop();
+    if (!d || !r || this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      const b = new FormData();
+      b.append('requestId', crypto.randomUUID());
+      b.append('version', String(d.item.version));
+      b.append('durationMs', String(Math.min(r.durationMs, 600000)));
+      b.append('file', r.blob, r.fileName);
+      await this.auth.request('/api/v1/cold-calls/' + d.item.id + '/voice-notes', b);
+      this.detail.set(
+        await this.auth.request('/api/v1/cold-calls/' + d.item.id + '/history?page=1'),
+      );
+      this.historyPage = 1;
+      this.notice.set(this.t('Voice note saved.', 'تم حفظ الرسالة الصوتية.'));
+      await this.load();
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+  voicePath(id: string, a: any) {
+    return '/api/v1/cold-calls/' + id + '/voice-notes/' + a.details?.voiceNoteId + '/audio';
   }
   async addComment() {
     const d = this.detail();

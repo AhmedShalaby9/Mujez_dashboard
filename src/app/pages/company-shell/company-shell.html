@@ -259,7 +259,11 @@
     </nav>
     <div class="sidebar__foot">
       <div class="sidebar__me">
-        <span class="sidebar__avatar" [title]="me.name">{{ me.initials }}</span>
+        @if (profileStore.photoUrl(); as photo) {
+          <img class="sidebar__avatar sidebar__avatar--photo" [src]="photo" [alt]="me.name" />
+        } @else {
+          <span class="sidebar__avatar" [title]="me.name">{{ me.initials }}</span>
+        }
         @if (!isCollapsed()) {
           <div class="sidebar__meText">
             <span class="sidebar__meName">{{ me.name }}</span
@@ -513,13 +517,23 @@
             class="topbar__profileBtn"
             (click)="$event.stopPropagation(); toggleProfile()"
           >
-            <span class="topbar__profileAvatar">{{ me.initials }}</span>
+            @if (profileStore.photoUrl(); as photo) {
+              <img class="topbar__profileAvatar topbar__profileAvatar--photo" [src]="photo" alt="" />
+            } @else {
+              <span class="topbar__profileAvatar">{{ me.initials }}</span>
+            }
             <span class="topbar__profileRole">{{ me.role }}</span>
           </button>
 
           @if (profileOpen()) {
             <div class="dropdown dropdown--profile" (click)="$event.stopPropagation()">
               <span class="dropdown__item">{{ auth.user()?.email }}</span>
+              <a
+                class="dropdown__item"
+                routerLink="/company/profile"
+                (click)="closeMenus()"
+                >{{ lang() === 'ar' ? 'ملفي الشخصي' : 'My profile' }}</a
+              >
 
               <a
                 class="dropdown__item dropdown__item--danger"

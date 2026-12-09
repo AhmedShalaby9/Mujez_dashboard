@@ -31,9 +31,11 @@ import {
   type SalesStage,
 } from '../../../sales-api.service';
 import { InventoryApi } from '../../../inventory-api.service';
+import { VoiceNote } from '../../../shared/voice-note';
+import { VoiceRecorder, clock } from '../../../shared/voice-recorder';
 @Component({
   selector: 'app-leads',
-  imports: [PersonPicker, CompactAmountDirective, PhoneInput, FormsModule],
+  imports: [PersonPicker, CompactAmountDirective, PhoneInput, FormsModule, VoiceNote],
   templateUrl: './leads.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
@@ -838,6 +840,49 @@ export class Leads {
     ['meeting', 'Viewing / meeting', 'معاينة / اجتماع'],
     ['note', 'Comment', 'تعليق'],
   ];
+  // ---- voice comments ----
+  readonly voice = new VoiceRecorder();
+  readonly clock = clock;
+  readonly canRecord = VoiceRecorder.supported();
+  async startVoice() {
+    this.detailError.set('');
+    try {
+      await this.voice.start();
+    } catch {
+      this.detailError.set(
+        this.t('Allow microphone access to record.', 'اسمح بالوصول للميكروفون للتسجيل.'),
+      );
+    }
+  }
+  /** Uploads the recording; the server saves it and its transcript as a comment. */
+  async sendVoice() {
+    const l = this.selected();
+    const r = await this.voice.stop();
+    if (!l || !r || this.saving()) return;
+    this.saving.set(true);
+    this.detailError.set('');
+    try {
+      const b = new FormData();
+      b.append('requestId', crypto.randomUUID());
+      b.append('version', String(l.version));
+      b.append('durationMs', String(Math.min(r.durationMs, 600000)));
+      b.append('file', r.blob, r.fileName);
+      await this.auth.request('/api/v1/leads/' + l.id + '/voice-notes', b);
+      this.showToast(this.t('Voice note saved', 'تم حفظ الرسالة الصوتية'));
+      await this.reload(this.page());
+      await this.open(l.id);
+    } catch (e) {
+      this.detailError.set((e as Error).message);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+  voicePath(a: SalesActivity) {
+    return '/api/v1/leads/' + this.selected()?.id + '/voice-notes/' + this.voiceId(a) + '/audio';
+  }
+  voiceId(a: SalesActivity): string | null {
+    return ((a as any).details?.voiceNoteId as string) ?? null;
+  }
   async logActivity() {
     const text = this.note().trim();
     if (!text) return;

@@ -91,6 +91,34 @@
         </div>
       </section>
 
+      @if (statusMode()) {
+      <section class="card content-panel">
+        <div class="c-head">
+          <h2>{{ t('Leads by status', 'العملاء حسب الحالة') }}</h2>
+          <span class="muted small">{{
+            t('share of leads added in the period', 'النسبة من العملاء المضافين خلال الفترة')
+          }}</span>
+        </div>
+        <div class="funnel">
+          @for (f of statusRows(); track f.key) {
+            <div class="fu">
+              <div class="fu__row">
+                <span class="small">{{ stageName(f.key) }}</span>
+                <span class="sub">{{ f.share }}</span>
+                <span class="mono small strong end-auto">{{ f.n }}</span>
+              </div>
+              <div class="track">
+                <div [style.width]="f.w" [style.background]="f.color"></div>
+              </div>
+            </div>
+          } @empty {
+            <span class="sub">{{
+              t('No leads were added in this period.', 'لم تتم إضافة عملاء خلال هذه الفترة.')
+            }}</span>
+          }
+        </div>
+      </section>
+      } @else {
       <section class="card content-panel">
         <div class="c-head">
           <h2>{{ t('Conversion funnel', 'مراحل التحويل') }}</h2>
@@ -120,6 +148,7 @@
           </span>
         </div>
       </section>
+      }
     </div>
 
     <div class="row">

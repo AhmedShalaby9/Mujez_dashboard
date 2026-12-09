@@ -26,9 +26,14 @@ export class VoiceRecorder {
   async start() {
     if (this.recording()) return;
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((t) =>
-      MediaRecorder.isTypeSupported(t),
-    );
+    // MP4/AAC first: it plays everywhere, including iPhones (WebM does not).
+    const type = [
+      'audio/mp4;codecs=mp4a.40.2',
+      'audio/mp4',
+      'audio/webm;codecs=opus',
+      'audio/webm',
+      'audio/ogg',
+    ].find((t) => MediaRecorder.isTypeSupported(t));
     this.chunks = [];
     this.recorder = new MediaRecorder(this.stream, type ? { mimeType: type } : undefined);
     this.recorder.ondataavailable = (e) => {

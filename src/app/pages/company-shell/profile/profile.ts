@@ -96,8 +96,8 @@ export class Profile {
     const file = input.files?.[0];
     input.value = '';
     if (!file || this.saving()) return;
-    if (file.size > 2 * 1024 * 1024) {
-      this.error.set(this.t('Photos can be up to 2 MB.', 'الحد الأقصى للصورة 2 ميجابايت.'));
+    if (file.size > 20 * 1024 * 1024) {
+      this.error.set(this.t('Photos can be up to 20 MB.', 'الحد الأقصى للصورة 20 ميجابايت.'));
       return;
     }
     this.saving.set(true);

@@ -1,0 +1,146 @@
+<div class="pg" [attr.dir]="ar() ? 'rtl' : 'ltr'">
+  <div class="head">
+    <div class="head__text">
+      <span>{{ t('Your account', 'حسابك') }}</span>
+      <h1>{{ t('My profile', 'ملفي الشخصي') }}</h1>
+    </div>
+  </div>
+  @if (error()) {
+    <p class="note note--bad" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="note note--ok" role="status">{{ notice() }}</p>
+  }
+  @if (loading()) {
+    <p class="muted" role="status">{{ t('Loading…', 'جارٍ التحميل…') }}</p>
+  } @else if (p; as me) {
+    @if (!me.canEdit) {
+      <p class="note note--warn">
+        {{
+          t(
+            'The company admin’s profile is managed from the company settings.',
+            'الملف الشخصي لمسؤول الشركة يُدار من إعدادات الشركة.'
+          )
+        }}
+      </p>
+    }
+    <section class="card profile">
+      <div class="profile__photo">
+        @if (store.photoUrl(); as src) {
+          <img class="avatar" [src]="src" [alt]="t('Your photo', 'صورتك')" />
+        } @else {
+          <span class="avatar avatar--initials" aria-hidden="true">{{ initials() }}</span>
+        }
+        @if (me.canEdit) {
+          <div class="profile__photoActions">
+            <label class="btn btn--sm" [class.btn--dim]="saving()">
+              {{ me.hasAvatar ? t('Change photo', 'تغيير الصورة') : t('Add photo', 'إضافة صورة') }}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                [disabled]="saving()"
+                (change)="choosePhoto($event)"
+              />
+            </label>
+            @if (me.hasAvatar) {
+              <button
+                type="button"
+                class="btn btn--sm"
+                [disabled]="saving()"
+                (click)="removePhoto()"
+              >
+                {{ t('Remove', 'حذف') }}
+              </button>
+            }
+            <small class="muted">{{
+              t('JPEG, PNG or WebP, up to 20 MB', 'JPEG أو PNG أو WebP حتى 20 ميجابايت')
+            }}</small>
+          </div>
+        }
+      </div>
+
+      <form class="profile__form" (ngSubmit)="save()">
+        <label class="field"
+          ><span>{{ t('Full name', 'الاسم بالكامل') }}</span
+          ><input
+            name="name"
+            [(ngModel)]="form.name"
+            required
+            minlength="2"
+            maxlength="160"
+            autocomplete="name"
+            [disabled]="!me.canEdit"
+        /></label>
+        <label class="field"
+          ><span>{{ t('Email (used to sign in)', 'البريد الإلكتروني (للدخول)') }}</span
+          ><input
+            name="email"
+            type="email"
+            dir="ltr"
+            [(ngModel)]="form.email"
+            maxlength="254"
+            autocomplete="email"
+            [disabled]="!me.canEdit"
+        /></label>
+        @if (emailChanged()) {
+          <label class="field"
+            ><span>{{
+              t('Current password (to change your email)', 'كلمة المرور الحالية (لتغيير البريد)')
+            }}</span
+            ><input
+              name="currentPassword"
+              type="password"
+              [(ngModel)]="form.currentPassword"
+              maxlength="256"
+              autocomplete="current-password"
+              required
+          /></label>
+        }
+        <label class="field"
+          ><span>{{ t('Phone', 'الهاتف') }}</span
+          ><input
+            name="phone"
+            type="tel"
+            dir="ltr"
+            [(ngModel)]="form.phone"
+            maxlength="30"
+            autocomplete="tel"
+            placeholder="01012345678"
+            [disabled]="!me.canEdit"
+        /></label>
+        <label class="field"
+          ><span>{{ t('Birth date', 'تاريخ الميلاد') }}</span
+          ><input
+            name="birthDate"
+            type="date"
+            [max]="today"
+            min="1900-01-01"
+            [(ngModel)]="form.birthDate"
+            [disabled]="!me.canEdit"
+        /></label>
+        <label class="field"
+          ><span>{{ t('Gender', 'النوع') }}</span
+          ><select name="gender" [(ngModel)]="form.gender" [disabled]="!me.canEdit">
+            <option value="">{{ t('Not set', 'غير محدد') }}</option>
+            <option value="male">{{ t('Male', 'ذكر') }}</option>
+            <option value="female">{{ t('Female', 'أنثى') }}</option>
+          </select></label
+        >
+        @if (me.canEdit) {
+          <div class="profile__actions">
+            <button
+              type="submit"
+              class="btn btn--dark"
+              [disabled]="
+                saving() || form.name.trim().length < 2 || (emailChanged() && !form.currentPassword)
+              "
+            >
+              {{ saving() ? t('Saving…', 'جارٍ الحفظ…') : t('Save changes', 'حفظ التغييرات') }}
+            </button>
+          </div>
+        }
+      </form>
+    </section>
+  }
+</div>

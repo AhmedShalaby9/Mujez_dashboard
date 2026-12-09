@@ -647,3 +647,10 @@ input {
     display: block;
   }
 }
+
+/* The profile photo in place of the initials. */
+.sidebar__avatar--photo,
+.topbar__profileAvatar--photo {
+  object-fit: cover;
+  padding: 0;
+}

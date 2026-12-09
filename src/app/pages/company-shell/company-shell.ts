@@ -37,6 +37,7 @@ import { NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs';
 import { CompanyInsightsApi, type Overview } from '../../company-insights-api.service';
 import { inject } from '@angular/core';
+import { ProfileStore } from '../../profile-store';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { CompanyUiState, type Lang } from './company-ui-state';
 
@@ -397,6 +398,8 @@ export class CompanyShell {
   }
 
   private readonly ui = inject(CompanyUiState);
+  /** The signed-in user's profile photo for the avatars (initials until set). */
+  readonly profileStore = inject(ProfileStore);
 
   readonly dir = this.ui.dir;
   readonly lang = computed<Lang>(() => this.ui.lang());
@@ -808,6 +811,7 @@ export class CompanyShell {
   private readonly initAnnouncements = void this.loadAnnouncements();
   private readonly initNotifications = void this.notificationFeed.refresh();
   private readonly initTools = void this.loadTools();
+  private readonly initProfile = void this.profileStore.load().catch(() => undefined);
 
   readonly canSearchLeads = computed(
     () =>

@@ -337,6 +337,10 @@ export const routes: Routes = [
           import('./pages/company-shell/hr-resources/hr-resources').then((m) => m.HrResources),
       },
       {
+        path: 'profile',
+        loadComponent: () => import('./pages/company-shell/profile/profile').then((m) => m.Profile),
+      },
+      {
         path: 'my-advances',
         data: { resourcesView: 'my-advances' },
         loadComponent: () =>

@@ -22,7 +22,7 @@
       <span>›</span><span>{{ label(item()?.name) }}</span>
     </nav>
   }
-  @if (loading()) {
+  @if (loading() && (detail || !loaded())) {
     <div class="iv-empty" role="status">{{ X('Loading catalog…', 'جارٍ تحميل الكتالوج…') }}</div>
   } @else if (!detail) {
     <div class="iv-head">
@@ -176,7 +176,18 @@
         }
       </div>
     }
-    <div class="iv-grid" [class.dev]="kind === 'developers'" [class.co]="kind !== 'developers'">
+    <div class="iv-progress" [class.on]="loading()" role="status" [attr.aria-hidden]="!loading()">
+      @if (loading()) {
+        <span class="sr-only">{{ X('Updating results…', 'جارٍ تحديث النتائج…') }}</span>
+      }
+    </div>
+    <div
+      class="iv-grid"
+      [class.dev]="kind === 'developers'"
+      [class.co]="kind !== 'developers'"
+      [class.busy]="loading()"
+      [attr.aria-busy]="loading()"
+    >
       @for (i of items(); track i.id) {
         <article
           class="iv-card"
@@ -275,7 +286,11 @@
         </article>
       } @empty {
         <div class="iv-empty">
-          {{ X('No catalog records match your filters.', 'لا توجد سجلات مطابقة.') }}
+          {{
+            loading()
+              ? X('Searching…', 'جارٍ البحث…')
+              : X('No catalog records match your filters.', 'لا توجد سجلات مطابقة.')
+          }}
           @if (!error()) {
             <p>
               {{
@@ -290,13 +305,18 @@
       }
     </div>
     <div class="iv-pagination">
-      <button class="iv-btn" type="button" [disabled]="page() <= 1" (click)="turn(-1)">
+      <button
+        class="iv-btn"
+        type="button"
+        [disabled]="page() <= 1 || loading()"
+        (click)="turn(-1)"
+      >
         {{ X('Previous', 'السابق') }}</button
       ><span>{{ X('Page', 'صفحة') }} {{ page() }} · {{ total() }} {{ X('records', 'سجل') }}</span
       ><button
         class="iv-btn"
         type="button"
-        [disabled]="page() * limit >= total()"
+        [disabled]="page() * limit >= total() || loading()"
         (click)="turn(1)"
       >
         {{ X('Next', 'التالي') }}

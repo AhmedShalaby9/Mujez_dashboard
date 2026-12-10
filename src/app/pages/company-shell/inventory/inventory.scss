@@ -219,3 +219,15 @@
 
 /* Keep the catalog grid independent of the shared admin .co table-cell class. */
 .iv-root .iv-grid{display:grid;align-items:stretch}.iv-root .iv-grid>.iv-card{min-width:0;display:flex;flex-direction:column;overflow:hidden}.iv-root .iv-card-actions{margin-top:auto}
+
+/* Searching or filtering keeps the page and the current results on screen:
+   a thin bar runs above the grid and the old results dim until new ones land. */
+.iv-progress{position:relative;height:3px;margin:0 0 10px;border-radius:3px;overflow:hidden;background:transparent}
+.iv-progress.on{background:rgba(127,127,127,.15)}
+.iv-progress.on::after{content:"";position:absolute;inset:0 auto 0 0;width:35%;border-radius:3px;background:#c8f169;animation:iv-progress 1s ease-in-out infinite}
+@keyframes iv-progress{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+[dir=rtl] .iv-progress.on::after{animation-direction:reverse}
+.iv-grid{transition:opacity .15s}
+.iv-grid.busy{opacity:.55;pointer-events:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.iv-progress.on::after{animation:none;width:100%;opacity:.6}}

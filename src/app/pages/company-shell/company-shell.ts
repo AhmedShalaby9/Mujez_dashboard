@@ -1,4 +1,4 @@
-import { officeWorkspace } from '../../auth.service';
+import { officeWorkspace, inventoryAccess } from '../../auth.service';
 import { canCreateLead } from '../../auth.service';
 import { attendanceEnabled, attendanceForEveryone, managesAttendance } from '../../auth.service';
 import {
@@ -462,7 +462,8 @@ export class CompanyShell {
       if (item.path === 'inventory/developers')
         return (
           (u?.company?.type ?? u?.workspace?.company?.type) === 'brokerage' &&
-          perms.includes('projects.read')
+          perms.includes('projects.read') &&
+          inventoryAccess(u)
         );
       if (item.path === 'finance' || item.path.startsWith('finance/'))
         return hasAccountingAccess(u);

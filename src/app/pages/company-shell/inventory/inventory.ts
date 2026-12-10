@@ -106,6 +106,8 @@ export class Inventory implements OnDestroy {
   readonly editing = signal<CatalogItem | null>(null);
   draft: Draft = this.blank();
   private seq = 0;
+  /** The list has been shown once; later searches keep it on screen. */
+  readonly loaded = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
   private sub: Subscription;
   readonly title = computed(() =>
@@ -215,9 +217,10 @@ export class Inventory implements OnDestroy {
     const seq = ++this.seq;
     this.loading.set(true);
     this.error.set('');
-    this.items.set([]);
-    this.item.set(null);
-    this.related.set([]);
+    if (this.detail) {
+      this.item.set(null);
+      this.related.set([]);
+    }
     try {
       if (this.detail) {
         const id = this.route.snapshot.paramMap.get('id')!;
@@ -254,6 +257,7 @@ export class Inventory implements OnDestroy {
         if (seq !== this.seq) return;
         this.items.set(res.items);
         this.total.set(res.total);
+        this.loaded.set(true);
       }
     } catch (e) {
       if (seq === this.seq)

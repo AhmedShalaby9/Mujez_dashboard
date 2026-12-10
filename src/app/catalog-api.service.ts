@@ -89,6 +89,10 @@ export interface CatalogPage {
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
   private readonly auth = inject(AuthService);
+  /** A public link to send a client (no login), in the page language. */
+  share(kind: CatalogKind, id: string, lang: 'ar' | 'en'): Promise<{ token: string; url: string }> {
+    return this.auth.request(`/api/v1/catalog/${kind}/${id}/share`, { lang });
+  }
   list(kind: CatalogKind, query: Record<string, string> = {}): Promise<CatalogPage> {
     return this.auth.request('/api/v1/catalog/' + kind + '?' + new URLSearchParams(query));
   }

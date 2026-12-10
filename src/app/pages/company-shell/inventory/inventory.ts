@@ -87,6 +87,11 @@ export class Inventory implements OnDestroy {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly notice = signal('');
+  /** The record a share link is being made for. */
+  readonly sharing = signal('');
+  readonly encodeURIComponent = encodeURIComponent;
+  /** Shown when the browser blocked opening WhatsApp. */
+  readonly shareLink = signal('');
   readonly busy = signal(false);
   readonly total = signal(0);
   readonly page = signal(1);
@@ -306,12 +311,40 @@ export class Inventory implements OnDestroy {
       this.busy.set(false);
     }
   }
-  async share() {
+  /** Sends a client a public page for this record on WhatsApp. The tab opens
+   * inside the click (so it isn't blocked) and goes to WhatsApp once the link
+   * is ready; the link is also copied. */
+  async share(i: CatalogItem) {
+    if (this.sharing()) return;
+    this.sharing.set(i.id);
+    this.error.set('');
+    const tab = window.open('', '_blank');
     try {
-      await navigator.clipboard.writeText(location.href);
-      this.notice.set(this.X('Link copied.', 'تم نسخ الرابط.'));
-    } catch {
-      this.notice.set(location.href);
+      const { url } = await this.api.share(i.kind, i.id, this.ar() ? 'ar' : 'en');
+      const text = `${this.label(i.name)}\n${url}`;
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        /* copying is a convenience */
+      }
+      const wa = 'https://wa.me/?text=' + encodeURIComponent(text);
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = wa;
+        this.notice.set(
+          this.X('WhatsApp opened. The link is also copied.', 'تم فتح واتساب، والرابط اتنسخ كمان.'),
+        );
+      } else {
+        this.shareLink.set(url);
+        this.notice.set(
+          this.X('Link copied. Paste it in WhatsApp.', 'تم نسخ الرابط. الصقه في واتساب.'),
+        );
+      }
+    } catch (e) {
+      tab?.close();
+      this.error.set((e as Error).message);
+    } finally {
+      this.sharing.set('');
     }
   }
   paymentLabel(i: CatalogItem) {

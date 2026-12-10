@@ -231,3 +231,9 @@
 .iv-grid.busy{opacity:.55;pointer-events:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.iv-progress.on::after{animation:none;width:100%;opacity:.6}}
+
+/* Share on WhatsApp. */
+.iv-btn.wa{background:#25d366;border-color:#25d366;color:#0b2e17}
+.iv-btn.wa:disabled{opacity:.6}
+.iv-share-link{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.iv-share-link input{flex:1 1 260px;min-width:0;font:inherit;padding:6px 10px;border-radius:8px;border:1px solid rgba(127,127,127,.35)}

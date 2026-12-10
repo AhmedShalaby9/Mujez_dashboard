@@ -39,6 +39,12 @@ async function render(view: string, rows: CatalogItem[] = [], admin = false, ar 
       .fn()
       .mockImplementation(async (i: CatalogItem, b: any) => ({ ...i.preference, ...b })),
     save: vi.fn().mockResolvedValue(rows[0] ?? row()),
+    share: vi
+      .fn()
+      .mockResolvedValue({
+        token: 'tok',
+        url: 'https://api.example.test/api/v1/shared/catalog/tok',
+      }),
   };
   const params = convertToParamMap(['dev', 'co', 'unit'].includes(view) ? { id } : {});
   await TestBed.configureTestingModule({
@@ -86,6 +92,29 @@ describe('Shared inventory catalog', () => {
     );
     expect(f.nativeElement.querySelectorAll('.iv-ccard')).toHaveLength(1);
     expect(f.nativeElement.textContent).toContain('Not set');
+  });
+  it('shares a record on WhatsApp with its public link, in the page language', async () => {
+    const { f, api, c } = await render('units', [row()], false, true);
+    const tab = { location: { href: '' }, opener: {} as unknown, close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as never);
+    (f.nativeElement.querySelector('.iv-card-actions .wa') as HTMLButtonElement).click();
+    await new Promise((r) => setTimeout(r));
+    expect(open).toHaveBeenCalledWith('', '_blank');
+    expect(api.share).toHaveBeenCalledWith('units', id, 'ar');
+    expect(tab.location.href).toBe(
+      'https://wa.me/?text=' +
+        encodeURIComponent('مخزون حقيقي\nhttps://api.example.test/api/v1/shared/catalog/tok'),
+    );
+    expect(tab.opener).toBeNull();
+    // A blocked pop-up falls back to showing the link to copy.
+    open.mockReturnValue(null);
+    await c.share(row());
+    f.detectChanges();
+    expect(c.shareLink()).toBe('https://api.example.test/api/v1/shared/catalog/tok');
+    expect(f.nativeElement.querySelector('.iv-share-link input').value).toContain(
+      '/shared/catalog/tok',
+    );
+    open.mockRestore();
   });
   it('shows a truthful empty catalog instead of falling back to fake records', async () => {
     const { f } = await render('devs');

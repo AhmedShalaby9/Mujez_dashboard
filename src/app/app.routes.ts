@@ -6,9 +6,10 @@ import {
   hrTeamRedirect,
   brokerageUnitsRedirect,
   brokerageCompany,
+  inventoryAccess,
   AuthService,
 } from './auth.service';
-import { Routes } from '@angular/router';
+import { Router, Routes } from '@angular/router';
 import { inject } from '@angular/core';
 
 export const routes: Routes = [
@@ -503,6 +504,12 @@ export const routes: Routes = [
       {
         path: 'inventory/developers',
         data: { permission: 'projects.read' },
+        // Admins and Sales Admins only; others go back to their dashboard.
+        canActivate: [
+          () =>
+            inventoryAccess(inject(AuthService).user()) ||
+            inject(Router).parseUrl('/company/dashboard'),
+        ],
         loadComponent: () =>
           import('./pages/company-shell/brokerage-developers/brokerage-developers').then(
             (m) => m.BrokerageDevelopers,

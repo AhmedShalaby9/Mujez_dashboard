@@ -128,6 +128,13 @@ export const hrTeamRedirect: CanActivateFn = () => {
 export function aiModuleEnabled(u: User | null | undefined) {
   return !!u && u.company?.aiEnabled !== false;
 }
+/** The Inventory section (the company's developers list) is for the company
+ * admin and Sales Admins only, not for sales agents and managers. */
+export function inventoryAccess(u: User | null | undefined) {
+  if (!u || u.workspace) return false;
+  if (u.pool === 'company_admin') return true;
+  return u.pool === 'company_user' && (u.roles ?? [u.role]).includes('sales_admin');
+}
 /** Ask Mujez AI is for the company owner and company admins (sales_admin),
  * once the AI module is on. */
 export function aiChatAvailable(u: User | null | undefined) {

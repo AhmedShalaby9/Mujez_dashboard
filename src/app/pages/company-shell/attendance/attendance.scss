@@ -152,3 +152,90 @@
   font-size: 11.5px;
   text-underline-offset: 2px;
 }
+
+/* Company rule: whether staff must check out. */
+.checkout-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+.checkout-setting h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.checkout-setting p {
+  margin: 0;
+  max-width: 640px;
+}
+.checkout-setting .switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .checkout-setting {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Company location card and dialog. */
+.location-setting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+.location-setting h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.location-setting p {
+  margin: 0 0 4px;
+  max-width: 640px;
+}
+.location-setting__actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.location-dialog {
+  width: min(820px, calc(100vw - 32px));
+}
+.location-link {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.location-link .field {
+  flex: 1 1 320px;
+}
+.location-numbers {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.badge--warn {
+  background: #fdf3dc;
+  color: #8a5a14;
+  margin-inline-start: 6px;
+}
+.app-only {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .location-setting {
+    flex-direction: column;
+  }
+}

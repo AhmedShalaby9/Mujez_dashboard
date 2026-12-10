@@ -647,8 +647,8 @@ export class Team {
     if (this.busy() || !this.isAdmin()) return;
     const confirmed = window.confirm(
       this.t(
-        `Delete ${m.name} permanently? This cannot be undone and will also delete this member's CRM, office, HR, team and other associated records.`,
-        `هل تريد حذف ${m.name} نهائيًا؟ لا يمكن التراجع عن ذلك، وسيتم أيضًا حذف سجلاته المرتبطة في الـ CRM والمكتب والموارد البشرية والفريق.`,
+        `Remove ${m.name} from the company? Their login is deleted and they disappear from the team. Their leads and cold calls go back to the unassigned queue; their history, deals, finance and HR records are kept.`,
+        `هل تريد إزالة ${m.name} من الشركة؟ سيتم حذف حساب الدخول ويختفي من الفريق. عملاؤه ومكالماته الباردة يرجعوا بدون إسناد، وسجلّه وصفقاته وبياناته المالية والموارد البشرية تفضل محفوظة.`,
       ),
     );
     if (!confirmed) return;
@@ -656,7 +656,12 @@ export class Team {
     this.error.set('');
     try {
       await this.api.remove(m.id);
-      this.toast.set(this.t('Member and associations deleted', 'تم حذف العضو وكل السجلات المرتبطة به'));
+      this.toast.set(
+        this.t(
+          'Member removed; their leads and cold calls are unassigned',
+          'تمت إزالة العضو، وعملاؤه ومكالماته أصبحت بدون إسناد',
+        ),
+      );
       await this.reload();
     } catch (e) {
       this.error.set((e as Error).message);

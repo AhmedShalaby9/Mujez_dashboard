@@ -461,25 +461,36 @@
             <a routerLink="/company/pipeline">{{ t('Open pipeline', 'فتح الـPipeline') }}</a>
           </p>
         }
-        @if (canManage() && !d.item.leadId && !d.item.pipelineStatus) {
+        @if (canManage()) {
           <div class="actions mode-tabs">
+            @if (!d.item.leadId && !d.item.pipelineStatus) {
+              <button
+                type="button"
+                class="btn"
+                [class.btn--dark]="activityMode === 'call'"
+                (click)="setActivityMode('call')"
+                [disabled]="saving()"
+              >
+                {{ t('Log call', 'تسجيل مكالمة') }}
+              </button>
+              <button
+                type="button"
+                class="btn"
+                [class.btn--dark]="activityMode === 'follow_up'"
+                (click)="setActivityMode('follow_up')"
+                [disabled]="saving()"
+              >
+                {{ t('Reschedule callback', 'تعديل موعد المتابعة') }}
+              </button>
+            }
             <button
               type="button"
               class="btn"
-              [class.btn--dark]="activityMode === 'call'"
-              (click)="setActivityMode('call')"
+              [class.btn--dark]="activityMode === 'comment'"
+              (click)="setActivityMode('comment')"
               [disabled]="saving()"
             >
-              {{ t('Log call', 'تسجيل مكالمة') }}
-            </button>
-            <button
-              type="button"
-              class="btn"
-              [class.btn--dark]="activityMode === 'follow_up'"
-              (click)="setActivityMode('follow_up')"
-              [disabled]="saving()"
-            >
-              {{ t('Reschedule callback', 'تعديل موعد المتابعة') }}
+              {{ t('Comment', 'تعليق') }}
             </button>
           </div>
           <div class="import-fields">
@@ -497,6 +508,7 @@
                 </select></label
               >
             }
+            @if (activityMode !== 'comment') {
             <label class="field"
               ><span>{{
                 t('Next callback — Cairo time', 'المتابعة القادمة — بتوقيت القاهرة')
@@ -516,11 +528,14 @@
                 )
               }}</small></label
             >
+            }
             <label class="field note-field"
               ><span>{{
                 activityMode === 'call' && callOutcome === 'answered'
                   ? t('What did the contact say? (required)', 'العميل قال إيه؟ (مطلوب)')
-                  : t('Comment (optional)', 'تعليق (اختياري)')
+                  : activityMode === 'comment'
+                    ? t('Comment', 'تعليق')
+                    : t('Comment (optional)', 'تعليق (اختياري)')
               }}</span
               ><textarea
                 [(ngModel)]="notes"
@@ -538,21 +553,57 @@
               ></textarea>
             </label>
           </div>
+          @if (voice.recording()) {
+            <div class="rec" role="status">
+              <span class="rec__dot" aria-hidden="true"></span>
+              <span class="rec__time"
+                >{{ t('Recording', 'جار التسجيل') }} {{ clock(voice.seconds()) }}</span
+              >
+              <button type="button" class="btn btn--sm" (click)="voice.cancel()">
+                {{ t('Cancel', 'إلغاء') }}
+              </button>
+              <button type="button" class="btn btn--sm btn--dark" (click)="sendVoice()">
+                {{ t('Send', 'إرسال') }}
+              </button>
+            </div>
+          } @else {
           <div class="actions">
             <button
               type="button"
               class="btn btn--dark"
               (click)="saveActivity()"
-              [disabled]="saving() || (activityMode === 'follow_up' && !followUpAt)"
+              [disabled]="
+                saving() ||
+                (activityMode === 'follow_up' && !followUpAt) ||
+                (activityMode === 'comment' && !notes.trim())
+              "
             >
-              {{ t('Save activity', 'حفظ المتابعة') }}
+              {{
+                activityMode === 'comment'
+                  ? t('Save comment', 'حفظ التعليق')
+                  : t('Save activity', 'حفظ المتابعة')
+              }}
             </button>
+            @if (canRecord) {
+              <button
+                type="button"
+                class="btn mic-btn"
+                [disabled]="saving()"
+                [attr.aria-label]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
+                [title]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
+                (click)="startVoice()"
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"/></svg>
+                {{ t('Voice comment', 'تعليق صوتي') }}
+              </button>
+            }
             @if (activityMode === 'follow_up' && d.item.followUpAt) {
               <button type="button" class="btn" (click)="saveActivity(true)" [disabled]="saving()">
                 {{ t('Cancel scheduled callback', 'إلغاء موعد المتابعة') }}
               </button>
             }
           </div>
+          }
         }
         @if (latestComment(); as latest) {
           <div class="latest-comment">
@@ -565,53 +616,6 @@
         }
         <div class="sect">
           <span class="sect__label">{{ t('ACTIVITY', 'النشاط') }}</span>
-          @if (canManage()) {
-            @if (voice.recording()) {
-              <div class="rec" role="status">
-                <span class="rec__dot" aria-hidden="true"></span>
-                <span class="rec__time"
-                  >{{ t('Recording', 'جار التسجيل') }} {{ clock(voice.seconds()) }}</span
-                >
-                <button type="button" class="btn btn--sm" (click)="voice.cancel()">
-                  {{ t('Cancel', 'إلغاء') }}
-                </button>
-                <button type="button" class="btn btn--sm btn--dark" (click)="sendVoice()">
-                  {{ t('Send', 'إرسال') }}
-                </button>
-              </div>
-            } @else {
-            <div class="composer">
-              <input
-                [attr.aria-label]="t('Comment', 'تعليق')"
-                [placeholder]="t('Write a comment', 'اكتب تعليقًا')"
-                [(ngModel)]="comment"
-                (ngModelChange)="commentChanged()"
-                maxlength="2000"
-                (keydown.enter)="addComment()"
-              />
-              <button
-                type="button"
-                class="btn btn--sm"
-                [disabled]="saving() || !comment.trim()"
-                (click)="addComment()"
-              >
-                {{ t('Comment', 'تعليق') }}
-              </button>
-              @if (canRecord) {
-                <button
-                  type="button"
-                  class="mic"
-                  [disabled]="saving()"
-                  [attr.aria-label]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-                  [title]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-                  (click)="startVoice()"
-                >
-                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"/></svg>
-                </button>
-              }
-            </div>
-            }
-          }
           <div class="tl">
             @for (a of d.history; track a.id) {
               <article class="tl__row" [class]="'tl__row tl__row--' + tone(a.kind)">

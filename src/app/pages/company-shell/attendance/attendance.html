@@ -35,6 +35,143 @@
     <p class="muted" role="status">{{ t('Loading attendance…', 'جارٍ تحميل الحضور…') }}</p>
   }
   @if (mode === 'schedules') {
+    @if (settings(); as st) {
+      <section class="card location-setting">
+        <div class="location-setting__text">
+          <h2>{{ t('Company location', 'موقع الشركة') }}</h2>
+          <p class="muted">{{ locationSummary(st.location) }}</p>
+          <p class="muted small">
+            {{
+              t(
+                'Off: the location is only recorded. Record and flag: check-in works, and check-ins outside the area are marked. Block: check-in only at the company, from the Mujez app.',
+                'إيقاف: الموقع بيتسجل بس. تسجيل وتنبيه: الحضور مسموح، واللي برّه المنطقة بيتعلّم. منع: الحضور من مكان الشركة بس ومن تطبيق موجز.'
+              )
+            }}
+          </p>
+        </div>
+        <div class="location-setting__actions">
+          <label class="field"
+            ><span>{{ t('Location check', 'التحقق من الموقع') }}</span
+            ><select
+              [value]="st.location?.mode ?? 'off'"
+              [disabled]="saving() || !context()?.canManage"
+              (change)="setLocationMode($any($event.target).value)"
+            >
+              <option value="off">{{ t('Off', 'إيقاف') }}</option>
+              <option value="flag">{{ t('Record and flag', 'تسجيل وتنبيه') }}</option>
+              <option value="block">{{ t('Block outside the area', 'منع خارج المنطقة') }}</option>
+            </select></label
+          >
+          @if (context()?.canManage) {
+            <button type="button" class="btn" (click)="openLocation()">
+              {{ st.location?.site ? t('Edit location', 'تعديل الموقع') : t('Set location', 'تحديد الموقع') }}
+            </button>
+          }
+        </div>
+      </section>
+    }
+    @if (locationOpen()) {
+      <div class="scrim scrim--top" (click)="locationOpen.set(false)"></div>
+      <div class="dialog location-dialog" role="dialog" aria-modal="true" aria-labelledby="location-title">
+        <div class="dialog__head">
+          <span class="dialog__title" id="location-title">{{ t('Company location', 'موقع الشركة') }}</span>
+          <span class="dialog__body">{{
+            t(
+              'Paste the Google Maps link of the building, or use your current location, then draw the building outline.',
+              'الصق لينك جوجل ماب للمبنى أو استخدم موقعك الحالي، وبعدين ارسم حدود المبنى.'
+            )
+          }}</span>
+        </div>
+        <div class="dialog__main">
+          @if (error()) {
+            <p class="note note--bad" role="alert">{{ error() }}</p>
+          }
+          <div class="location-link">
+            <label class="field"
+              ><span>{{ t('Google Maps link', 'لينك جوجل ماب') }}</span
+              ><input
+                dir="ltr"
+                [(ngModel)]="locationLink"
+                placeholder="https://maps.app.goo.gl/..."
+                (keydown.enter)="readLink()"
+            /></label>
+            <button type="button" class="btn" [disabled]="saving() || !locationLink.trim()" (click)="readLink()">
+              {{ t('Read link', 'قراءة اللينك') }}
+            </button>
+            <button type="button" class="btn" [disabled]="saving()" (click)="useMyLocation()">
+              {{ t('Use my location', 'استخدم موقعي') }}
+            </button>
+          </div>
+          <app-site-map [site]="locationDraft()" [ar]="t('en', 'ar') === 'ar'" (siteChange)="draftChanged($event)" />
+          @if (locationDraft(); as d) {
+            <div class="location-numbers">
+              @if (!d.polygon?.length) {
+                <label class="field"
+                  ><span>{{ t('Radius (m)', 'نصف القطر (م)') }}</span
+                  ><input
+                    type="number"
+                    min="10"
+                    max="2000"
+                    [ngModel]="d.radiusM"
+                    (ngModelChange)="draftNumber('radiusM', $event)"
+                /></label>
+              }
+              <label class="field"
+                ><span>{{ t('Margin for GPS error (m)', 'هامش لخطأ الـGPS (م)') }}</span
+                ><input
+                  type="number"
+                  min="0"
+                  max="500"
+                  [ngModel]="d.marginM"
+                  (ngModelChange)="draftNumber('marginM', $event)"
+              /></label>
+            </div>
+          }
+        </div>
+        <div class="dialog__foot">
+          <button type="button" class="btn" [disabled]="saving()" (click)="locationOpen.set(false)">
+            {{ t('Cancel', 'إلغاء') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn--dark"
+            [disabled]="saving() || !locationDraft()"
+            (click)="saveLocation()"
+          >
+            {{ t('Save location', 'حفظ الموقع') }}
+          </button>
+        </div>
+      </div>
+    }
+    @if (settings(); as st) {
+      <section class="card checkout-setting">
+        <div>
+          <h2>{{ t('Check-out', 'الانصراف') }}</h2>
+          <p class="muted">
+            {{
+              st.checkoutRequired
+                ? t(
+                    'Staff must check out at the end of the day. A day without a check-out is reported as missing.',
+                    'لازم الموظفين يسجلوا انصراف آخر اليوم. اليوم اللي من غير انصراف بيظهر في التقارير ناقص.'
+                  )
+                : t(
+                    'Check-out is optional. Staff only check in; a day without a check-out ends at the shift end and is marked as automatic.',
+                    'الانصراف اختياري. الموظفين بيسجلوا حضور بس، واليوم اللي من غير انصراف بيتقفل على نهاية الوردية ويتعلّم أنه تلقائي.'
+                  )
+            }}
+          </p>
+        </div>
+        <label class="switch">
+          <input
+            type="checkbox"
+            [checked]="st.checkoutRequired"
+            [disabled]="saving() || !context()?.canManage"
+            (change)="setCheckoutRequired($any($event.target).checked)"
+          />
+          <span>{{ t('Check-out required', 'الانصراف إلزامي') }}</span>
+        </label>
+      </section>
+    }
     <section class="schedule-grid">
       @for (s of schedules(); track s.id) {
         <article class="card schedule-card">
@@ -166,9 +303,23 @@
               [disabled]="saving() || context().self.status === 'offboarded'"
               (click)="punch('out')"
             >
-              {{ t('Check out', 'تسجيل الانصراف') }}
+              {{
+                context()?.checkoutRequired === false
+                  ? t('Check out (optional)', 'تسجيل الانصراف (اختياري)')
+                  : t('Check out', 'تسجيل الانصراف')
+              }}
             </button>
           } @else {
+            @if (context()?.locationMode === 'block' && !context()?.dayRecord) {
+              <p class="note app-only">
+                {{
+                  t(
+                    "Check in from the Mujez app at the company's location.",
+                    'سجّل الحضور من تطبيق موجز في مكان الشركة.'
+                  )
+                }}
+              </p>
+            } @else {
             <button
               type="button"
               class="btn btn--dark"
@@ -182,6 +333,7 @@
             >
               {{ t('Check in', 'تسجيل الحضور') }}
             </button>
+            }
           }
           <button
             type="button"
@@ -397,6 +549,14 @@
                   </td>
                   <td>
                     {{ time(r.checkIn) }}
+                    @if (r.checkInOutside) {
+                      <span
+                        class="badge badge--warn"
+                        [title]="t('Checked in outside the company location', 'سجّل حضور خارج موقع الشركة')"
+                        >{{ t('Outside area', 'خارج المنطقة')
+                        }}{{ r.checkInDistanceM != null ? ' · ' + r.checkInDistanceM + ' m' : '' }}</span
+                      >
+                    }
                     @if (r.checkInLocation) {
                       <a
                         class="place"
@@ -410,6 +570,13 @@
                   </td>
                   <td>
                     {{ time(r.checkOut) }}
+                    @if (r.checkOutAuto) {
+                      <span
+                        class="badge"
+                        [title]="t('No check-out: closed at the shift end', 'مفيش انصراف: اتقفل على نهاية الوردية')"
+                        >{{ t('Auto', 'تلقائي') }}</span
+                      >
+                    }
                     @if (r.checkOutLocation) {
                       <a
                         class="place"

@@ -26,6 +26,8 @@ export class Attendance {
   readonly report = signal<any>({ items: [], monthly: [], summary: {}, total: 0 });
   readonly corrections = signal<any>({ items: [], total: 0 });
   readonly schedules = signal<any[]>([]);
+  /** Per company: whether staff must check out. */
+  readonly settings = signal<{ checkoutRequired: boolean; version: number } | null>(null);
   readonly options = signal<any>({ employees: [], departments: [] });
   readonly assignments = signal<any>({ items: [], total: 0 });
   readonly loading = signal(false);
@@ -110,15 +112,17 @@ export class Attendance {
       this.date ||= context.today;
       this.month ||= context.today.slice(0, 7);
       if (this.mode === 'schedules') {
-        const [s, o, a] = await Promise.all([
+        const [s, o, a, st] = await Promise.all([
           this.auth.request('/api/v1/attendance/schedules'),
           this.auth.request('/api/v1/attendance/options'),
           this.auth.request(
             '/api/v1/attendance/assignments?page=' + this.assignmentPage() + '&limit=25',
           ),
+          this.auth.request('/api/v1/attendance/settings'),
         ]);
         if (serial !== this.serial) return;
         this.schedules.set(s.items);
+        this.settings.set(st);
         this.options.set(o);
         this.assignments.set(a);
       } else {
@@ -150,6 +154,24 @@ export class Attendance {
       }
     } finally {
       if (serial === this.serial) this.loading.set(false);
+    }
+  }
+  /** Turns the company's "check-out required" rule on or off. */
+  async setCheckoutRequired(required: boolean) {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      this.settings.set(
+        await this.auth.request('/api/v1/attendance/settings', {
+          requestId: crypto.randomUUID(),
+          checkoutRequired: required,
+        }),
+      );
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.saving.set(false);
     }
   }
   async punch(action: 'in' | 'out') {

@@ -35,6 +35,35 @@
     <p class="muted" role="status">{{ t('Loading attendance…', 'جارٍ تحميل الحضور…') }}</p>
   }
   @if (mode === 'schedules') {
+    @if (settings(); as st) {
+      <section class="card checkout-setting">
+        <div>
+          <h2>{{ t('Check-out', 'الانصراف') }}</h2>
+          <p class="muted">
+            {{
+              st.checkoutRequired
+                ? t(
+                    'Staff must check out at the end of the day. A day without a check-out is reported as missing.',
+                    'لازم الموظفين يسجلوا انصراف آخر اليوم. اليوم اللي من غير انصراف بيظهر في التقارير ناقص.'
+                  )
+                : t(
+                    'Check-out is optional. Staff only check in; a day without a check-out ends at the shift end and is marked as automatic.',
+                    'الانصراف اختياري. الموظفين بيسجلوا حضور بس، واليوم اللي من غير انصراف بيتقفل على نهاية الوردية ويتعلّم أنه تلقائي.'
+                  )
+            }}
+          </p>
+        </div>
+        <label class="switch">
+          <input
+            type="checkbox"
+            [checked]="st.checkoutRequired"
+            [disabled]="saving() || !context()?.canManage"
+            (change)="setCheckoutRequired($any($event.target).checked)"
+          />
+          <span>{{ t('Check-out required', 'الانصراف إلزامي') }}</span>
+        </label>
+      </section>
+    }
     <section class="schedule-grid">
       @for (s of schedules(); track s.id) {
         <article class="card schedule-card">
@@ -166,7 +195,11 @@
               [disabled]="saving() || context().self.status === 'offboarded'"
               (click)="punch('out')"
             >
-              {{ t('Check out', 'تسجيل الانصراف') }}
+              {{
+                context()?.checkoutRequired === false
+                  ? t('Check out (optional)', 'تسجيل الانصراف (اختياري)')
+                  : t('Check out', 'تسجيل الانصراف')
+              }}
             </button>
           } @else {
             <button
@@ -410,6 +443,13 @@
                   </td>
                   <td>
                     {{ time(r.checkOut) }}
+                    @if (r.checkOutAuto) {
+                      <span
+                        class="badge"
+                        [title]="t('No check-out: closed at the shift end', 'مفيش انصراف: اتقفل على نهاية الوردية')"
+                        >{{ t('Auto', 'تلقائي') }}</span
+                      >
+                    }
                     @if (r.checkOutLocation) {
                       <a
                         class="place"

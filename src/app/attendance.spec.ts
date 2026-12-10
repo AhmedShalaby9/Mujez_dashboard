@@ -57,7 +57,10 @@ const report = {
 };
 async function setup(mode = 'my') {
   const request = vi.fn(async (path: string, body?: any): Promise<any> => {
+    if (path.endsWith('/settings') && body)
+      return { checkoutRequired: body.checkoutRequired, version: 1 };
     if (body) return { id: 'saved' };
+    if (path.endsWith('/settings')) return { checkoutRequired: true, version: 0 };
     if (path.endsWith('/context'))
       return {
         ...context,
@@ -115,6 +118,16 @@ describe('Attendance workspace', () => {
     expect(call?.[1]).toEqual({ requestId: expect.any(String), action: 'in' });
     expect(call?.[1]).not.toHaveProperty('employeeId');
     expect(c.time('2026-11-20T07:00:00Z')).toContain('09:00');
+  });
+  it('lets a manager make check-out optional for the company', async () => {
+    const { f, c, request } = await setup('schedules');
+    expect(f.nativeElement.textContent).toContain('Check-out required');
+    expect(c.settings()?.checkoutRequired).toBe(true);
+    await c.setCheckoutRequired(false);
+    const call = request.mock.calls.find((x) => x[0] === '/api/v1/attendance/settings' && x[1]);
+    expect(call?.[1]).toMatchObject({ checkoutRequired: false });
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Check-out is optional');
   });
   it('saves versioned templates and department assignments, keeping failed forms available', async () => {
     const { c, request } = await setup('schedules');

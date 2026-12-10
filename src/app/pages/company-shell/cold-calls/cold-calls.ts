@@ -58,7 +58,8 @@ export class ColdCalls {
   source = '';
   readonly sources = signal<string[]>([]);
   filterOwner = '';
-  activityMode: 'call' | 'follow_up' = 'call';
+  /** One form: log a call, reschedule the callback, or just comment. */
+  activityMode: 'call' | 'follow_up' | 'comment' = 'call';
   comment = '';
   private commentRequest = '';
   callOutcome = 'no_answer';
@@ -360,7 +361,8 @@ export class ColdCalls {
       const r = await this.auth.request('/api/v1/cold-calls/' + row.id + '/history?page=1');
       if (n === this.detailSerial) {
         this.detail.set(r);
-        this.setActivityMode(mode);
+        // A contact on the pipeline (or a converted one) only takes comments.
+        this.setActivityMode(r.item.leadId || r.item.pipelineStatus ? 'comment' : mode);
       }
     } catch (e) {
       this.error.set((e as Error).message);
@@ -380,7 +382,7 @@ export class ColdCalls {
     this.detailSerial++;
     this.detail.set(null);
   }
-  setActivityMode(mode: 'call' | 'follow_up') {
+  setActivityMode(mode: 'call' | 'follow_up' | 'comment') {
     this.activityMode = mode;
     this.callOutcome = 'no_answer';
     this.notes = '';
@@ -393,6 +395,10 @@ export class ColdCalls {
   async saveActivity(cancelCallback = false) {
     const d = this.detail();
     if (!d || this.saving()) return;
+    if (this.activityMode === 'comment') {
+      this.comment = this.notes;
+      return this.addComment();
+    }
     if (this.activityMode === 'call' && this.callOutcome === 'answered' && !this.notes.trim()) {
       this.error.set(
         this.t('Write what the contact said on the call.', 'اكتب العميل قال إيه في المكالمة.'),
@@ -501,6 +507,7 @@ export class ColdCalls {
         notes: text,
       });
       this.comment = '';
+      this.notes = '';
       this.commentChanged();
       this.detail.set(
         await this.auth.request('/api/v1/cold-calls/' + d.item.id + '/history?page=1'),

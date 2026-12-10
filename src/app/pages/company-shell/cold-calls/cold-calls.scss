@@ -305,3 +305,10 @@ details {
 .pipe-note .pipe-badge {
   margin-inline: 0 6px;
 }
+
+/* Voice comment button beside Save. */
+.mic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

@@ -104,7 +104,15 @@ export interface TeamMetrics {
   completedTasks: number;
 }
 export type ColdCallOutcome =
-  'answered' | 'no_answer' | 'busy' | 'wrong_number' | 'not_interested' | 'interested' | 'callback';
+  | 'answered'
+  | 'no_answer'
+  | 'whatsapp'
+  | 'busy'
+  | 'switched_off'
+  | 'wrong_number'
+  | 'not_interested'
+  | 'interested'
+  | 'callback';
 export interface ColdCallMetrics {
   calls: number;
   convertedToLeads: number;

@@ -273,6 +273,7 @@ export class Reports {
     const m: Record<string, [string, string]> = {
       answered: ['Answered', 'تم الرد'],
       no_answer: ['No answer', 'لا يرد'],
+      whatsapp: ['WhatsApp', 'واتساب'],
       busy: ['Busy', 'مشغول'],
       switched_off: ['Switched off', 'مغلق'],
       wrong_number: ['Wrong number', 'رقم خاطئ'],

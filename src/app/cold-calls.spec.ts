@@ -220,6 +220,36 @@ describe('Cold call follow-ups and team assignment', () => {
       items: [{ id: 'a', version: 2 }],
     });
   });
+  it('has one comment box: Comment mode saves a note, with no second composer', async () => {
+    const { f, c, request } = await setup();
+    await c.openDetail(c.rows()[0]);
+    f.detectChanges();
+    const panel = f.nativeElement.querySelector('.cold-drawer');
+    expect(panel.querySelectorAll('textarea').length).toBe(1);
+    expect(panel.querySelector('.composer')).toBeNull();
+    c.setActivityMode('comment');
+    c.notes = '  Asked for the brochure  ';
+    await c.saveActivity();
+    const call = request.mock.calls.find(([path]) => path.endsWith('/notes'));
+    expect(call?.[1]).toMatchObject({ version: 2, notes: 'Asked for the brochure' });
+    expect(c.notes).toBe('');
+  });
+  it('a contact on the pipeline opens straight in Comment mode', async () => {
+    const { c, request } = await setup();
+    request.mockImplementationOnce(async () => ({
+      item: {
+        id: 'cold-1',
+        name: 'Old contact',
+        phone: '+1',
+        version: 2,
+        pipelineStatus: 'potential',
+      },
+      history: [],
+      total: 0,
+    }));
+    await c.openDetail(c.rows()[0]);
+    expect(c.activityMode).toBe('comment');
+  });
   it('opens a side panel from the row but not from its controls, and closes it', async () => {
     const { f, c, request } = await setup();
     await vi.waitFor(() => expect(c.options().canAssign).toBe(true));

@@ -10,6 +10,15 @@
   @if (notice()) {
     <p class="note" role="status">{{ notice() }}</p>
   }
+  @if (shareLink()) {
+    <p class="note iv-share-link">
+      <input readonly dir="ltr" [value]="shareLink()" (focus)="$any($event.target).select()" />
+      <a class="iv-btn sm wa" [href]="'https://wa.me/?text=' + encodeURIComponent(shareLink())" target="_blank" rel="noopener">{{
+        X('Open WhatsApp', 'افتح واتساب')
+      }}</a>
+      <button type="button" class="iv-btn sm" (click)="shareLink.set('')">{{ X('Close', 'إغلاق') }}</button>
+    </p>
+  }
   @if (detail) {
     <nav class="iv-crumbs" aria-label="Breadcrumb">
       <a class="iv-crumb" [routerLink]="[base(), kind]">{{ title() }}</a>
@@ -282,6 +291,15 @@
             >
               {{ i.preference.favorite ? X('♥ Saved', '♥ محفوظ') : X('♡ Save', '♡ حفظ') }}
             </button>
+            <button
+              type="button"
+              class="iv-btn sm wa"
+              [disabled]="!!sharing()"
+              [attr.aria-label]="X('Share on WhatsApp', 'مشاركة على واتساب') + ': ' + label(i.name)"
+              (click)="share(i); $event.stopPropagation()"
+            >
+              {{ sharing() === i.id ? X('…', '…') : X('Share', 'مشاركة') }}
+            </button>
           </div>
         </article>
       } @empty {
@@ -356,7 +374,15 @@
           (click)="preference(i, { favorite: !i.preference.favorite })"
         >
           {{ i.preference.favorite ? X('♥ Saved', '♥ محفوظ') : X('♡ Save', '♡ حفظ') }}</button
-        ><button class="iv-btn" type="button" (click)="share()">{{ X('Share', 'مشاركة') }}</button>
+        ><button
+          class="iv-btn wa"
+          type="button"
+          [disabled]="!!sharing()"
+          [title]="X('Send a client a public page on WhatsApp', 'ابعت للعميل صفحة عامة على واتساب')"
+          (click)="share(i)"
+        >
+          {{ sharing() === i.id ? X('Preparing…', 'جاري التجهيز…') : X('Share on WhatsApp', 'مشاركة على واتساب') }}
+        </button>
         @if (canManage()) {
           <button class="iv-btn dark" type="button" (click)="openEditor(i)">
             {{ X('Edit', 'تعديل') }}</button

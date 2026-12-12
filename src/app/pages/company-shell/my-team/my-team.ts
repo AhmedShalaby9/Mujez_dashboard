@@ -34,7 +34,9 @@ export class MyTeam {
   readonly coldOutcomes: { key: ColdCallOutcome; en: string; ar: string }[] = [
     { key: 'answered', en: 'Answered', ar: 'رد' },
     { key: 'no_answer', en: 'No answer', ar: 'لا يرد' },
+    { key: 'whatsapp', en: 'WhatsApp', ar: 'واتساب' },
     { key: 'busy', en: 'Busy', ar: 'مشغول' },
+    { key: 'switched_off', en: 'Switched off', ar: 'مغلق' },
     { key: 'wrong_number', en: 'Wrong number', ar: 'رقم غير صحيح' },
     { key: 'not_interested', en: 'Not interested', ar: 'غير مهتم' },
     { key: 'interested', en: 'Interested', ar: 'مهتم' },

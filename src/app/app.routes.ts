@@ -131,6 +131,12 @@ export const routes: Routes = [
           import('./pages/admin-shell/payments/payments').then((m) => m.Payments),
       },
       {
+        path: 'app-versions',
+        data: { permission: 'features' },
+        loadComponent: () =>
+          import('./pages/admin-shell/app-versions/app-versions').then((m) => m.AppVersions),
+      },
+      {
         path: 'feature-management',
         data: { permission: 'features' },
         loadComponent: () =>

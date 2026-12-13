@@ -9,19 +9,16 @@
       <h1>{{ t('Pipeline', 'الصفقات') }}</h1>
     </div>
     <div class="head__actions">
-      <div class="toggle">
-        @for (s of ['all', 'res', 'com']; track s) {
-          <button type="button" [class.on]="segmentFilter() === s" (click)="setSegment($any(s))">
-            {{
-              s === 'all'
-                ? t('All', 'الكل')
-                : s === 'res'
-                  ? t('Residential', 'سكني')
-                  : t('Commercial', 'تجاري')
-            }}
-          </button>
-        }
-      </div>
+      @if (canManage()) {
+        <button type="button" class="btn btn--dark" (click)="openForm()">
+          {{ t('+ New deal', '+ فرصة جديدة') }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="pipe-bar">
+    <div class="pipe-bar__filters">
       <div class="search">
         <svg
           width="15"
@@ -41,11 +38,54 @@
           (keydown.enter)="reload()"
         />
       </div>
-      @if (canManage()) {
-        <button type="button" class="btn btn--dark" (click)="openForm()">
-          {{ t('+ New deal', '+ فرصة جديدة') }}
-        </button>
+      <select
+        class="pipe-filter"
+        [attr.aria-label]="isBrokerage() ? t('Lead status', 'حالة العميل') : t('Stage', 'المرحلة')"
+        [value]="stageFilter()"
+        (change)="stageFilter.set($any($event.target).value)"
+      >
+        <option value="">
+          {{ isBrokerage() ? t('All statuses', 'كل الحالات') : t('All stages', 'كل المراحل') }}
+        </option>
+        @for (s of stages(); track s) {
+          <option [value]="s">{{ stageNames()[s] }}</option>
+        }
+      </select>
+      @if (isBrokerage()) {
+        <select
+          class="pipe-filter"
+          [attr.aria-label]="t('Type', 'النوع')"
+          [value]="kindFilter()"
+          (change)="kindFilter.set($any($event.target).value)"
+        >
+          <option value="all">{{ t('Leads and cold calls', 'العملاء والمكالمات الباردة') }}</option>
+          <option value="lead">{{ t('Leads only', 'العملاء فقط') }}</option>
+          <option value="cold_call">{{ t('Cold calls only', 'المكالمات الباردة فقط') }}</option>
+        </select>
       }
+    </div>
+    <div class="pipe-bar__views">
+      <div class="toggle">
+        @for (s of ['all', 'res', 'com']; track s) {
+          <button type="button" [class.on]="segmentFilter() === s" (click)="setSegment($any(s))">
+            {{
+              s === 'all'
+                ? t('All', 'الكل')
+                : s === 'res'
+                  ? t('Residential', 'سكني')
+                  : t('Commercial', 'تجاري')
+            }}
+          </button>
+        }
+      </div>
+      <div class="toggle" role="group" [attr.aria-label]="t('View', 'العرض')">
+        <button type="button" [class.on]="view() === 'board'" (click)="setView('board')">
+          {{ t('Board', 'لوحة') }}
+        </button>
+        <button type="button" [class.on]="view() === 'list'" (click)="setView('list')">
+          {{ t('List', 'قائمة') }}
+        </button>
+      </div>
     </div>
   </div>
 
@@ -56,112 +96,180 @@
     <p class="muted" role="status">{{ t('Loading pipeline…', 'جار تحميل الصفقات…') }}</p>
   }
 
-  <div class="board">
-    @for (col of columns(); track col.stage) {
-      <section
-        class="col"
-        [class.col--over]="overStage() === col.stage"
-        [class.col--can]="dragging() && canDrop(dragging(), col.stage)"
-        (dragover)="dragOver($event, col.stage)"
-        (dragleave)="overStage.set(null)"
-        (drop)="drop($event, col.stage)"
-      >
-        <div class="col__head">
-          <div class="col__title">
-            <span class="dot" [style.background]="stageColor[col.stage]"></span>
-            <b>{{ stageNames()[col.stage] }}</b>
-            <span class="count mono">{{ col.count }}</span>
+  @if (view() === 'list') {
+    <section class="card pipe-list">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ t('Name', 'الاسم') }}</th>
+              <th>{{ t('Type', 'النوع') }}</th>
+              <th>{{ isBrokerage() ? t('Lead status', 'حالة العميل') : t('Stage', 'المرحلة') }}</th>
+              <th>{{ t('Last comment', 'آخر تعليق') }}</th>
+              <th>{{ t('Sale value', 'قيمة البيع') }}</th>
+              <th>{{ t('Owner', 'المسؤول') }}</th>
+              <th>{{ t('Reference', 'المرجع') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of rows(); track d.id) {
+              <tr class="pipe-row" tabindex="0" (click)="openItem(d)" (keydown.enter)="openItem(d)">
+                <td>
+                  <b>{{ d.title?.[lang()] || d.contact[lang()] }}</b>
+                  @if (d.title?.[lang()]) {
+                    <small class="muted">{{ d.contact[lang()] }}</small>
+                  }
+                </td>
+                <td>
+                  @if (d.kind === 'cold_call') {
+                    <span class="cold-tag">{{ t('Cold call', 'مكالمة باردة') }}</span>
+                  } @else {
+                    {{ t('Lead', 'عميل') }}
+                  }
+                </td>
+                <td>
+                  <span class="dot" [style.background]="stageColor[boardStatus(d)]"></span>
+                  {{ stageNames()[boardStatus(d)] }}
+                </td>
+                <td class="pipe-comment" [title]="d.lastComment || ''">
+                  {{ d.lastComment || '—' }}
+                </td>
+                <td class="mono">{{ displayMoney(d.valueMinor) }}</td>
+                <td>{{ d.owner?.name || t('Unassigned', 'دون مسؤول') }}</td>
+                <td class="mono muted">{{ d.reference }}</td>
+              </tr>
+            } @empty {
+              @if (!loading()) {
+                <tr>
+                  <td colspan="7" class="muted">{{ t('No opportunities', 'لا توجد فرص') }}</td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else {
+    <div class="board">
+      @for (col of columns(); track col.stage) {
+        <section
+          class="col"
+          [class.col--over]="overStage() === col.stage"
+          [class.col--can]="dragging() && canDrop(dragging(), col.stage)"
+          (dragover)="dragOver($event, col.stage)"
+          (dragleave)="overStage.set(null)"
+          (drop)="drop($event, col.stage)"
+        >
+          <div class="col__head">
+            <div class="col__title">
+              <span class="dot" [style.background]="stageColor[col.stage]"></span>
+              <b>{{ stageNames()[col.stage] }}</b>
+              <span class="count mono">{{ col.count }}</span>
+            </div>
+            <span class="mono col__total">{{
+              col.count > 0 && col.unsetCount === col.count ? notSet() : money(col.total)
+            }}</span>
           </div>
-          <span class="mono col__total">{{
-            col.count > 0 && col.unsetCount === col.count ? notSet() : money(col.total)
-          }}</span>
-        </div>
-        @if (col.unsetCount > 0) {
-          <span class="col__pending"
-            >{{ col.unsetCount }} {{ t('awaiting deal details', 'بانتظار تفاصيل الفرصة') }}</span
-          >
-        }
-        @for (d of col.items; track d.id) {
-          <article
-            class="cardx"
-            [class.cardx--cold]="d.kind === 'cold_call'"
-            [class.cardx--drag]="dragging()?.id === d.id"
-            [attr.draggable]="canMove()"
-            (dragstart)="dragStart($event, d)"
-            (dragend)="dragEnd()"
-          >
-            <div class="cardx__top">
-              <span class="seg-tag" [class.seg-tag--com]="d.type === 'lease'">{{
-                d.type === null
-                  ? notSet()
-                  : d.type === 'lease'
-                    ? t('Lease', 'إيجار')
-                    : t('Sale', 'بيع')
-              }}</span>
-              @if (d.kind === 'cold_call') {
-                <span class="cold-tag"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M5 3h4l2 5-3 2a16 16 0 0 0 6 6l2-3 5 2v4c0 2-3 3-6 2C8 19 5 16 3 9 2 6 3 3 5 3"
-                    /></svg
-                  >{{ t('Cold call', 'مكالمة باردة') }}</span
-                >
-              } @else if (d.sample) {
-                <i class="soon">{{ t('Sample', 'تجريبي') }}</i>
-              }
-            </div>
-            <span class="sub">
-              @if (!isBrokerage()) {
-                {{ daysInStage(d) ?? '—' }} {{ t('days in stage', 'أيام في المرحلة') }} ·
-              }
-              {{ d.segment === 'com' ? t('Commercial', 'تجاري') : t('Residential', 'سكني') }}</span
+          @if (col.unsetCount > 0) {
+            <span class="col__pending"
+              >{{ col.unsetCount }} {{ t('awaiting deal details', 'بانتظار تفاصيل الفرصة') }}</span
             >
-            <span class="cardx__title">{{ d.title?.[lang()] || d.contact[lang()] }}</span>
-            <span class="cardx__client"
-              >{{ d.contact[lang()] }} · <span class="mono">{{ d.reference }}</span></span
+          }
+          @for (d of col.items; track d.id) {
+            <article
+              class="cardx"
+              [class.cardx--cold]="d.kind === 'cold_call'"
+              [class.cardx--drag]="dragging()?.id === d.id"
+              [attr.draggable]="canMove()"
+              (dragstart)="dragStart($event, d)"
+              (dragend)="dragEnd()"
+              tabindex="0"
+              role="button"
+              [attr.aria-label]="t('Open details', 'فتح التفاصيل') + ': ' + d.contact[lang()]"
+              (click)="openItem(d)"
+              (keydown.enter)="openItem(d)"
             >
-            <div class="cardx__foot">
-              <span class="mono strong">{{ displayMoney(d.valueMinor) }}</span>
-              <span
-                class="avatar avatar--sm"
-                [title]="d.owner?.name || t('Unassigned', 'دون مسؤول')"
-                >{{ initials(d.owner?.name) }}</span
-              >
-            </div>
-            @if ((canManage() && d.kind !== 'cold_call') || canMove()) {
-              <div class="cardx__acts">
-                @if (canManage() && d.kind !== 'cold_call') {
-                  <button type="button" class="link" [disabled]="saving()" (click)="openForm(d)">
-                    {{
-                      pending(d) ? t('Add deal details', 'إضافة تفاصيل الفرصة') : t('Edit', 'تعديل')
-                    }}
-                  </button>
-                }
-                @if (canMove()) {
-                  <select
-                    class="moveSel"
-                    [attr.aria-label]="t('Move to…', 'نقل إلى…')"
-                    [disabled]="saving() || loading()"
-                    (change)="move(d, $any($event.target).value); $any($event.target).value = ''"
+              <div class="cardx__top">
+                <span class="seg-tag" [class.seg-tag--com]="d.type === 'lease'">{{
+                  d.type === null
+                    ? notSet()
+                    : d.type === 'lease'
+                      ? t('Lease', 'إيجار')
+                      : t('Sale', 'بيع')
+                }}</span>
+                @if (d.kind === 'cold_call') {
+                  <span class="cold-tag"
+                    ><svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M5 3h4l2 5-3 2a16 16 0 0 0 6 6l2-3 5 2v4c0 2-3 3-6 2C8 19 5 16 3 9 2 6 3 3 5 3"
+                      /></svg
+                    >{{ t('Cold call', 'مكالمة باردة') }}</span
                   >
-                    <option value="">{{ t('Move to…', 'نقل إلى…') }}</option>
-                    @for (s of stages(); track s) {
-                      @if (s !== boardStatus(d)) {
-                        <option [value]="s">{{ stageNames()[s] }}</option>
-                      }
-                    }
-                  </select>
+                } @else if (d.sample) {
+                  <i class="soon">{{ t('Sample', 'تجريبي') }}</i>
                 }
               </div>
-            }
-          </article>
-        }
-        @if (!col.count && !loading()) {
-          <p class="col__empty">{{ t('No opportunities', 'لا توجد فرص') }}</p>
-        }
-      </section>
-    }
-  </div>
+              <span class="sub">
+                @if (!isBrokerage()) {
+                  {{ daysInStage(d) ?? '—' }} {{ t('days in stage', 'أيام في المرحلة') }} ·
+                }
+                {{
+                  d.segment === 'com' ? t('Commercial', 'تجاري') : t('Residential', 'سكني')
+                }}</span
+              >
+              <span class="cardx__title">{{ d.title?.[lang()] || d.contact[lang()] }}</span>
+              <span class="cardx__client"
+                >{{ d.contact[lang()] }} · <span class="mono">{{ d.reference }}</span></span
+              >
+              <div class="cardx__foot">
+                <span class="mono strong">{{ displayMoney(d.valueMinor) }}</span>
+                <span
+                  class="avatar avatar--sm"
+                  [title]="d.owner?.name || t('Unassigned', 'دون مسؤول')"
+                  >{{ initials(d.owner?.name) }}</span
+                >
+              </div>
+              @if ((canManage() && d.kind !== 'cold_call') || canMove()) {
+                <div
+                  class="cardx__acts"
+                  (click)="$event.stopPropagation()"
+                  (keydown.enter)="$event.stopPropagation()"
+                >
+                  @if (canManage() && d.kind !== 'cold_call') {
+                    <button type="button" class="link" [disabled]="saving()" (click)="openForm(d)">
+                      {{
+                        pending(d)
+                          ? t('Add deal details', 'إضافة تفاصيل الفرصة')
+                          : t('Edit', 'تعديل')
+                      }}
+                    </button>
+                  }
+                  @if (canMove()) {
+                    <select
+                      class="moveSel"
+                      [attr.aria-label]="t('Move to…', 'نقل إلى…')"
+                      [disabled]="saving() || loading()"
+                      (change)="move(d, $any($event.target).value); $any($event.target).value = ''"
+                    >
+                      <option value="">{{ t('Move to…', 'نقل إلى…') }}</option>
+                      @for (s of stages(); track s) {
+                        @if (s !== boardStatus(d)) {
+                          <option [value]="s">{{ stageNames()[s] }}</option>
+                        }
+                      }
+                    </select>
+                  }
+                </div>
+              }
+            </article>
+          }
+          @if (!col.count && !loading()) {
+            <p class="col__empty">{{ t('No opportunities', 'لا توجد فرص') }}</p>
+          }
+        </section>
+      }
+    </div>
+  }
   @if (deals().length < total()) {
     <button type="button" class="btn more" [disabled]="loading()" (click)="reload(page() + 1)">
       {{ t('Load more cards', 'تحميل المزيد') }}
@@ -300,4 +408,11 @@
 
 @if (toast()) {
   <div class="toast"><span></span>{{ toast() }}</div>
+}
+
+@if (leadPanelOn()) {
+  <app-leads (changed)="panelChanged()" />
+}
+@if (coldPanelOn()) {
+  <app-cold-calls (changed)="panelChanged()" />
 }

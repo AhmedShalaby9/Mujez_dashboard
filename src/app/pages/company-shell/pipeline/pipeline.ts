@@ -1,5 +1,17 @@
 import { CompactAmountDirective } from '../../../compact-amount.directive';
-import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+  DestroyRef,
+} from '@angular/core';
+import { EMBEDDED_PANEL } from '../embedded-panel';
+import { Leads } from '../leads/leads';
+import { ColdCalls } from '../cold-calls/cold-calls';
 import { FormsModule } from '@angular/forms';
 import { CompanyUiState } from '../company-ui-state';
 import { AuthService } from '../../../auth.service';
@@ -19,12 +31,15 @@ import {
 } from '../../../sales-api.service';
 @Component({
   selector: 'app-pipeline',
-  imports: [CompactAmountDirective, FormsModule],
+  imports: [CompactAmountDirective, FormsModule, Leads, ColdCalls],
+  // The Leads / Cold calls pages render only their sidebar here.
+  viewProviders: [{ provide: EMBEDDED_PANEL, useValue: true }],
   templateUrl: './pipeline.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
     '../../admin-shell/admin-table.scss',
     '../company-ui.scss',
+    '../activity-feed.scss',
     './pipeline.scss',
   ],
 })
@@ -72,13 +87,31 @@ export class Pipeline {
     return this.isBrokerage() ? CLOSED_BROKERAGE_STATUSES.includes(status) : isClosedStage(status);
   }
   readonly columns = computed(() =>
-    this.stages().map((stage) => ({
-      stage,
-      items: this.deals().filter((d) => this.boardStatus(d) === stage),
-      count: this.stats().find((s) => s.stage === stage)?.count ?? 0,
-      total: this.stats().find((s) => s.stage === stage)?.saleMinor ?? '0',
-      unsetCount: this.stats().find((s) => s.stage === stage)?.unsetCount ?? 0,
-    })),
+    this.stages()
+      .filter((stage) => !this.stageFilter() || stage === this.stageFilter())
+      .map((stage) => {
+        const items = this.filtered().filter((d) => this.boardStatus(d) === stage);
+        const st = this.stats().find((s) => s.stage === stage);
+        if (!this.filtering())
+          return {
+            stage,
+            items,
+            count: st?.count ?? 0,
+            total: st?.saleMinor ?? '0',
+            unsetCount: st?.unsetCount ?? 0,
+          };
+        // Filtered: counted from the loaded cards.
+        const sale = items
+          .filter((d) => d.type === 'sale' && d.valueMinor)
+          .reduce((n, d) => n + BigInt(d.valueMinor!), 0n);
+        return {
+          stage,
+          items,
+          count: items.length,
+          total: sale.toString(),
+          unsetCount: items.filter((d) => d.valueMinor === null).length,
+        };
+      }),
   );
   readonly dialog = signal(false);
   readonly editing = signal<SalesDeal | null>(null);
@@ -94,7 +127,77 @@ export class Pipeline {
   private serial = 0;
   private optionsSerial = 0;
   private formRequest = crypto.randomUUID();
+  // ---- board / list ----
+  /** Board (columns by status) or a list; remembered in this browser. */
+  readonly view = signal<'board' | 'list'>(readView());
+  setView(v: 'board' | 'list') {
+    this.view.set(v);
+    try {
+      localStorage.setItem('mujez.pipeline.view', v);
+    } catch {
+      /* private mode */
+    }
+  }
+  /** Every loaded card, in board order (by status, then as loaded). */
+  readonly rows = computed(() => this.columns().flatMap((c) => c.items));
+
+  // ---- filters ----
+  /** One status, or '' for all. */
+  readonly stageFilter = signal('');
+  readonly kindFilter = signal<'all' | 'lead' | 'cold_call'>('all');
+  readonly filtered = computed(() => {
+    const stage = this.stageFilter(),
+      kind = this.kindFilter();
+    return this.deals().filter(
+      (d) =>
+        (!stage || this.boardStatus(d) === stage) &&
+        (kind === 'all' || (kind === 'cold_call') === (d.kind === 'cold_call')),
+    );
+  });
+  /** Filters apply to the loaded cards, so the counts follow them. */
+  readonly filtering = computed(() => !!this.stageFilter() || this.kindFilter() !== 'all');
+
+  // ---- details sidebar: the Leads / Cold calls page's own sidebar ----
+  private readonly leadPanel = viewChild(Leads);
+  private readonly coldPanel = viewChild(ColdCalls);
+  /** Rendered on first use, then reused. */
+  readonly leadPanelOn = signal(false);
+  readonly coldPanelOn = signal(false);
+  private readonly pendingLead = signal<string | null>(null);
+  private readonly pendingCold = signal<string | null>(null);
+  /** Opens the full, editable sidebar of the lead or cold call behind a card. */
+  openItem(d: SalesDeal) {
+    if (this.dragging()) return;
+    if (d.kind === 'cold_call' && d.coldCallId) {
+      this.coldPanelOn.set(true);
+      this.pendingCold.set(d.coldCallId);
+    } else if (d.leadId) {
+      this.leadPanelOn.set(true);
+      this.pendingLead.set(d.leadId);
+    }
+  }
+  /** Something was saved in the sidebar: refresh the board quietly. */
+  panelChanged() {
+    void this.reload();
+  }
+
   constructor() {
+    effect(() => {
+      const panel = this.leadPanel(),
+        id = this.pendingLead();
+      if (panel && id) {
+        this.pendingLead.set(null);
+        untracked(() => void panel.open(id));
+      }
+    });
+    effect(() => {
+      const panel = this.coldPanel(),
+        id = this.pendingCold();
+      if (panel && id) {
+        this.pendingCold.set(null);
+        untracked(() => void panel.openDetail({ id }));
+      }
+    });
     void this.reload();
     this.destroy.onDestroy(() => {
       this.serial++;
@@ -296,5 +399,13 @@ export class Pipeline {
     } finally {
       this.saving.set(false);
     }
+  }
+}
+
+function readView(): 'board' | 'list' {
+  try {
+    return localStorage.getItem('mujez.pipeline.view') === 'list' ? 'list' : 'board';
+  } catch {
+    return 'board';
   }
 }

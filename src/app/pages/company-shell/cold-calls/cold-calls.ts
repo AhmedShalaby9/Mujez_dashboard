@@ -1,5 +1,6 @@
 import { PersonPicker } from '../../../shared/person-picker';
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, output, signal } from '@angular/core';
+import { EMBEDDED_PANEL } from '../embedded-panel';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../auth.service';
@@ -127,6 +128,7 @@ export class ColdCalls {
     return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
   }
   async loadOptions() {
+    if (this.embedded) return;
     try {
       const r = await this.auth.request('/api/v1/cold-calls/options');
       this.options.set(r);
@@ -383,6 +385,7 @@ export class ColdCalls {
     if (this.saving()) return;
     this.detailSerial++;
     this.detail.set(null);
+    if (this.embedded) this.closed.emit();
   }
   setActivityMode(mode: 'call' | 'follow_up' | 'comment') {
     this.activityMode = mode;
@@ -428,10 +431,24 @@ export class ColdCalls {
         notes: this.notes.trim(),
       });
     try {
-      await this.auth.request(
+      const saved: any = await this.auth.request(
         '/api/v1/cold-calls/' + d.item.id + '/' + { call: 'calls', follow_up: 'follow-up' }[kind],
         b,
       );
+      // Not interested sends it back to the manager who handed it out.
+      if (saved?.returned && !this.options().canDistribute) {
+        this.detailSerial++;
+        this.detail.set(null);
+        this.notice.set(
+          this.t(
+            'Saved. It went back to the manager who handed it out.',
+            'تم الحفظ. رجعت للمدير اللي وزعها.',
+          ),
+        );
+        if (this.embedded) this.closed.emit();
+        await this.load();
+        return;
+      }
       this.detail.set(
         await this.auth.request('/api/v1/cold-calls/' + d.item.id + '/history?page=1'),
       );
@@ -567,11 +584,22 @@ export class ColdCalls {
   projectColumn = '';
   private requestId = '';
   private serial = 0;
+  /** Hosted by another page (the pipeline) for its details sidebar only. */
+  readonly embedded = inject(EMBEDDED_PANEL, { optional: true }) ?? false;
+  /** Embedded: the sidebar closed. */
+  readonly closed = output<void>();
+  /** Embedded: something was saved (the host refreshes its own list). */
+  readonly changed = output<void>();
   constructor() {
+    if (this.embedded) return;
     void this.load();
     void this.loadOptions();
   }
   async load() {
+    if (this.embedded) {
+      this.changed.emit();
+      return;
+    }
     const n = ++this.serial;
     this.loading.set(true);
     this.error.set('');
@@ -584,8 +612,8 @@ export class ColdCalls {
         callback: this.callback,
         view: this.view,
         ...(this.outcomeFilter ? { outcome: this.outcomeFilter } : {}),
-        ...(this.filterOwner === 'unassigned'
-          ? { assignment: 'unassigned' }
+        ...(this.filterOwner === 'unassigned' || this.filterOwner === 'returned'
+          ? { assignment: this.filterOwner }
           : this.filterOwner
             ? { ownerId: this.filterOwner }
             : {}),

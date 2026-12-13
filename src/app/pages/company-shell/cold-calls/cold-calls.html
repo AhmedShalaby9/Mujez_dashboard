@@ -1,130 +1,99 @@
 <div class="pg">
-  <div class="head">
-    <div class="head__text">
-      <h1>{{ t('Cold calls', 'المكالمات الباردة') }}</h1>
-    </div>
-    @if (options().canImport) {
-      <div class="head__actions">
-        <button type="button" class="btn" (click)="template()">
-          {{ t('Download Excel template', 'تحميل قالب Excel') }}
-        </button>
-        @if (options().canDistribute) {
-          <button type="button" class="btn" (click)="openDistribute()">
-            {{ t('Distribute', 'توزيع') }}
-          </button>
-        }
-        <button type="button" class="btn btn--dark" (click)="openImport()">
-          {{ t('Import file', 'استيراد ملف') }}
-        </button>
+  @if (!embedded) {
+    <div class="head">
+      <div class="head__text">
+        <h1>{{ t('Cold calls', 'المكالمات الباردة') }}</h1>
       </div>
-    }
-  </div>
-  <p class="muted">
-    {{
-      t(
-        'All callback times use Cairo time. The queue follows the selected owner and visibility scope.',
-        'جميع المواعيد بتوقيت القاهرة. قائمة المتابعة حسب المسؤول ونطاق العرض المحددين.'
-      )
-    }}
-  </p>
-  @if (error()) {
-    <p class="note note--bad" role="alert">{{ error() }}</p>
-  }
-  @if (notice()) {
-    <p class="note" role="status">
-      {{ notice() }}
-      @if (leadId()) {
-        <a [routerLink]="'/company/leads'" [queryParams]="{ leadId: leadId() }">{{
-          t('Open lead', 'فتح العميل')
-        }}</a>
+      @if (options().canImport) {
+        <div class="head__actions">
+          <button type="button" class="btn" (click)="template()">
+            {{ t('Download Excel template', 'تحميل قالب Excel') }}
+          </button>
+          @if (options().canDistribute) {
+            <button type="button" class="btn" (click)="openDistribute()">
+              {{ t('Distribute', 'توزيع') }}
+            </button>
+          }
+          <button type="button" class="btn btn--dark" (click)="openImport()">
+            {{ t('Import file', 'استيراد ملف') }}
+          </button>
+        </div>
       }
+    </div>
+    <p class="muted">
+      {{
+        t(
+          'All callback times use Cairo time. The queue follows the selected owner and visibility scope.',
+          'جميع المواعيد بتوقيت القاهرة. قائمة المتابعة حسب المسؤول ونطاق العرض المحددين.'
+        )
+      }}
     </p>
-  }
-  <div class="callback-cards" aria-label="Callback queue">
-    <button type="button" [class.active]="callback === 'all'" (click)="setCallback('all')">
-      <span>{{ t('Open contacts', 'جهات الاتصال المفتوحة') }}</span
-      ><b>{{ summary().open ?? 0 }}</b>
-    </button>
-    <button type="button" [class.active]="callback === 'due'" (click)="setCallback('due')">
-      <span>{{ t('Due / overdue callbacks', 'متابعات مستحقة أو متأخرة') }}</span
-      ><b>{{ summary().due ?? 0 }}</b>
-    </button>
-    <button type="button" [class.active]="callback === 'today'" (click)="setCallback('today')">
-      <span>{{ t('Callbacks today', 'متابعات اليوم') }}</span
-      ><b>{{ summary().today ?? 0 }}</b>
-    </button>
-    <button
-      type="button"
-      [class.active]="callback === 'upcoming'"
-      (click)="setCallback('upcoming')"
-    >
-      <span>{{ t('Later callbacks', 'متابعات قادمة') }}</span
-      ><b>{{ summary().upcoming ?? 0 }}</b>
-    </button>
-  </div>
-  @if (options().canAssign && selected().length) {
-    @if (whatsappOpen()) {
-      <div class="bulk-panel">
-        <div class="bulk-whatsapp">
-          <label class="field"
-            ><span>{{ t('Message', 'الرسالة') }}</span
-            ><textarea
-              rows="2"
-              maxlength="500"
-              [(ngModel)]="whatsappMessage"
-              [placeholder]="t('Optional message to prefill', 'رسالة اختيارية مسبقة')"
-            ></textarea>
-          </label>
-          <div class="bulk-whatsapp__list">
-            @for (r of selectedRows(); track r.id) {
-              <a class="btn btn--sm" [href]="whatsappLink(r)" target="_blank" rel="noopener"
-                >{{ r.name }} · <span dir="ltr">{{ r.phone }}</span></a
-              >
-            }
+    @if (error()) {
+      <p class="note note--bad" role="alert">{{ error() }}</p>
+    }
+    @if (notice()) {
+      <p class="note" role="status">
+        {{ notice() }}
+        @if (leadId()) {
+          <a [routerLink]="'/company/leads'" [queryParams]="{ leadId: leadId() }">{{
+            t('Open lead', 'فتح العميل')
+          }}</a>
+        }
+      </p>
+    }
+    <div class="callback-cards" aria-label="Callback queue">
+      <button type="button" [class.active]="callback === 'all'" (click)="setCallback('all')">
+        <span>{{ t('Open contacts', 'جهات الاتصال المفتوحة') }}</span
+        ><b>{{ summary().open ?? 0 }}</b>
+      </button>
+      <button type="button" [class.active]="callback === 'due'" (click)="setCallback('due')">
+        <span>{{ t('Due / overdue callbacks', 'متابعات مستحقة أو متأخرة') }}</span
+        ><b>{{ summary().due ?? 0 }}</b>
+      </button>
+      <button type="button" [class.active]="callback === 'today'" (click)="setCallback('today')">
+        <span>{{ t('Callbacks today', 'متابعات اليوم') }}</span
+        ><b>{{ summary().today ?? 0 }}</b>
+      </button>
+      <button
+        type="button"
+        [class.active]="callback === 'upcoming'"
+        (click)="setCallback('upcoming')"
+      >
+        <span>{{ t('Later callbacks', 'متابعات قادمة') }}</span
+        ><b>{{ summary().upcoming ?? 0 }}</b>
+      </button>
+    </div>
+    @if (options().canAssign && selected().length) {
+      @if (whatsappOpen()) {
+        <div class="bulk-panel">
+          <div class="bulk-whatsapp">
+            <label class="field"
+              ><span>{{ t('Message', 'الرسالة') }}</span
+              ><textarea
+                rows="2"
+                maxlength="500"
+                [(ngModel)]="whatsappMessage"
+                [placeholder]="t('Optional message to prefill', 'رسالة اختيارية مسبقة')"
+              ></textarea>
+            </label>
+            <div class="bulk-whatsapp__list">
+              @for (r of selectedRows(); track r.id) {
+                <a class="btn btn--sm" [href]="whatsappLink(r)" target="_blank" rel="noopener"
+                  >{{ r.name }} · <span dir="ltr">{{ r.phone }}</span></a
+                >
+              }
+            </div>
           </div>
         </div>
-      </div>
-    }
-    <div class="bulk-bar">
-      <b>{{ selected().length }} {{ t('selected', 'محدد') }}</b>
-      <button type="button" class="bulk-bar__item" [class.on]="assignOpen()" (click)="bulkAssign()">
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+      }
+      <div class="bulk-bar">
+        <b>{{ selected().length }} {{ t('selected', 'محدد') }}</b>
+        <button
+          type="button"
+          class="bulk-bar__item"
+          [class.on]="assignOpen()"
+          (click)="bulkAssign()"
         >
-          <circle cx="9" cy="8" r="3.5" />
-          <path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" />
-          <path d="M17 8h4M19 6v4" />
-        </svg>
-        {{ t('Assign agent', 'إسناد لمندوب') }}
-      </button>
-      @if (options().canDistribute) {
-        <button type="button" class="bulk-bar__item" (click)="openDistribute()">
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="12" cy="5" r="2.5" />
-            <path d="M12 8v4M12 12H5v4M12 12h7v4M12 12v4" />
-            <circle cx="5" cy="19" r="2" />
-            <circle cx="12" cy="19" r="2" />
-            <circle cx="19" cy="19" r="2" />
-          </svg>
-          {{ t('Distribute', 'توزيع') }}
-        </button>
-        <button type="button" class="bulk-bar__item" [disabled]="saving()" (click)="revoke()">
           <svg
             width="15"
             height="15"
@@ -137,277 +106,323 @@
           >
             <circle cx="9" cy="8" r="3.5" />
             <path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" />
-            <path d="M16 8h6" />
+            <path d="M17 8h4M19 6v4" />
           </svg>
-          {{ t('Revoke', 'سحب') }}
+          {{ t('Assign agent', 'إسناد لمندوب') }}
         </button>
-      }
-      <button
-        type="button"
-        class="bulk-bar__item"
-        [class.on]="whatsappOpen()"
-        (click)="toggleWhatsapp()"
-      >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+        @if (options().canDistribute) {
+          <button type="button" class="bulk-bar__item" (click)="openDistribute()">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="5" r="2.5" />
+              <path d="M12 8v4M12 12H5v4M12 12h7v4M12 12v4" />
+              <circle cx="5" cy="19" r="2" />
+              <circle cx="12" cy="19" r="2" />
+              <circle cx="19" cy="19" r="2" />
+            </svg>
+            {{ t('Distribute', 'توزيع') }}
+          </button>
+          <button type="button" class="bulk-bar__item" [disabled]="saving()" (click)="revoke()">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="9" cy="8" r="3.5" />
+              <path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" />
+              <path d="M16 8h6" />
+            </svg>
+            {{ t('Revoke', 'سحب') }}
+          </button>
+        }
+        <button
+          type="button"
+          class="bulk-bar__item"
+          [class.on]="whatsappOpen()"
+          (click)="toggleWhatsapp()"
         >
-          <path d="M21 11.5a8.5 8.5 0 1 1-3.8-7.1L21 3l-1.2 3.6a8.5 8.5 0 0 1 1.2 4.9Z" />
-        </svg>
-        {{ t('Send WhatsApp', 'إرسال واتساب') }}
-      </button>
-      <button type="button" class="bulk-bar__item" (click)="copyRows()">
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M21 11.5a8.5 8.5 0 1 1-3.8-7.1L21 3l-1.2 3.6a8.5 8.5 0 0 1 1.2 4.9Z" />
+          </svg>
+          {{ t('Send WhatsApp', 'إرسال واتساب') }}
+        </button>
+        <button type="button" class="bulk-bar__item" (click)="copyRows()">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="9" y="9" width="11" height="11" rx="2" />
+            <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+          </svg>
+          {{ t('Copy rows', 'نسخ الصفوف') }}
+        </button>
+        @if (bulkNotice()) {
+          <span class="bulk-notice" role="status">{{ bulkNotice() }}</span>
+        }
+        <button
+          type="button"
+          class="bulk-bar__close"
+          [attr.aria-label]="t('Clear selection', 'إلغاء التحديد')"
+          (click)="clearSelection()"
         >
-          <rect x="9" y="9" width="11" height="11" rx="2" />
-          <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-        </svg>
-        {{ t('Copy rows', 'نسخ الصفوف') }}
-      </button>
-      @if (bulkNotice()) {
-        <span class="bulk-notice" role="status">{{ bulkNotice() }}</span>
-      }
-      <button
-        type="button"
-        class="bulk-bar__close"
-        [attr.aria-label]="t('Clear selection', 'إلغاء التحديد')"
-        (click)="clearSelection()"
-      >
-        ×
-      </button>
-    </div>
-  }
-  @if (distributeOpen()) {
-    <div class="scrim scrim--top" (click)="closeDistribute()"></div>
-    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cold-distribute-title">
-      <div class="dialog__head">
-        <span class="dialog__title" id="cold-distribute-title">{{
-          t('Distribute cold calls', 'توزيع المكالمات الباردة')
-        }}</span>
-        <span class="dialog__body">{{
-          t(
-            'Choose how many of the source\'s open, unassigned contacts to assign, or leave it empty for all of them. When the period ends, those not called, not answered or busy become unassigned again.',
-            'اختر عدد الأرقام المفتوحة غير المسندة من المصدر، أو اتركه فارغًا لإسنادها كلها. عند انتهاء المدة تعود الأرقام التي لم يتم الاتصال بها أو لا ترد أو المشغولة بدون إسناد.'
-          )
-        }}</span>
+          ×
+        </button>
       </div>
-      <div class="dialog__main">
-        @if (error()) {
-          <p class="note note--bad" role="alert">{{ error() }}</p>
-        }
-        <label class="field"
-          ><span>{{ t('Source', 'المصدر') }}</span
-          ><select
-            [(ngModel)]="distributeSource"
-            (ngModelChange)="distributeChanged()"
-            [disabled]="saving()"
-          >
-            <option value="">{{ t('Select source', 'اختر المصدر') }}</option>
-            @for (s of options().distributable ?? []; track s.source) {
-              <option [value]="s.source">{{ s.source }} ({{ s.available }})</option>
-            }
-          </select></label
-        >
-        @if (distributeSource) {
-          <label class="field"
-            ><span>{{ t('How many', 'العدد') }}</span
-            ><input
-              type="number"
-              min="1"
-              [max]="availableFor(distributeSource)"
-              step="1"
-              [(ngModel)]="distributeCount"
-              (ngModelChange)="distributeChanged()"
-              [disabled]="saving()"
-              [placeholder]="
-                t('All', 'الكل') + ' (' + availableFor(distributeSource) + ')'
-              "
-          /></label>
-          @if (!countValid()) {
-            <p class="note note--bad">
-              {{
-                t('Enter a number from 1 to ', 'أدخل رقمًا من 1 إلى ') +
-                  availableFor(distributeSource)
-              }}
-            </p>
-          } @else {
-            <p class="muted">
-              {{
-                distributeCount
-                  ? t(
-                      distributeCount + ' of ' + availableFor(distributeSource) + ' contacts, oldest uploads first. The rest stay unassigned for a later distribution.',
-                      distributeCount + ' من ' + availableFor(distributeSource) + ' رقم، الأقدم رفعًا أولًا. الباقي يفضل بدون إسناد لتوزيع لاحق.'
-                    )
-                  : t(
-                      'Leave empty to distribute all ' + availableFor(distributeSource) + ' contacts.',
-                      'اتركه فارغًا لتوزيع كل الـ' + availableFor(distributeSource) + ' رقم.'
-                    )
-              }}
-            </p>
+    }
+    @if (distributeOpen()) {
+      <div class="scrim scrim--top" (click)="closeDistribute()"></div>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cold-distribute-title">
+        <div class="dialog__head">
+          <span class="dialog__title" id="cold-distribute-title">{{
+            t('Distribute cold calls', 'توزيع المكالمات الباردة')
+          }}</span>
+          <span class="dialog__body">{{
+            t(
+              "Choose how many of the source's open, unassigned or returned contacts to assign, or leave it empty for all of them. When the period ends, those not called, not answered or busy come back to you.",
+              'اختر عدد الأرقام المفتوحة غير المسندة أو الراجعة من المصدر، أو اتركه فارغًا لإسنادها كلها. عند انتهاء المدة ترجع لك الأرقام التي لم يتم الاتصال بها أو لا ترد أو المشغولة.'
+            )
+          }}</span>
+        </div>
+        <div class="dialog__main">
+          @if (error()) {
+            <p class="note note--bad" role="alert">{{ error() }}</p>
           }
-        }
-        @if (!(options().distributable ?? []).length) {
-          <p class="muted">
-            {{
-              t(
-                'No unassigned contacts with a source. Revoke contacts or upload a file as Unassigned.',
-                'لا توجد أرقام غير مسندة لها مصدر. اسحب أرقامًا أو ارفع ملفًا بدون إسناد.'
-              )
-            }}
-          </p>
-        }
-        <label class="field"
-          ><span>{{ t('Assign to', 'إسناد إلى') }}</span
-          ><select
-            [(ngModel)]="distributeTarget"
-            (ngModelChange)="distributeChanged()"
-            [disabled]="saving()"
-          >
-            <option value="agent">{{ t('An agent', 'مندوب') }}</option>
-            <option value="team">{{ t('A team', 'فريق') }}</option>
-          </select></label
-        >
-        @if (distributeTarget === 'agent') {
           <label class="field"
-            ><span>{{ t('Agent', 'المندوب') }}</span
-            ><app-person-picker
-              [(ngModel)]="distributeOwner"
-              (ngModelChange)="distributeChanged()"
-              [disabled]="saving()"
-              [people]="owners()"
-              [placeholder]="t('Select agent', 'اختر المندوب')"
-          /></label>
-        } @else {
-          <label class="field"
-            ><span>{{ t('Team', 'الفريق') }}</span
+            ><span>{{ t('Source', 'المصدر') }}</span
             ><select
-              [(ngModel)]="distributeTeam"
+              [(ngModel)]="distributeSource"
               (ngModelChange)="distributeChanged()"
               [disabled]="saving()"
             >
-              <option value="">{{ t('Select team', 'اختر الفريق') }}</option>
-              @for (team of options().teams ?? []; track team.id) {
-                <option [value]="team.id">{{ team.name }} — {{ team.leadName }}</option>
+              <option value="">{{ t('Select source', 'اختر المصدر') }}</option>
+              @for (s of options().distributable ?? []; track s.source) {
+                <option [value]="s.source">{{ s.source }} ({{ s.available }})</option>
               }
             </select></label
           >
-          <label class="field"
-            ><span>{{ t('How', 'طريقة التوزيع') }}</span
-            ><select
-              [(ngModel)]="distributeSplit"
-              (ngModelChange)="distributeChanged()"
-              [disabled]="saving()"
-            >
-              <option value="leader">{{ t('All to the team leader', 'الكل لقائد الفريق') }}</option>
-              <option value="members">
+          @if (distributeSource) {
+            <label class="field"
+              ><span>{{ t('How many', 'العدد') }}</span
+              ><input
+                type="number"
+                min="1"
+                [max]="availableFor(distributeSource)"
+                step="1"
+                [(ngModel)]="distributeCount"
+                (ngModelChange)="distributeChanged()"
+                [disabled]="saving()"
+                [placeholder]="t('All', 'الكل') + ' (' + availableFor(distributeSource) + ')'"
+            /></label>
+            @if (!countValid()) {
+              <p class="note note--bad">
                 {{
-                  t(
-                    'Split evenly among the members (not the leader)',
-                    'تقسيم بالتساوي على الأعضاء (بدون القائد)'
-                  )
+                  t('Enter a number from 1 to ', 'أدخل رقمًا من 1 إلى ') +
+                    availableFor(distributeSource)
                 }}
-              </option>
-              <option value="all">
+              </p>
+            } @else {
+              <p class="muted">
                 {{
-                  t(
-                    'Split evenly among the members and the leader',
-                    'تقسيم بالتساوي على الأعضاء والقائد'
-                  )
+                  distributeCount
+                    ? t(
+                        distributeCount +
+                          ' of ' +
+                          availableFor(distributeSource) +
+                          ' contacts, oldest uploads first. The rest stay unassigned for a later distribution.',
+                        distributeCount +
+                          ' من ' +
+                          availableFor(distributeSource) +
+                          ' رقم، الأقدم رفعًا أولًا. الباقي يفضل بدون إسناد لتوزيع لاحق.'
+                      )
+                    : t(
+                        'Leave empty to distribute all ' +
+                          availableFor(distributeSource) +
+                          ' contacts.',
+                        'اتركه فارغًا لتوزيع كل الـ' + availableFor(distributeSource) + ' رقم.'
+                      )
                 }}
-              </option>
-            </select></label
-          >
-          @if (distributeSplit !== 'leader') {
+              </p>
+            }
+          }
+          @if (!(options().distributable ?? []).length) {
             <p class="muted">
               {{
                 t(
-                  'Contacts are shuffled and dealt in turn, so each person gets an equal share at random.',
-                  'يتم خلط الأرقام وتوزيعها بالدور، فكل شخص ياخد نصيب متساوي بشكل عشوائي.'
+                  'No unassigned contacts with a source. Revoke contacts or upload a file as Unassigned.',
+                  'لا توجد أرقام غير مسندة لها مصدر. اسحب أرقامًا أو ارفع ملفًا بدون إسناد.'
                 )
               }}
             </p>
           }
-        }
-        <label class="field"
-          ><span>{{ t('Days', 'عدد الأيام') }}</span
-          ><input
-            type="number"
-            min="1"
-            max="365"
-            step="1"
-            [(ngModel)]="distributeDays"
-            (ngModelChange)="distributeChanged()"
-            [disabled]="saving()"
-        /></label>
+          <label class="field"
+            ><span>{{ t('Assign to', 'إسناد إلى') }}</span
+            ><select
+              [(ngModel)]="distributeTarget"
+              (ngModelChange)="distributeChanged()"
+              [disabled]="saving()"
+            >
+              <option value="agent">{{ t('An agent', 'مندوب') }}</option>
+              <option value="team">{{ t('A team', 'فريق') }}</option>
+            </select></label
+          >
+          @if (distributeTarget === 'agent') {
+            <label class="field"
+              ><span>{{ t('Agent', 'المندوب') }}</span
+              ><app-person-picker
+                [(ngModel)]="distributeOwner"
+                (ngModelChange)="distributeChanged()"
+                [disabled]="saving()"
+                [people]="owners()"
+                [placeholder]="t('Select agent', 'اختر المندوب')"
+            /></label>
+          } @else {
+            <label class="field"
+              ><span>{{ t('Team', 'الفريق') }}</span
+              ><select
+                [(ngModel)]="distributeTeam"
+                (ngModelChange)="distributeChanged()"
+                [disabled]="saving()"
+              >
+                <option value="">{{ t('Select team', 'اختر الفريق') }}</option>
+                @for (team of options().teams ?? []; track team.id) {
+                  <option [value]="team.id">{{ team.name }} — {{ team.leadName }}</option>
+                }
+              </select></label
+            >
+            <label class="field"
+              ><span>{{ t('How', 'طريقة التوزيع') }}</span
+              ><select
+                [(ngModel)]="distributeSplit"
+                (ngModelChange)="distributeChanged()"
+                [disabled]="saving()"
+              >
+                <option value="leader">
+                  {{ t('All to the team leader', 'الكل لقائد الفريق') }}
+                </option>
+                <option value="members">
+                  {{
+                    t(
+                      'Split evenly among the members (not the leader)',
+                      'تقسيم بالتساوي على الأعضاء (بدون القائد)'
+                    )
+                  }}
+                </option>
+                <option value="all">
+                  {{
+                    t(
+                      'Split evenly among the members and the leader',
+                      'تقسيم بالتساوي على الأعضاء والقائد'
+                    )
+                  }}
+                </option>
+              </select></label
+            >
+            @if (distributeSplit !== 'leader') {
+              <p class="muted">
+                {{
+                  t(
+                    'Contacts are shuffled and dealt in turn, so each person gets an equal share at random.',
+                    'يتم خلط الأرقام وتوزيعها بالدور، فكل شخص ياخد نصيب متساوي بشكل عشوائي.'
+                  )
+                }}
+              </p>
+            }
+          }
+          <label class="field"
+            ><span>{{ t('Days', 'عدد الأيام') }}</span
+            ><input
+              type="number"
+              min="1"
+              max="365"
+              step="1"
+              [(ngModel)]="distributeDays"
+              (ngModelChange)="distributeChanged()"
+              [disabled]="saving()"
+          /></label>
+        </div>
+        <div class="dialog__foot">
+          <button type="button" class="btn" [disabled]="saving()" (click)="closeDistribute()">
+            {{ t('Cancel', 'إلغاء') }}</button
+          ><button
+            type="button"
+            class="btn btn--dark"
+            [disabled]="saving() || !canDistributeNow()"
+            (click)="distribute()"
+          >
+            {{ t('Distribute', 'توزيع') }}
+          </button>
+        </div>
       </div>
-      <div class="dialog__foot">
-        <button type="button" class="btn" [disabled]="saving()" (click)="closeDistribute()">
-          {{ t('Cancel', 'إلغاء') }}</button
-        ><button
-          type="button"
-          class="btn btn--dark"
-          [disabled]="saving() || !canDistributeNow()"
-          (click)="distribute()"
-        >
-          {{ t('Distribute', 'توزيع') }}
-        </button>
+    }
+    @if (assignOpen()) {
+      <div class="scrim scrim--top" (click)="closeAssignment()"></div>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cold-assign-title">
+        <div class="dialog__head">
+          <span class="dialog__title" id="cold-assign-title">{{
+            t('Assign cold calls', 'إسناد المكالمات الباردة')
+          }}</span>
+          <span class="dialog__body">{{
+            t(
+              'Existing call notes, outcomes and callback dates stay with the contact.',
+              'تظل نتائج المكالمات والملاحظات ومواعيد المتابعة محفوظة مع السجل.'
+            )
+          }}</span>
+        </div>
+        <div class="dialog__main">
+          @if (error()) {
+            <p class="note note--bad" role="alert">{{ error() }}</p>
+          }
+          <label class="field"
+            ><span>{{ t('Salesperson', 'مسؤول المبيعات') }}</span
+            ><app-person-picker
+              [(ngModel)]="assignOwner"
+              [disabled]="saving()"
+              [people]="owners()"
+              [placeholder]="t('Select salesperson', 'اختر مسؤول المبيعات')"
+          /></label>
+        </div>
+        <div class="dialog__foot">
+          <button type="button" class="btn" [disabled]="saving()" (click)="closeAssignment()">
+            {{ t('Cancel', 'إلغاء') }}</button
+          ><button
+            type="button"
+            class="btn btn--dark"
+            [disabled]="saving() || !assignOwner"
+            (click)="assign()"
+          >
+            {{ t('Save assignment', 'حفظ الإسناد') }}
+          </button>
+        </div>
       </div>
-    </div>
-  }
-  @if (assignOpen()) {
-    <div class="scrim scrim--top" (click)="closeAssignment()"></div>
-    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cold-assign-title">
-      <div class="dialog__head">
-        <span class="dialog__title" id="cold-assign-title">{{
-          t('Assign cold calls', 'إسناد المكالمات الباردة')
-        }}</span>
-        <span class="dialog__body">{{
-          t(
-            'Existing call notes, outcomes and callback dates stay with the contact.',
-            'تظل نتائج المكالمات والملاحظات ومواعيد المتابعة محفوظة مع السجل.'
-          )
-        }}</span>
-      </div>
-      <div class="dialog__main">
-        @if (error()) {
-          <p class="note note--bad" role="alert">{{ error() }}</p>
-        }
-        <label class="field"
-          ><span>{{ t('Salesperson', 'مسؤول المبيعات') }}</span
-          ><app-person-picker
-            [(ngModel)]="assignOwner"
-            [disabled]="saving()"
-            [people]="owners()"
-            [placeholder]="t('Select salesperson', 'اختر مسؤول المبيعات')"
-        /></label>
-      </div>
-      <div class="dialog__foot">
-        <button type="button" class="btn" [disabled]="saving()" (click)="closeAssignment()">
-          {{ t('Cancel', 'إلغاء') }}</button
-        ><button
-          type="button"
-          class="btn btn--dark"
-          [disabled]="saving() || !assignOwner"
-          (click)="assign()"
-        >
-          {{ t('Save assignment', 'حفظ الإسناد') }}
-        </button>
-      </div>
-    </div>
+    }
   }
   @if (detail(); as d) {
     <div class="scrim" (click)="closeDetail()"></div>
@@ -441,6 +456,12 @@
         </button>
       </div>
       <div class="drawer__body" (scroll)="historyScrolled($event)">
+        @if (embedded && error()) {
+          <p class="note note--bad" role="alert">{{ error() }}</p>
+        }
+        @if (embedded && notice()) {
+          <p class="note" role="status">{{ notice() }}</p>
+        }
         @if (error()) {
           <p class="note note--bad" role="alert">{{ error() }}</p>
         }
@@ -454,10 +475,13 @@
         @if (d.item.pipelineStatus) {
           <p class="pipe-note" role="status">
             <span class="pipe-badge">{{ t('On pipeline', 'في الـPipeline') }}</span>
-            {{ t('Marked as potential and moved to the pipeline as ', 'تم تحديده كمحتمل ونقله للـPipeline باعتباره ')
-            }}<strong>{{ pipelineStatusLabel(d.item.pipelineStatus) }}</strong>. {{
-              t('It stays a cold call.', 'ويظل مكالمة باردة.')
-            }}
+            {{
+              t(
+                'Marked as potential and moved to the pipeline as ',
+                'تم تحديده كمحتمل ونقله للـPipeline باعتباره '
+              )
+            }}<strong>{{ pipelineStatusLabel(d.item.pipelineStatus) }}</strong
+            >. {{ t('It stays a cold call.', 'ويظل مكالمة باردة.') }}
             <a routerLink="/company/pipeline">{{ t('Open pipeline', 'فتح الـPipeline') }}</a>
           </p>
         }
@@ -509,25 +533,25 @@
               >
             }
             @if (activityMode !== 'comment') {
-            <label class="field"
-              ><span>{{
-                t('Next callback — Cairo time', 'المتابعة القادمة — بتوقيت القاهرة')
-              }}</span
-              ><input
-                type="datetime-local"
-                [(ngModel)]="followUpAt"
-                [disabled]="
-                  saving() ||
-                  (activityMode === 'call' &&
-                    ['not_interested', 'wrong_number'].includes(callOutcome))
-                "
-              /><small>{{
-                t(
-                  'Required for Callback requested. A new call replaces the previous callback appointment.',
-                  'مطلوب عند طلب إعادة الاتصال. تسجيل مكالمة جديدة يستبدل موعد المتابعة السابق.'
-                )
-              }}</small></label
-            >
+              <label class="field"
+                ><span>{{
+                  t('Next callback — Cairo time', 'المتابعة القادمة — بتوقيت القاهرة')
+                }}</span
+                ><input
+                  type="datetime-local"
+                  [(ngModel)]="followUpAt"
+                  [disabled]="
+                    saving() ||
+                    (activityMode === 'call' &&
+                      ['not_interested', 'wrong_number'].includes(callOutcome))
+                  "
+                /><small>{{
+                  t(
+                    'Required for Callback requested. A new call replaces the previous callback appointment.',
+                    'مطلوب عند طلب إعادة الاتصال. تسجيل مكالمة جديدة يستبدل موعد المتابعة السابق.'
+                  )
+                }}</small></label
+              >
             }
             <label class="field note-field"
               ><span>{{
@@ -567,42 +591,52 @@
               </button>
             </div>
           } @else {
-          <div class="actions">
-            <button
-              type="button"
-              class="btn btn--dark"
-              (click)="saveActivity()"
-              [disabled]="
-                saving() ||
-                (activityMode === 'follow_up' && !followUpAt) ||
-                (activityMode === 'comment' && !notes.trim())
-              "
-            >
-              {{
-                activityMode === 'comment'
-                  ? t('Save comment', 'حفظ التعليق')
-                  : t('Save activity', 'حفظ المتابعة')
-              }}
-            </button>
-            @if (canRecord) {
+            <div class="actions">
               <button
                 type="button"
-                class="btn mic-btn"
-                [disabled]="saving()"
-                [attr.aria-label]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-                [title]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-                (click)="startVoice()"
+                class="btn btn--dark"
+                (click)="saveActivity()"
+                [disabled]="
+                  saving() ||
+                  (activityMode === 'follow_up' && !followUpAt) ||
+                  (activityMode === 'comment' && !notes.trim())
+                "
               >
-                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"/></svg>
-                {{ t('Voice comment', 'تعليق صوتي') }}
+                {{
+                  activityMode === 'comment'
+                    ? t('Save comment', 'حفظ التعليق')
+                    : t('Save activity', 'حفظ المتابعة')
+                }}
               </button>
-            }
-            @if (activityMode === 'follow_up' && d.item.followUpAt) {
-              <button type="button" class="btn" (click)="saveActivity(true)" [disabled]="saving()">
-                {{ t('Cancel scheduled callback', 'إلغاء موعد المتابعة') }}
-              </button>
-            }
-          </div>
+              @if (canRecord) {
+                <button
+                  type="button"
+                  class="btn mic-btn"
+                  [disabled]="saving()"
+                  [attr.aria-label]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
+                  [title]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
+                  (click)="startVoice()"
+                >
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                    <path
+                      fill="currentColor"
+                      d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"
+                    />
+                  </svg>
+                  {{ t('Voice comment', 'تعليق صوتي') }}
+                </button>
+              }
+              @if (activityMode === 'follow_up' && d.item.followUpAt) {
+                <button
+                  type="button"
+                  class="btn"
+                  (click)="saveActivity(true)"
+                  [disabled]="saving()"
+                >
+                  {{ t('Cancel scheduled callback', 'إلغاء موعد المتابعة') }}
+                </button>
+              }
+            </div>
           }
         }
         @if (latestComment(); as latest) {
@@ -617,7 +651,12 @@
         <div class="sect">
           <span class="sect__label">{{ t('ACTIVITY', 'النشاط') }}</span>
           <div class="tl">
-            @for (a of d.history; track a.id) {
+            @for (a of d.history; track a.id; let i = $index) {
+              @if (a.previous && !d.history[i - 1]?.previous) {
+                <p class="tl__divider">
+                  {{ t('Before it came back · managers only', 'قبل ما ترجع · للمديرين فقط') }}
+                </p>
+              }
               <article class="tl__row" [class]="'tl__row tl__row--' + tone(a.kind)">
                 <span class="tl__icon" aria-hidden="true"></span>
                 <div class="tl__card">
@@ -658,8 +697,13 @@
                       {{
                         a.details?.reason === 'expired'
                           ? t('The period ended', 'انتهت المدة')
-                          : t('Revoked', 'تم السحب')
+                          : a.details?.reason === 'not_interested'
+                            ? t('Not interested', 'غير مهتم')
+                            : t('Revoked', 'تم السحب')
                       }}
+                      @if (a.details?.returnedToName) {
+                        → {{ a.details.returnedToName }}
+                      }
                     </span>
                   }
                   @if (a.kind === 'follow_up' && !a.followUpAt) {
@@ -691,523 +735,536 @@
       </div>
     </aside>
   }
-  @if (uploading()) {
-    <section class="card import-panel" aria-labelledby="cold-import-title">
-      <div class="import-steps" aria-hidden="true">
-        @for (s of [1, 2, 3]; track s) {
-          <span
-            class="import-steps__dot"
-            [class.on]="importStep() === s"
-            [class.done]="importStep() > s"
-            >{{ s }}</span
-          >
-          @if (s < 3) {
-            <span class="import-steps__line" [class.done]="importStep() > s"></span>
+  @if (!embedded) {
+    @if (uploading()) {
+      <section class="card import-panel" aria-labelledby="cold-import-title">
+        <div class="import-steps" aria-hidden="true">
+          @for (s of [1, 2, 3]; track s) {
+            <span
+              class="import-steps__dot"
+              [class.on]="importStep() === s"
+              [class.done]="importStep() > s"
+              >{{ s }}</span
+            >
+            @if (s < 3) {
+              <span class="import-steps__line" [class.done]="importStep() > s"></span>
+            }
           }
-        }
-      </div>
+        </div>
 
-      @if (importStep() === 1) {
-        <h2 id="cold-import-title">
-          {{ t('Import old contacts', 'استيراد جهات الاتصال القديمة') }}
-        </h2>
-        <p>
-          {{
-            t(
-              'XLSX or UTF-8 CSV, up to 5 MB and 2,000 rows, one worksheet. Any column layout works — on the next step you choose which column is the name and which is the phone number, and keep phone cells as Text to preserve 0 and +.',
-              'ملف XLSX أو CSV بترميز UTF-8، بحد أقصى 5 ميجابايت و2,000 صف وورقة واحدة. أي ترتيب للأعمدة يعمل — في الخطوة التالية تحدد عمود الاسم وعمود رقم الهاتف، ونسّق خلايا الهاتف كنص للحفاظ على 0 و+.'
-            )
-          }}
-        </p>
-        <div class="import-fields">
-          <label class="field"
-            ><span>{{ t('File', 'الملف') }}</span
-            ><input
-              type="file"
-              accept=".xlsx,.csv"
-              (change)="fileChanged($event)"
-              [disabled]="saving()"
-          /></label>
-        </div>
-        @if (saving()) {
-          <p class="muted">{{ t('Reading your file…', 'جارٍ قراءة الملف…') }}</p>
-        }
-        <div class="actions">
-          <button type="button" class="btn" [disabled]="saving()" (click)="uploading.set(false)">
-            {{ t('Close', 'إغلاق') }}
-          </button>
-        </div>
-      }
-
-      @if (importStep() === 2) {
-        <h2 id="cold-import-title">{{ t('Map your columns', 'تحديد الأعمدة') }}</h2>
-        <p>
-          {{
-            t(
-              'We read ' +
-                columns().length +
-                " columns from your file. Choose which one has the name and which has the phone number — we'll ignore the rest.",
-              'قرأنا ' +
-                columns().length +
-                ' أعمدة من ملفك. حدد العمود الذي يحتوي على الاسم والعمود الذي يحتوي على رقم الهاتف — سيتم تجاهل باقي الأعمدة.'
-            )
-          }}
-        </p>
-        <div class="import-fields">
-          <label class="field"
-            ><span>{{ t('Assign imported contacts to', 'إسناد السجلات المستوردة إلى') }}</span
-            ><app-person-picker
-              [(ngModel)]="ownerId"
-              (ngModelChange)="ownerChanged()"
-              [people]="owners()"
-              [choices]="
-                options().canDistribute
-                  ? [
-                      { id: '', name: t('Me', 'أنا') },
-                      { id: 'unassigned', name: t('Unassigned', 'بدون إسناد') },
-                    ]
-                  : [{ id: '', name: t('Me', 'أنا') }]
-              "
-          /></label>
-          <label class="field"
-            ><span>{{ t('Source', 'المصدر') }} <em>*</em></span
-            ><input
-              type="text"
-              maxlength="120"
-              [(ngModel)]="source"
-              (ngModelChange)="sourceChanged()"
-              [placeholder]="
-                t('e.g. Exhibition 2026, Facebook campaign', 'مثال: معرض 2026، حملة فيسبوك')
-              "
-          /></label>
-        </div>
-        <div class="import-fields">
-          <label class="field"
-            ><span>{{ t('Name column', 'عمود الاسم') }} <em>*</em></span
-            ><select [(ngModel)]="nameColumn">
-              <option value="">{{ t('— Choose a column —', '— اختر عمودًا —') }}</option>
-              @for (col of nameOptions(); track col.index) {
-                <option [value]="col.index">
-                  {{ columnLabel(col) }}
-                  @if (columnHint(col.index)) {
-                    — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }}
-                  }
-                </option>
-              }
-            </select></label
-          >
-          <label class="field"
-            ><span>{{ t('Phone number column', 'عمود رقم الهاتف') }} <em>*</em></span
-            ><select [(ngModel)]="phoneColumn">
-              <option value="">{{ t('— Choose a column —', '— اختر عمودًا —') }}</option>
-              @for (col of phoneOptions(); track col.index) {
-                <option [value]="col.index">
-                  {{ columnLabel(col) }}
-                  @if (columnHint(col.index)) {
-                    — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }}
-                  }
-                </option>
-              }
-            </select></label
-          >
-          <label class="field"
-            ><span>{{ t('Project column (optional)', 'عمود المشروع (اختياري)') }}</span
-            ><select [(ngModel)]="projectColumn">
-              <option value="">{{ t('— None —', '— بدون —') }}</option>
-              @for (col of projectOptions(); track col.index) {
-                <option [value]="col.index">
-                  {{ columnLabel(col) }}
-                  @if (columnHint(col.index)) {
-                    — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }}
-                  }
-                </option>
-              }
-            </select></label
-          >
-        </div>
-        <div class="table-wrap">
-          <table class="tbl">
-            <thead>
-              <tr>
-                @for (col of columns(); track col.index) {
-                  <th>{{ columnLabel(col) }}</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of columnSample(); track $index) {
-                <tr>
-                  @for (cell of row; track $index) {
-                    <td>{{ cell }}</td>
-                  }
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        @if (!mappingReady()) {
-          <p class="note note--bad">
+        @if (importStep() === 1) {
+          <h2 id="cold-import-title">
+            {{ t('Import old contacts', 'استيراد جهات الاتصال القديمة') }}
+          </h2>
+          <p>
             {{
               t(
-                'Choose both the name and the phone number columns to continue.',
-                'حدد عمود الاسم وعمود رقم الهاتف للمتابعة.'
+                'XLSX or UTF-8 CSV, up to 5 MB and 2,000 rows, one worksheet. Any column layout works — on the next step you choose which column is the name and which is the phone number, and keep phone cells as Text to preserve 0 and +.',
+                'ملف XLSX أو CSV بترميز UTF-8، بحد أقصى 5 ميجابايت و2,000 صف وورقة واحدة. أي ترتيب للأعمدة يعمل — في الخطوة التالية تحدد عمود الاسم وعمود رقم الهاتف، ونسّق خلايا الهاتف كنص للحفاظ على 0 و+.'
               )
             }}
           </p>
+          <div class="import-fields">
+            <label class="field"
+              ><span>{{ t('File', 'الملف') }}</span
+              ><input
+                type="file"
+                accept=".xlsx,.csv"
+                (change)="fileChanged($event)"
+                [disabled]="saving()"
+            /></label>
+          </div>
+          @if (saving()) {
+            <p class="muted">{{ t('Reading your file…', 'جارٍ قراءة الملف…') }}</p>
+          }
+          <div class="actions">
+            <button type="button" class="btn" [disabled]="saving()" (click)="uploading.set(false)">
+              {{ t('Close', 'إغلاق') }}
+            </button>
+          </div>
         }
-        <div class="actions">
-          <button type="button" class="btn" (click)="backToFile()">
-            {{ t('Back', 'رجوع') }}</button
-          ><button
-            type="button"
-            class="btn btn--dark"
-            [disabled]="!canContinue()"
-            (click)="confirmMapping()"
-          >
-            {{ t('Continue', 'متابعة') }}
-          </button>
-        </div>
-      }
 
-      @if (importStep() === 3) {
-        <h2 id="cold-import-title">{{ t('Review and import', 'مراجعة واستيراد') }}</h2>
-        <p>
-          {{ t('Source', 'المصدر') }}: <b>{{ source.trim() }}</b>
-        </p>
-        <div class="actions">
-          <button type="button" class="btn" [disabled]="saving()" (click)="backToMapping()">
-            {{ t('Back', 'رجوع') }}</button
-          ><button type="button" class="btn" [disabled]="saving()" (click)="uploading.set(false)">
-            {{ t('Close', 'إغلاق') }}</button
-          ><button
-            type="button"
-            class="btn btn--dark"
-            [disabled]="!file || saving()"
-            (click)="upload(false)"
-          >
+        @if (importStep() === 2) {
+          <h2 id="cold-import-title">{{ t('Map your columns', 'تحديد الأعمدة') }}</h2>
+          <p>
             {{
-              saving() ? t('Processing…', 'جار المعالجة…') : t('Preview import', 'معاينة الاستيراد')
+              t(
+                'We read ' +
+                  columns().length +
+                  " columns from your file. Choose which one has the name and which has the phone number — we'll ignore the rest.",
+                'قرأنا ' +
+                  columns().length +
+                  ' أعمدة من ملفك. حدد العمود الذي يحتوي على الاسم والعمود الذي يحتوي على رقم الهاتف — سيتم تجاهل باقي الأعمدة.'
+              )
             }}
-          </button>
-        </div>
-      }
-      @if (preview(); as p) {
-        <div class="summary">
-          <span
-            >{{ t('Ready', 'جاهز') }} <b>{{ p.valid }}</b></span
-          ><span
-            >{{ t('Duplicates skipped', 'مكرر يتم تجاهله') }} <b>{{ p.duplicates }}</b></span
-          ><span
-            >{{ t('Rejected', 'مرفوض') }} <b>{{ p.rejected }}</b></span
-          ><span
-            >{{ t('Empty rows', 'صفوف فارغة') }} <b>{{ p.empty }}</b></span
-          >
-        </div>
-        <div class="table-wrap">
-          <table class="tbl">
-            <thead>
-              <tr>
-                <th>{{ t('Name', 'الاسم') }}</th>
-                <th>{{ t('Phone', 'الهاتف') }}</th>
-                <th>{{ t('Project', 'المشروع') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (r of p.sample; track r.row) {
+          </p>
+          <div class="import-fields">
+            <label class="field"
+              ><span>{{ t('Assign imported contacts to', 'إسناد السجلات المستوردة إلى') }}</span
+              ><app-person-picker
+                [(ngModel)]="ownerId"
+                (ngModelChange)="ownerChanged()"
+                [people]="owners()"
+                [choices]="
+                  options().canDistribute
+                    ? [
+                        { id: '', name: t('Me', 'أنا') },
+                        { id: 'unassigned', name: t('Unassigned', 'بدون إسناد') },
+                      ]
+                    : [{ id: '', name: t('Me', 'أنا') }]
+                "
+            /></label>
+            <label class="field"
+              ><span>{{ t('Source', 'المصدر') }} <em>*</em></span
+              ><input
+                type="text"
+                maxlength="120"
+                [(ngModel)]="source"
+                (ngModelChange)="sourceChanged()"
+                [placeholder]="
+                  t('e.g. Exhibition 2026, Facebook campaign', 'مثال: معرض 2026، حملة فيسبوك')
+                "
+            /></label>
+          </div>
+          <div class="import-fields">
+            <label class="field"
+              ><span>{{ t('Name column', 'عمود الاسم') }} <em>*</em></span
+              ><select [(ngModel)]="nameColumn">
+                <option value="">{{ t('— Choose a column —', '— اختر عمودًا —') }}</option>
+                @for (col of nameOptions(); track col.index) {
+                  <option [value]="col.index">
+                    {{ columnLabel(col) }}
+                    @if (columnHint(col.index)) {
+                      — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }}
+                    }
+                  </option>
+                }
+              </select></label
+            >
+            <label class="field"
+              ><span>{{ t('Phone number column', 'عمود رقم الهاتف') }} <em>*</em></span
+              ><select [(ngModel)]="phoneColumn">
+                <option value="">{{ t('— Choose a column —', '— اختر عمودًا —') }}</option>
+                @for (col of phoneOptions(); track col.index) {
+                  <option [value]="col.index">
+                    {{ columnLabel(col) }}
+                    @if (columnHint(col.index)) {
+                      — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }}
+                    }
+                  </option>
+                }
+              </select></label
+            >
+            <label class="field"
+              ><span>{{ t('Project column (optional)', 'عمود المشروع (اختياري)') }}</span
+              ><select [(ngModel)]="projectColumn">
+                <option value="">{{ t('— None —', '— بدون —') }}</option>
+                @for (col of projectOptions(); track col.index) {
+                  <option [value]="col.index">
+                    {{ columnLabel(col) }}
+                    @if (columnHint(col.index)) {
+                      — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }}
+                    }
+                  </option>
+                }
+              </select></label
+            >
+          </div>
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead>
                 <tr>
-                  <td>{{ r.name }}</td>
-                  <td dir="ltr">{{ r.phone }}</td>
-                  <td>{{ r.project || '—' }}</td>
+                  @for (col of columns(); track col.index) {
+                    <th>{{ columnLabel(col) }}</th>
+                  }
                 </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <p class="muted">
-          {{
-            t(
-              'Preview shows the first 10 valid contacts. Numbers already in Cold calls or Leads are skipped.',
-              'المعاينة تعرض أول 10 سجلات صالحة. يتم تجاهل الأرقام الموجودة في المكالمات الباردة أو العملاء.'
-            )
-          }}
-        </p>
-        <button
-          type="button"
-          class="btn btn--dark"
-          [disabled]="saving() || !p.valid"
-          (click)="upload(true)"
-        >
-          {{ t('Import valid contacts', 'استيراد السجلات الصالحة') }} ({{ p.valid }})
-        </button>
-        @if (p.errors.length) {
-          <details>
-            <summary>{{ t('Validation errors', 'أخطاء التحقق') }} ({{ p.rejected }})</summary>
-            @for (e of p.errors.slice(0, 50); track e.row) {
-              <p>{{ t('Row', 'صف') }} {{ e.row }}: {{ e.reason }}</p>
-            }
-          </details>
-        }
-      }
-      @if (result(); as r) {
-        <p class="note" role="status">
-          {{ t('Imported', 'تم استيراد') }} {{ r.imported }} ·
-          {{ t('Duplicates skipped', 'مكرر تم تجاهله') }} {{ r.duplicates }} ·
-          {{ t('Rejected', 'مرفوض') }} {{ r.rejected }}
-        </p>
-        @if (r.errors.length) {
-          <details>
-            <summary>{{ t('Validation errors', 'أخطاء التحقق') }}</summary>
-            @for (e of r.errors.slice(0, 50); track e.row) {
-              <p>{{ t('Row', 'صف') }} {{ e.row }}: {{ e.reason }}</p>
-            }
-          </details>
-        }
-      }
-    </section>
-  }
-  <div class="toolbar">
-    @if (options().scope !== 'own') {
-      <label class="field"
-        ><span>{{ t('Visibility', 'نطاق العرض') }}</span
-        ><select [(ngModel)]="view" (ngModelChange)="apply()">
-          <option value="all">
-            {{ options().scope === 'team' ? t('My team', 'فريقي') : t('Company', 'الشركة') }}
-          </option>
-          <option value="mine">{{ t('My calls', 'مكالماتي') }}</option>
-        </select></label
-      >
-    }
-    @if (options().canAssign && view !== 'mine') {
-      <label class="field"
-        ><span>{{ t('Owner', 'المسؤول') }}</span
-        ><app-person-picker
-          [(ngModel)]="filterOwner"
-          (ngModelChange)="apply()"
-          [people]="owners()"
-          [choices]="
-            options().canDistribute
-              ? [
-                  { id: '', name: t('All permitted owners', 'كل المسؤولين المتاحين') },
-                  { id: 'unassigned', name: t('Unassigned', 'بدون إسناد') },
-                ]
-              : [{ id: '', name: t('All permitted owners', 'كل المسؤولين المتاحين') }]
-          "
-      /></label>
-    }
-    @if (view !== 'mine' && (options().filterTeams ?? []).length) {
-      <label class="field"
-        ><span>{{ t('Team', 'الفريق') }}</span
-        ><select [(ngModel)]="teamFilter" (ngModelChange)="apply()">
-          <option value="">{{ t('All teams', 'كل الفرق') }}</option>
-          @for (team of options().filterTeams ?? []; track team.id) {
-            <option [value]="team.id">{{ team.name }}</option>
+              </thead>
+              <tbody>
+                @for (row of columnSample(); track $index) {
+                  <tr>
+                    @for (cell of row; track $index) {
+                      <td>{{ cell }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (!mappingReady()) {
+            <p class="note note--bad">
+              {{
+                t(
+                  'Choose both the name and the phone number columns to continue.',
+                  'حدد عمود الاسم وعمود رقم الهاتف للمتابعة.'
+                )
+              }}
+            </p>
           }
-        </select></label
-      >
-    }
-    <label class="field"
-      ><span>{{ t('Outcome', 'النتيجة') }}</span
-      ><select [(ngModel)]="outcomeFilter" (ngModelChange)="apply()">
-        <option value="">{{ t('All outcomes', 'كل النتائج') }}</option>
-        @for (o of outcomes; track o.key) {
-          <option [value]="o.key">{{ t(o.en, o.ar) }}</option>
+          <div class="actions">
+            <button type="button" class="btn" (click)="backToFile()">
+              {{ t('Back', 'رجوع') }}</button
+            ><button
+              type="button"
+              class="btn btn--dark"
+              [disabled]="!canContinue()"
+              (click)="confirmMapping()"
+            >
+              {{ t('Continue', 'متابعة') }}
+            </button>
+          </div>
         }
-      </select></label
-    >
 
-    <label class="field"
-      ><span>{{ t('Source', 'المصدر') }}</span
-      ><select [(ngModel)]="sourceFilter" (ngModelChange)="apply()">
-        <option value="">{{ t('All sources', 'كل المصادر') }}</option>
-        @for (s of sources(); track s) {
-          <option [value]="s">{{ s }}</option>
+        @if (importStep() === 3) {
+          <h2 id="cold-import-title">{{ t('Review and import', 'مراجعة واستيراد') }}</h2>
+          <p>
+            {{ t('Source', 'المصدر') }}: <b>{{ source.trim() }}</b>
+          </p>
+          <div class="actions">
+            <button type="button" class="btn" [disabled]="saving()" (click)="backToMapping()">
+              {{ t('Back', 'رجوع') }}</button
+            ><button type="button" class="btn" [disabled]="saving()" (click)="uploading.set(false)">
+              {{ t('Close', 'إغلاق') }}</button
+            ><button
+              type="button"
+              class="btn btn--dark"
+              [disabled]="!file || saving()"
+              (click)="upload(false)"
+            >
+              {{
+                saving()
+                  ? t('Processing…', 'جار المعالجة…')
+                  : t('Preview import', 'معاينة الاستيراد')
+              }}
+            </button>
+          </div>
         }
-      </select></label
-    >
-    <label class="field"
-      ><span>{{ t('Search name, phone or project', 'البحث بالاسم أو الهاتف أو المشروع') }}</span
-      ><input
-        [(ngModel)]="search"
-        (keydown.enter)="apply()"
-        [placeholder]="t('e.g. Ahmed or 010…', 'مثال: أحمد أو 010...')" /></label
-    ><label class="field"
-      ><span>{{ t('Status', 'الحالة') }}</span
-      ><select [(ngModel)]="status" (ngModelChange)="apply()">
-        <option value="open">{{ t('Open', 'مفتوح') }}</option>
-        <option value="closed">
-          {{ t('Closed — no interest / wrong number', 'مغلق — غير مهتم أو رقم خاطئ') }}
-        </option>
-        <option value="pipeline">{{ t('On pipeline', 'في الـPipeline') }}</option>
-        <option value="all">{{ t('All', 'الكل') }}</option>
-      </select></label
-    ><button type="button" class="btn" (click)="apply()">{{ t('Search', 'بحث') }}</button>
-  </div>
-  <div class="table-wrap">
-    <table class="tbl">
-      <thead>
-        <tr>
-          @if (options().canAssign) {
-            <th>
-              <input
-                type="checkbox"
-                aria-label="Select page of cold calls"
-                (change)="selectPage($any($event.target).checked)"
-              />
-            </th>
-          }
-          <th>{{ t('Name', 'الاسم') }}</th>
-          <th>{{ t('Phone', 'الهاتف') }}</th>
-          <th>{{ t('Project', 'المشروع') }}</th>
-          <th>{{ t('Source', 'المصدر') }}</th>
-          <th>{{ t('Owner', 'المسؤول') }}</th>
-          <th>{{ t('Last comment', 'آخر تعليق') }}</th>
-          <th>{{ t('Outcome', 'النتيجة') }}</th>
-          <th>{{ t('Next callback — Cairo', 'المتابعة القادمة — القاهرة') }}</th>
-          <th>{{ t('Actions', 'الإجراءات') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (r of rows(); track r.id) {
-          <tr
-            class="row"
-            [class.row--open]="detail()?.item.id === r.id"
-            [class.row--pipeline]="!!r.pipelineStatus"
-            (click)="openRow(r)"
+        @if (preview(); as p) {
+          <div class="summary">
+            <span
+              >{{ t('Ready', 'جاهز') }} <b>{{ p.valid }}</b></span
+            ><span
+              >{{ t('Duplicates skipped', 'مكرر يتم تجاهله') }} <b>{{ p.duplicates }}</b></span
+            ><span
+              >{{ t('Rejected', 'مرفوض') }} <b>{{ p.rejected }}</b></span
+            ><span
+              >{{ t('Empty rows', 'صفوف فارغة') }} <b>{{ p.empty }}</b></span
+            >
+          </div>
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>{{ t('Name', 'الاسم') }}</th>
+                  <th>{{ t('Phone', 'الهاتف') }}</th>
+                  <th>{{ t('Project', 'المشروع') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of p.sample; track r.row) {
+                  <tr>
+                    <td>{{ r.name }}</td>
+                    <td dir="ltr">{{ r.phone }}</td>
+                    <td>{{ r.project || '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="muted">
+            {{
+              t(
+                'Preview shows the first 10 valid contacts. Numbers already in Cold calls or Leads are skipped.',
+                'المعاينة تعرض أول 10 سجلات صالحة. يتم تجاهل الأرقام الموجودة في المكالمات الباردة أو العملاء.'
+              )
+            }}
+          </p>
+          <button
+            type="button"
+            class="btn btn--dark"
+            [disabled]="saving() || !p.valid"
+            (click)="upload(true)"
           >
+            {{ t('Import valid contacts', 'استيراد السجلات الصالحة') }} ({{ p.valid }})
+          </button>
+          @if (p.errors.length) {
+            <details>
+              <summary>{{ t('Validation errors', 'أخطاء التحقق') }} ({{ p.rejected }})</summary>
+              @for (e of p.errors.slice(0, 50); track e.row) {
+                <p>{{ t('Row', 'صف') }} {{ e.row }}: {{ e.reason }}</p>
+              }
+            </details>
+          }
+        }
+        @if (result(); as r) {
+          <p class="note" role="status">
+            {{ t('Imported', 'تم استيراد') }} {{ r.imported }} ·
+            {{ t('Duplicates skipped', 'مكرر تم تجاهله') }} {{ r.duplicates }} ·
+            {{ t('Rejected', 'مرفوض') }} {{ r.rejected }}
+          </p>
+          @if (r.errors.length) {
+            <details>
+              <summary>{{ t('Validation errors', 'أخطاء التحقق') }}</summary>
+              @for (e of r.errors.slice(0, 50); track e.row) {
+                <p>{{ t('Row', 'صف') }} {{ e.row }}: {{ e.reason }}</p>
+              }
+            </details>
+          }
+        }
+      </section>
+    }
+    <div class="toolbar">
+      @if (options().scope !== 'own') {
+        <label class="field"
+          ><span>{{ t('Visibility', 'نطاق العرض') }}</span
+          ><select [(ngModel)]="view" (ngModelChange)="apply()">
+            <option value="all">
+              {{ options().scope === 'team' ? t('My team', 'فريقي') : t('Company', 'الشركة') }}
+            </option>
+            <option value="mine">{{ t('My calls', 'مكالماتي') }}</option>
+          </select></label
+        >
+      }
+      @if (options().canAssign && view !== 'mine') {
+        <label class="field"
+          ><span>{{ t('Owner', 'المسؤول') }}</span
+          ><app-person-picker
+            [(ngModel)]="filterOwner"
+            (ngModelChange)="apply()"
+            [people]="owners()"
+            [choices]="
+              options().canDistribute
+                ? [
+                    { id: '', name: t('All permitted owners', 'كل المسؤولين المتاحين') },
+                    { id: 'unassigned', name: t('Unassigned', 'بدون إسناد') },
+                    {
+                      id: 'returned',
+                      name: t('Returned to managers', 'رجعت للمديرين'),
+                    },
+                  ]
+                : [{ id: '', name: t('All permitted owners', 'كل المسؤولين المتاحين') }]
+            "
+        /></label>
+      }
+      @if (view !== 'mine' && (options().filterTeams ?? []).length) {
+        <label class="field"
+          ><span>{{ t('Team', 'الفريق') }}</span
+          ><select [(ngModel)]="teamFilter" (ngModelChange)="apply()">
+            <option value="">{{ t('All teams', 'كل الفرق') }}</option>
+            @for (team of options().filterTeams ?? []; track team.id) {
+              <option [value]="team.id">{{ team.name }}</option>
+            }
+          </select></label
+        >
+      }
+      <label class="field"
+        ><span>{{ t('Outcome', 'النتيجة') }}</span
+        ><select [(ngModel)]="outcomeFilter" (ngModelChange)="apply()">
+          <option value="">{{ t('All outcomes', 'كل النتائج') }}</option>
+          @for (o of outcomes; track o.key) {
+            <option [value]="o.key">{{ t(o.en, o.ar) }}</option>
+          }
+        </select></label
+      >
+
+      <label class="field"
+        ><span>{{ t('Source', 'المصدر') }}</span
+        ><select [(ngModel)]="sourceFilter" (ngModelChange)="apply()">
+          <option value="">{{ t('All sources', 'كل المصادر') }}</option>
+          @for (s of sources(); track s) {
+            <option [value]="s">{{ s }}</option>
+          }
+        </select></label
+      >
+      <label class="field"
+        ><span>{{ t('Search name, phone or project', 'البحث بالاسم أو الهاتف أو المشروع') }}</span
+        ><input
+          [(ngModel)]="search"
+          (keydown.enter)="apply()"
+          [placeholder]="t('e.g. Ahmed or 010…', 'مثال: أحمد أو 010...')" /></label
+      ><label class="field"
+        ><span>{{ t('Status', 'الحالة') }}</span
+        ><select [(ngModel)]="status" (ngModelChange)="apply()">
+          <option value="open">{{ t('Open', 'مفتوح') }}</option>
+          <option value="closed">
+            {{ t('Closed — no interest / wrong number', 'مغلق — غير مهتم أو رقم خاطئ') }}
+          </option>
+          <option value="pipeline">{{ t('On pipeline', 'في الـPipeline') }}</option>
+          <option value="all">{{ t('All', 'الكل') }}</option>
+        </select></label
+      ><button type="button" class="btn" (click)="apply()">{{ t('Search', 'بحث') }}</button>
+    </div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
             @if (options().canAssign) {
-              <td (click)="$event.stopPropagation()">
-                @if (!r.leadId && !r.pipelineStatus) {
-                  <input
-                    type="checkbox"
-                    [attr.aria-label]="t('Select ', 'تحديد ') + r.name"
-                    [checked]="selected().includes(r.id)"
-                    (change)="toggleSelected(r.id, $any($event.target).checked)"
-                  />
+              <th>
+                <input
+                  type="checkbox"
+                  aria-label="Select page of cold calls"
+                  (change)="selectPage($any($event.target).checked)"
+                />
+              </th>
+            }
+            <th>{{ t('Name', 'الاسم') }}</th>
+            <th>{{ t('Phone', 'الهاتف') }}</th>
+            <th>{{ t('Project', 'المشروع') }}</th>
+            <th>{{ t('Source', 'المصدر') }}</th>
+            <th>{{ t('Owner', 'المسؤول') }}</th>
+            <th>{{ t('Last comment', 'آخر تعليق') }}</th>
+            <th>{{ t('Outcome', 'النتيجة') }}</th>
+            <th>{{ t('Next callback — Cairo', 'المتابعة القادمة — القاهرة') }}</th>
+            <th>{{ t('Actions', 'الإجراءات') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.id) {
+            <tr
+              class="row"
+              [class.row--open]="detail()?.item.id === r.id"
+              [class.row--pipeline]="!!r.pipelineStatus"
+              (click)="openRow(r)"
+            >
+              @if (options().canAssign) {
+                <td (click)="$event.stopPropagation()">
+                  @if (!r.leadId && !r.pipelineStatus) {
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="t('Select ', 'تحديد ') + r.name"
+                      [checked]="selected().includes(r.id)"
+                      (change)="toggleSelected(r.id, $any($event.target).checked)"
+                    />
+                  }
+                </td>
+              }
+              <td>
+                {{ r.name }}
+                @if (r.pipelineStatus) {
+                  <span class="pipe-badge"
+                    >{{ t('On pipeline', 'في الـPipeline') }} ·
+                    {{ pipelineStatusLabel(r.pipelineStatus) }}</span
+                  >
                 }
               </td>
-            }
-            <td>
-              {{ r.name }}
-              @if (r.pipelineStatus) {
-                <span class="pipe-badge"
-                  >{{ t('On pipeline', 'في الـPipeline') }} ·
-                  {{ pipelineStatusLabel(r.pipelineStatus) }}</span
-                >
-              }
-            </td>
-            <td dir="ltr">{{ r.phone }}</td>
-            <td>{{ r.project || '—' }}</td>
-            <td>{{ r.source || '—' }}</td>
-            <td>
-              {{ r.owner || t('Unassigned', 'بدون إسناد') }}
-              @if (r.assignmentExpiresAt) {
-                <small class="until"
-                  >{{ t('Until', 'حتى') }} {{ date(r.assignmentExpiresAt) }}</small
-                >
-              }
-            </td>
-            <td class="last-comment">
-              @if (r.lastComment) {
-                <span class="last-comment__text" [title]="r.lastComment">{{ r.lastComment }}</span>
-                <small class="until"
-                  >{{ r.lastCommentBy ? r.lastCommentBy + ' · ' : ''
-                  }}{{ date(r.lastCommentAt) }}</small
-                >
-              } @else {
-                —
-              }
-            </td>
-            <td>
-              {{ outcomeLabel(r.outcome) }}
-            </td>
-            <td [class.callback-due]="r.callbackDue">
-              {{ date(r.followUpAt) }}
-              @if (r.callbackDue) {
-                <small>{{ t('Due / overdue', 'مستحق أو متأخر') }}</small>
-              }
-            </td>
-            <td (click)="$event.stopPropagation()">
-              <button
-                type="button"
-                class="btn btn--sm"
-                (click)="openDetail(r)"
-                [disabled]="historyLoading() || saving()"
-              >
-                {{ t('History / log call', 'السجل والمتابعة') }}
-              </button>
-              @if (options().canAssign && !r.leadId && !r.pipelineStatus) {
+              <td dir="ltr">{{ r.phone }}</td>
+              <td>{{ r.project || '—' }}</td>
+              <td>{{ r.source || '—' }}</td>
+              <td>
+                {{ r.owner || t('Unassigned', 'بدون إسناد') }}
+                @if (r.assignmentExpiresAt) {
+                  <small class="until"
+                    >{{ t('Until', 'حتى') }} {{ date(r.assignmentExpiresAt) }}</small
+                  >
+                }
+              </td>
+              <td class="last-comment">
+                @if (r.lastComment) {
+                  <span class="last-comment__text" [title]="r.lastComment">{{
+                    r.lastComment
+                  }}</span>
+                  <small class="until"
+                    >{{ r.lastCommentBy ? r.lastCommentBy + ' · ' : ''
+                    }}{{ date(r.lastCommentAt) }}</small
+                  >
+                } @else {
+                  —
+                }
+              </td>
+              <td>
+                {{ outcomeLabel(r.outcome) }}
+                @if (r.returnedAt) {
+                  <span class="returned-tag">{{ t('Returned', 'راجعة') }}</span>
+                }
+              </td>
+              <td [class.callback-due]="r.callbackDue">
+                {{ date(r.followUpAt) }}
+                @if (r.callbackDue) {
+                  <small>{{ t('Due / overdue', 'مستحق أو متأخر') }}</small>
+                }
+              </td>
+              <td (click)="$event.stopPropagation()">
                 <button
                   type="button"
                   class="btn btn--sm"
-                  (click)="openAssignment(r)"
-                  [disabled]="saving()"
+                  (click)="openDetail(r)"
+                  [disabled]="historyLoading() || saving()"
                 >
-                  {{ t('Assign', 'إسناد') }}
+                  {{ t('History / log call', 'السجل والمتابعة') }}
                 </button>
-              }
-              @if (options().canDistribute && r.ownerId && !r.leadId && !r.pipelineStatus) {
-                <button
-                  type="button"
-                  class="btn btn--sm"
-                  [disabled]="saving()"
-                  (click)="revoke([r])"
-                >
-                  {{ t('Revoke', 'سحب') }}
-                </button>
-              }
-              @if (r.leadId && r.canOpenLead) {
-                <a
-                  class="btn btn--sm"
-                  routerLink="/company/leads"
-                  [queryParams]="{ leadId: r.leadId }"
-                  >{{ t('Open lead', 'فتح العميل') }}</a
-                >
-              } @else if (r.pipelineStatus) {
-                <a class="btn btn--sm" routerLink="/company/pipeline">{{
-                  t('Open pipeline', 'فتح الـPipeline')
-                }}</a>
-              } @else if (canManage() && r.canMarkPotential) {
-                <button
-                  type="button"
-                  class="btn btn--sm"
-                  [disabled]="saving()"
-                  (click)="markPotential(r)"
-                >
-                  {{ t('Mark as potential', 'وضعه كـ"محتمل"') }}
-                </button>
-              }
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td [attr.colspan]="options().canAssign ? 10 : 9">
-              {{
-                loading()
-                  ? t('Loading…', 'جار التحميل…')
-                  : options().canImport
-                    ? t(
-                        'No cold calls yet. Import a file to get started.',
-                        'لا توجد سجلات. استورد ملفًا للبدء.'
-                      )
-                    : t('No cold calls yet.', 'لا توجد سجلات بعد.')
-              }}
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-  <div class="pagination">
-    <span>{{ total() }} · {{ t('Page', 'صفحة') }} {{ page() }}</span
-    ><button class="btn" type="button" [disabled]="page() === 1 || loading()" (click)="next(-1)">
-      {{ t('Previous', 'السابق') }}</button
-    ><button
-      class="btn"
-      type="button"
-      [disabled]="page() * 50 >= total() || loading()"
-      (click)="next(1)"
-    >
-      {{ t('Next', 'التالي') }}
-    </button>
-  </div>
+                @if (options().canAssign && !r.leadId && !r.pipelineStatus) {
+                  <button
+                    type="button"
+                    class="btn btn--sm"
+                    (click)="openAssignment(r)"
+                    [disabled]="saving()"
+                  >
+                    {{ t('Assign', 'إسناد') }}
+                  </button>
+                }
+                @if (options().canDistribute && r.ownerId && !r.leadId && !r.pipelineStatus) {
+                  <button
+                    type="button"
+                    class="btn btn--sm"
+                    [disabled]="saving()"
+                    (click)="revoke([r])"
+                  >
+                    {{ t('Revoke', 'سحب') }}
+                  </button>
+                }
+                @if (r.leadId && r.canOpenLead) {
+                  <a
+                    class="btn btn--sm"
+                    routerLink="/company/leads"
+                    [queryParams]="{ leadId: r.leadId }"
+                    >{{ t('Open lead', 'فتح العميل') }}</a
+                  >
+                } @else if (r.pipelineStatus) {
+                  <a class="btn btn--sm" routerLink="/company/pipeline">{{
+                    t('Open pipeline', 'فتح الـPipeline')
+                  }}</a>
+                } @else if (canManage() && r.canMarkPotential) {
+                  <button
+                    type="button"
+                    class="btn btn--sm"
+                    [disabled]="saving()"
+                    (click)="markPotential(r)"
+                  >
+                    {{ t('Mark as potential', 'وضعه كـ"محتمل"') }}
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="options().canAssign ? 10 : 9">
+                {{
+                  loading()
+                    ? t('Loading…', 'جار التحميل…')
+                    : options().canImport
+                      ? t(
+                          'No cold calls yet. Import a file to get started.',
+                          'لا توجد سجلات. استورد ملفًا للبدء.'
+                        )
+                      : t('No cold calls yet.', 'لا توجد سجلات بعد.')
+                }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <span>{{ total() }} · {{ t('Page', 'صفحة') }} {{ page() }}</span
+      ><button class="btn" type="button" [disabled]="page() === 1 || loading()" (click)="next(-1)">
+        {{ t('Previous', 'السابق') }}</button
+      ><button
+        class="btn"
+        type="button"
+        [disabled]="page() * 50 >= total() || loading()"
+        (click)="next(1)"
+      >
+        {{ t('Next', 'التالي') }}
+      </button>
+    </div>
+  }
 </div>

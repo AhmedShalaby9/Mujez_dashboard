@@ -132,6 +132,33 @@ describe('Shared inventory catalog', () => {
       expect.objectContaining({ bedrooms: '3', status: 'available', page: '2' }),
     );
   });
+  it('filters units by a price band, a custom range in EGP and finishing', async () => {
+    const { f, api, c } = await render('units', [row()]);
+    expect(f.nativeElement.querySelector('[aria-label="Price"]')).not.toBeNull();
+    expect(f.nativeElement.querySelector('[aria-label="Finishing"]').textContent).toContain(
+      'Core and shell',
+    );
+    c.priceBand.set('5000000-10000000');
+    c.finishing.set('core_and_shell');
+    await c.load();
+    expect(api.list).toHaveBeenLastCalledWith(
+      'units',
+      expect.objectContaining({
+        priceMin: '5000000',
+        priceMax: '10000000',
+        finishing: 'core_and_shell',
+      }),
+    );
+    c.priceBand.set('custom');
+    c.priceMin.set('3,000,000');
+    c.priceMax.set('');
+    c.finishing.set('');
+    await c.load();
+    const params = api.list.mock.lastCall![1];
+    expect(params.priceMin).toBe('3000000');
+    expect('priceMax' in params).toBe(false);
+    expect('finishing' in params).toBe(false);
+  });
   it('keeps exact prices and distinguishes unknown prices from zero', async () => {
     const { c } = await render('unit', [row({ priceMinor: '900719925474099301' })]);
     expect(c.money('900719925474099301')).toBe('EGP 9007199.25474099301b');

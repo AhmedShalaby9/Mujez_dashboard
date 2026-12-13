@@ -1,577 +1,627 @@
-<div class="pg">
-  <div class="head">
-    <div class="head__text">
-      <span>{{ total() }} {{ t('leads', 'عميل') }} · {{ t('Sales', 'المبيعات') }}</span>
-      <h1>{{ t('Leads', 'العملاء المحتملون') }}</h1>
-    </div>
-    <div class="head__actions">
-      <div class="toggle">
-        <button type="button" [class.on]="segmentFilter() === 'all'" (click)="setSegment('all')">
-          {{ t('All', 'الكل') }}
-        </button>
-        <button type="button" [class.on]="segmentFilter() === 'res'" (click)="setSegment('res')">
-          {{ t('Residential', 'سكني') }}
-        </button>
-        <button type="button" [class.on]="segmentFilter() === 'com'" (click)="setSegment('com')">
-          {{ t('Commercial', 'تجاري') }}
-        </button>
+@if (!embedded) {
+  <div class="pg">
+    <div class="head">
+      <div class="head__text">
+        <span>{{ total() }} {{ t('leads', 'عميل') }} · {{ t('Sales', 'المبيعات') }}</span>
+        <h1>{{ t('Leads', 'العملاء المحتملون') }}</h1>
       </div>
-      @if (canCreate()) {
-        <button type="button" class="btn btn--dark" (click)="openNew()">
-          {{ t('+ New lead', '+ عميل جديد') }}
+      <div class="head__actions">
+        <div class="toggle">
+          <button type="button" [class.on]="segmentFilter() === 'all'" (click)="setSegment('all')">
+            {{ t('All', 'الكل') }}
+          </button>
+          <button type="button" [class.on]="segmentFilter() === 'res'" (click)="setSegment('res')">
+            {{ t('Residential', 'سكني') }}
+          </button>
+          <button type="button" [class.on]="segmentFilter() === 'com'" (click)="setSegment('com')">
+            {{ t('Commercial', 'تجاري') }}
+          </button>
+        </div>
+        @if (canCreate()) {
+          <button type="button" class="btn btn--dark" (click)="openNew()">
+            {{ t('+ New lead', '+ عميل جديد') }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (error()) {
+      <p class="note note--bad" role="alert">
+        {{ error() }} · {{ t('Previous data may be stale', 'قد تكون البيانات السابقة قديمة') }}
+      </p>
+    }
+    @if (campaignFilter()) {
+      <p class="note">
+        {{
+          t(
+            'Showing leads attributed to the selected campaign.',
+            'عرض العملاء المنسوبين للحملة المختارة.'
+          )
+        }}
+        <button type="button" class="link" (click)="clearCampaignFilter()">
+          {{ t('Show all leads', 'عرض كل العملاء') }}
         </button>
+      </p>
+    }
+
+    <div class="filters">
+      <div class="search">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#8A8A90"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        >
+          <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
+        </svg>
+        <input
+          type="text"
+          [attr.aria-label]="t('Search leads', 'البحث عن عميل')"
+          [placeholder]="t('Search name, phone, want…', 'ابحث بالاسم أو الهاتف أو الطلب…')"
+          [value]="search()"
+          (input)="searchChanged($any($event.target).value)"
+        />
+      </div>
+      @if (isBrokerage() && !ownScope()) {
+        <app-person-picker
+          class="person-filter inline"
+          look="pill"
+          [ariaLabel]="t('Filter by salesperson', 'التصفية حسب السيلز')"
+          [ngModel]="ownerFilter()"
+          (ngModelChange)="choosePerson($event)"
+          [people]="ownerPeople()"
+          [choices]="[{ id: '', name: t('Any person', 'أي شخص') }]"
+        />
+      } @else if (!isBrokerage()) {
+        <select
+          class="sel"
+          [attr.aria-label]="t('Filter by owner', 'التصفية حسب المسؤول')"
+          [value]="ownerFilter()"
+          (change)="ownerFilter.set($any($event.target).value); reload()"
+        >
+          <option value="">{{ t('All owners', 'كل المسؤولين') }}</option>
+          @for (o of owners(); track o.id) {
+            <option [value]="o.id">{{ o.name }}</option>
+          }
+        </select>
       }
-    </div>
-  </div>
-
-  @if (error()) {
-    <p class="note note--bad" role="alert">
-      {{ error() }} · {{ t('Previous data may be stale', 'قد تكون البيانات السابقة قديمة') }}
-    </p>
-  }
-  @if (campaignFilter()) {
-    <p class="note">
-      {{
-        t(
-          'Showing leads attributed to the selected campaign.',
-          'عرض العملاء المنسوبين للحملة المختارة.'
-        )
-      }}
-      <button type="button" class="link" (click)="clearCampaignFilter()">
-        {{ t('Show all leads', 'عرض كل العملاء') }}
-      </button>
-    </p>
-  }
-
-  <div class="filters">
-    <div class="search">
-      <svg
-        width="15"
-        height="15"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="#8A8A90"
-        stroke-width="1.8"
-        stroke-linecap="round"
-      >
-        <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
-      </svg>
-      <input
-        type="text"
-        [attr.aria-label]="t('Search leads', 'البحث عن عميل')"
-        [placeholder]="t('Search name, phone, want…', 'ابحث بالاسم أو الهاتف أو الطلب…')"
-        [value]="search()"
-        (input)="searchChanged($any($event.target).value)"
-      />
-    </div>
-    @if (isBrokerage() && !ownScope()) {
-      <app-person-picker
-        class="person-filter inline"
-        look="pill"
-        [ariaLabel]="t('Filter by salesperson', 'التصفية حسب السيلز')"
-        [ngModel]="ownerFilter()"
-        (ngModelChange)="choosePerson($event)"
-        [people]="ownerPeople()"
-        [choices]="[{ id: '', name: t('Any person', 'أي شخص') }]"
-      />
-    } @else if (!isBrokerage()) {
-      <select
-        class="sel"
-        [attr.aria-label]="t('Filter by owner', 'التصفية حسب المسؤول')"
-        [value]="ownerFilter()"
-        (change)="ownerFilter.set($any($event.target).value); reload()"
-      >
-        <option value="">{{ t('All owners', 'كل المسؤولين') }}</option>
-        @for (o of owners(); track o.id) {
-          <option [value]="o.id">{{ o.name }}</option>
-        }
-      </select>
-    }
-    @if (teams().length) {
-      <select
-        class="team-filter"
-        [attr.aria-label]="t('Filter by team', 'التصفية حسب الفريق')"
-        [value]="teamFilter()"
-        (change)="teamFilter.set($any($event.target).value); reload()"
-      >
-        <option value="">{{ t('All teams', 'كل الفرق') }}</option>
-        @for (team of teams(); track team.id) {
-          <option [value]="team.id" [selected]="team.id === teamFilter()">{{ team.name }}</option>
-        }
-      </select>
-    }
-    <div class="chips status-tabs">
-      <button
-        type="button"
-        class="chip"
-        [class.on]="stageFilter() === 'all'"
-        (click)="stageFilter.set('all'); reload()"
-      >
-        {{ isBrokerage() ? t('All statuses', 'كل الحالات') : t('All stages', 'كل المراحل') }}
-      </button>
-      @for (s of stages(); track s) {
+      @if (teams().length) {
+        <select
+          class="team-filter"
+          [attr.aria-label]="t('Filter by team', 'التصفية حسب الفريق')"
+          [value]="teamFilter()"
+          (change)="teamFilter.set($any($event.target).value); reload()"
+        >
+          <option value="">{{ t('All teams', 'كل الفرق') }}</option>
+          @for (team of teams(); track team.id) {
+            <option [value]="team.id" [selected]="team.id === teamFilter()">{{ team.name }}</option>
+          }
+        </select>
+      }
+      <div class="chips status-tabs">
         <button
           type="button"
           class="chip"
-          [class.on]="stageFilter() === s"
-          (click)="stageFilter.set(s); reload()"
+          [class.on]="stageFilter() === 'all'"
+          (click)="stageFilter.set('all'); reload()"
         >
-          <span class="stage-dot" [style.background]="stageColor[s]"></span>{{ stageNames()[s] }}
+          {{ isBrokerage() ? t('All statuses', 'كل الحالات') : t('All stages', 'كل المراحل') }}
         </button>
-      }
-    </div>
-    <label class="check"
-      ><input
-        type="checkbox"
-        [checked]="archived()"
-        (change)="archived.set($any($event.target).checked); reload()"
-      />{{ t('Include archived', 'يشمل المؤرشف') }}</label
-    >
-  </div>
-
-  @if (checkedIds().length) {
-    @if (bulkPanel() === 'stage' || bulkPanel() === 'whatsapp') {
-      <div class="bulk-panel">
-        @if (bulkPanel() === 'stage') {
-          <label class="field"
-            ><span>{{ isBrokerage() ? t('Status', 'الحالة') : t('Stage', 'المرحلة') }}</span
-            ><select [(ngModel)]="bulkStageValue">
-              <option value="">{{ t('Choose…', 'اختر…') }}</option>
-              @for (s of stages(); track s) {
-                <option [value]="s">{{ stageNames()[s] }}</option>
-              }
-            </select></label
-          ><button
+        @for (s of stages(); track s) {
+          <button
             type="button"
-            class="btn btn--dark"
-            [disabled]="bulkBusy() || !bulkStageValue()"
-            (click)="bulkApplyStage()"
+            class="chip"
+            [class.on]="stageFilter() === s"
+            (click)="stageFilter.set(s); reload()"
           >
-            {{ t('Apply', 'تطبيق') }}
+            <span class="stage-dot" [style.background]="stageColor[s]"></span>{{ stageNames()[s] }}
           </button>
         }
-        @if (bulkPanel() === 'whatsapp') {
-          <div class="bulk-whatsapp">
+      </div>
+      <label class="check"
+        ><input
+          type="checkbox"
+          [checked]="archived()"
+          (change)="archived.set($any($event.target).checked); reload()"
+        />{{ t('Include archived', 'يشمل المؤرشف') }}</label
+      >
+    </div>
+
+    @if (checkedIds().length) {
+      @if (bulkPanel() === 'stage' || bulkPanel() === 'whatsapp') {
+        <div class="bulk-panel">
+          @if (bulkPanel() === 'stage') {
             <label class="field"
-              ><span>{{ t('Message', 'الرسالة') }}</span
-              ><textarea
-                rows="2"
-                maxlength="500"
-                [(ngModel)]="bulkWhatsappMessage"
-                [placeholder]="t('Optional message to prefill', 'رسالة اختيارية مسبقة')"
-              ></textarea
-            ></label>
-            <div class="bulk-whatsapp__list">
-              @for (l of bulkSelectedLeads; track l.id) {
-                <a
-                  class="btn btn--sm"
-                  [href]="whatsappLink(l)"
-                  target="_blank"
-                  rel="noopener"
-                  >{{ name(l) }} · <span dir="ltr">{{ l.phone }}</span></a
-                >
-              }
-            </div>
-          </div>
-        }
-      </div>
-    }
-    @if (bulkPanel() === 'assign') {
-      <div class="scrim" (click)="closeBulkPanel()"></div>
-      <div
-        class="dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="bulk-assign-title"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="dialog__head">
-          <div class="dialog__head-row">
-            <span class="dialog__icon">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" /><path
-                  d="M17 8h4M19 6v4"
-                />
-              </svg>
-            </span>
-            <div class="dialog__head-text">
-              <span class="dialog__title" id="bulk-assign-title">{{
-                t('Assign agent', 'إسناد لمندوب')
-              }}</span>
-              <span class="dialog__body"
-                >{{ checkedIds().length }} {{ t('leads', 'عميل') }}</span
-              >
-            </div>
-            <button
+              ><span>{{ isBrokerage() ? t('Status', 'الحالة') : t('Stage', 'المرحلة') }}</span
+              ><select [(ngModel)]="bulkStageValue">
+                <option value="">{{ t('Choose…', 'اختر…') }}</option>
+                @for (s of stages(); track s) {
+                  <option [value]="s">{{ stageNames()[s] }}</option>
+                }
+              </select></label
+            ><button
               type="button"
-              class="x"
-              [attr.aria-label]="t('Close', 'إغلاق')"
-              (click)="closeBulkPanel()"
+              class="btn btn--dark"
+              [disabled]="bulkBusy() || !bulkStageValue()"
+              (click)="bulkApplyStage()"
             >
-              ×
+              {{ t('Apply', 'تطبيق') }}
             </button>
-          </div>
-        </div>
-        <div class="dialog__main dialog__main--tall">
-          <span class="field"><span>{{ t('Agent', 'المندوب') }}</span></span>
-          <app-person-picker
-            [ngModel]="bulkAssignOwner()"
-            (ngModelChange)="bulkAssignOwner.set($event)"
-            [ariaLabel]="t('Agent', 'المندوب')"
-            [people]="owners()"
-            [placeholder]="t('Pick an agent', 'اختر مندوبًا')"
-          />
-        </div>
-        <div class="dialog__foot">
-          <button type="button" class="btn" (click)="closeBulkPanel()">
-            {{ t('Cancel', 'إلغاء') }}
-          </button>
-          <button
-            type="button"
-            class="btn btn--dark"
-            [disabled]="bulkBusy() || !bulkAssignOwner()"
-            (click)="bulkApplyAssign()"
-          >
-            {{ t('Assign agent', 'إسناد لمندوب') }}
-          </button>
-        </div>
-      </div>
-    }
-    @if (bulkPanel() === 'tags') {
-      <div class="scrim" (click)="closeBulkPanel()"></div>
-      <div
-        class="dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="bulk-tags-title"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="dialog__head">
-          <div class="dialog__head-row">
-            <span class="dialog__icon">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path
-                  d="M11 3H5a2 2 0 0 0-2 2v6l9.5 9.5a2 2 0 0 0 2.8 0l5.2-5.2a2 2 0 0 0 0-2.8L11 3Z"
-                /><circle cx="7.5" cy="7.5" r="1.2" />
-              </svg>
-            </span>
-            <div class="dialog__head-text">
-              <span class="dialog__title" id="bulk-tags-title">{{
-                t('Set tags', 'إضافة وسوم')
-              }}</span>
-              <span class="dialog__body"
-                >{{ checkedIds().length }} {{ t('leads', 'عميل') }}</span
-              >
-            </div>
-            <button
-              type="button"
-              class="x"
-              [attr.aria-label]="t('Close', 'إغلاق')"
-              (click)="closeBulkPanel()"
-            >
-              ×
-            </button>
-          </div>
-        </div>
-        <div class="dialog__main">
-          <label class="field"
-            ><span>{{ t('Tags', 'الوسوم') }}</span
-            ><input
-              type="text"
-              maxlength="40"
-              [(ngModel)]="bulkTagText"
-              (keydown.enter)="bulkApplyTags()"
-              [placeholder]="t('Type a tag, then Enter', 'اكتب وسمًا ثم Enter')"
-          /></label>
-          <span class="muted">{{
-            t(
-              'Added to what each lead has; nothing is removed. A new tag is created when it is applied.',
-              'يُضاف لما لدى كل عميل من وسوم دون حذف أي شيء. يُنشأ وسم جديد عند تطبيقه.'
-            )
-          }}</span>
-        </div>
-        <div class="dialog__foot">
-          <button type="button" class="btn" (click)="closeBulkPanel()">
-            {{ t('Cancel', 'إلغاء') }}
-          </button>
-          <button
-            type="button"
-            class="btn btn--dark"
-            [disabled]="bulkBusy() || !bulkTagText().trim()"
-            (click)="bulkApplyTags()"
-          >
-            {{ t('Set tags', 'إضافة وسوم') }}
-          </button>
-        </div>
-      </div>
-    }
-    <div class="bulk-bar">
-      <b>{{ checkedIds().length }} {{ t('selected', 'محدد') }}</b>
-      <button
-        type="button"
-        class="bulk-bar__item"
-        [class.on]="bulkPanel() === 'stage'"
-        (click)="toggleBulkPanel('stage')"
-      >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3 3 8l9 5 9-5-9-5Z" /><path d="m3 13 9 5 9-5" />
-        </svg>
-        {{ t('Set stage', 'تغيير الحالة') }}
-      </button>
-      <button
-        type="button"
-        class="bulk-bar__item"
-        [class.on]="bulkPanel() === 'assign'"
-        (click)="toggleBulkPanel('assign')"
-      >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" /><path d="M17 8h4M19 6v4" />
-        </svg>
-        {{ t('Assign agent', 'إسناد لمندوب') }}
-      </button>
-      <button
-        type="button"
-        class="bulk-bar__item"
-        [class.on]="bulkPanel() === 'tags'"
-        (click)="toggleBulkPanel('tags')"
-      >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M11 3H5a2 2 0 0 0-2 2v6l9.5 9.5a2 2 0 0 0 2.8 0l5.2-5.2a2 2 0 0 0 0-2.8L11 3Z" /><circle cx="7.5" cy="7.5" r="1.2" />
-        </svg>
-        {{ t('Set tags', 'إضافة وسوم') }}
-      </button>
-      <button
-        type="button"
-        class="bulk-bar__item"
-        [class.on]="bulkPanel() === 'whatsapp'"
-        (click)="toggleBulkPanel('whatsapp')"
-      >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 11.5a8.5 8.5 0 1 1-3.8-7.1L21 3l-1.2 3.6a8.5 8.5 0 0 1 1.2 4.9Z" />
-        </svg>
-        {{ t('Send WhatsApp', 'إرسال واتساب') }}
-      </button>
-      <button type="button" class="bulk-bar__item" (click)="copyRows()">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" />
-        </svg>
-        {{ t('Copy rows', 'نسخ الصفوف') }}
-      </button>
-      @if (bulkNotice()) {
-        <span class="bulk-notice">{{ bulkNotice() }}</span>
-      }
-      <button
-        type="button"
-        class="bulk-bar__close"
-        [attr.aria-label]="t('Clear selection', 'إلغاء التحديد')"
-        (click)="cancelBulk()"
-      >
-        ×
-      </button>
-    </div>
-  }
-
-  <section class="card">
-    <div class="scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>
-              <input
-                type="checkbox"
-                aria-label="Select page of leads"
-                [checked]="leads().length > 0 && checkedIds().length === leads().length"
-                (change)="selectAllOnPage($any($event.target).checked)"
-              />
-            </th>
-            <th>{{ t('Contact', 'العميل') }}</th>
-            <th>{{ t('Wants', 'يبحث عن') }}</th>
-            <th>{{ t('Budget', 'الميزانية') }}</th>
-            <th>{{ t('Last comment', 'آخر تعليق') }}</th>
-            <th>{{ isBrokerage() ? t('Status', 'الحالة') : t('Stage', 'المرحلة') }}</th>
-            <th>{{ t('Source', 'المصدر') }}</th>
-            <th>{{ t('Owner', 'المسؤول') }}</th>
-            <th>{{ t('Last activity', 'آخر نشاط') }}</th>
-            <th>{{ t('Tags', 'الوسوم') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (l of leads(); track l.id) {
-            <tr [class.sel]="selected()?.id === l.id" (click)="open(l.id)">
-              <td (click)="$event.stopPropagation()">
-                <input
-                  type="checkbox"
-                  [attr.aria-label]="t('Select ', 'تحديد ') + name(l)"
-                  [checked]="checkedIds().includes(l.id)"
-                  (change)="toggleChecked(l.id, $any($event.target).checked)"
-                />
-              </td>
-              <td>
-                <div class="who">
-                  <span class="avatar">{{ initials(l) }}</span>
-                  <span class="who__text">
-                    <span class="strong"
-                      >{{ name(l) }}
-                      @if (l.sample) {
-                        <i class="soon">{{ t('Sample', 'تجريبي') }}</i>
-                      }
-                    </span>
-                    <span class="mono sub" dir="ltr">{{ l.phone }}</span>
-                  </span>
-                </div>
-              </td>
-              <td>
-                <div class="want">
-                  <span class="seg-tag" [class.seg-tag--com]="l.segment === 'com'">{{
-                    segLabel(l)
-                  }}</span
-                  ><span class="clip">{{ want(l) || '—' }}</span>
-                </div>
-              </td>
-              <td class="mono">{{ money(l.budgetMinor) }}</td>
-              <td class="muted comment-cell" [attr.title]="l.lastComment || ''">
-                {{ l.lastComment || '—' }}
-              </td>
-              <td>
-                @if (l.archivedAt) {
-                  <span class="muted">{{ t('Archived', 'مؤرشف') }}</span>
-                } @else {
-                  <span class="stage"
-                    ><span class="stage-dot" [style.background]="stageColor[leadStage(l)]"></span
-                    >{{ stageNames()[leadStage(l)] }}</span
+          }
+          @if (bulkPanel() === 'whatsapp') {
+            <div class="bulk-whatsapp">
+              <label class="field"
+                ><span>{{ t('Message', 'الرسالة') }}</span
+                ><textarea
+                  rows="2"
+                  maxlength="500"
+                  [(ngModel)]="bulkWhatsappMessage"
+                  [placeholder]="t('Optional message to prefill', 'رسالة اختيارية مسبقة')"
+                ></textarea>
+              </label>
+              <div class="bulk-whatsapp__list">
+                @for (l of bulkSelectedLeads; track l.id) {
+                  <a class="btn btn--sm" [href]="whatsappLink(l)" target="_blank" rel="noopener"
+                    >{{ name(l) }} · <span dir="ltr">{{ l.phone }}</span></a
                   >
                 }
-              </td>
-              <td class="muted">{{ source(l.source) }}</td>
-              <td class="soft">{{ l.owner?.name || t('Unassigned', 'دون مسؤول') }}</td>
-              <td class="muted">{{ ago(l.lastActivityAt || l.createdAt) }}</td>
-              <td class="tags-cell" (click)="$event.stopPropagation()">
-                <div class="tag-list">
-                  @for (tag of l.tags; track tag) {
-                    <span class="tag-chip"
-                      >{{ tag }}
-                      <button
-                        type="button"
-                        class="tag-chip__x"
-                        [attr.aria-label]="t('Remove tag ', 'إزالة الوسم ') + tag"
-                        (click)="removeTag(l, tag)"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  }
-                  @if (canManage()) {
-                    <div class="tag-add-pick">
-                      <button
-                        type="button"
-                        class="tag-add-btn"
-                        (click)="toggleTagAdd(l.id)"
-                      >
-                        <svg
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.8"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path
-                            d="M11 3H5a2 2 0 0 0-2 2v6l9.5 9.5a2 2 0 0 0 2.8 0l5.2-5.2a2 2 0 0 0 0-2.8L11 3Z"
-                          /><circle cx="7.5" cy="7.5" r="1.2" />
-                        </svg>
-                        {{ t('Add tag', 'إضافة وسم') }}
-                      </button>
-                      @if (tagAddOpenId() === l.id) {
-                        <div class="tag-add-panel">
-                          <span class="tag-add-panel__label">{{
-                            t('Type a tag and press Enter', 'اكتب وسمًا واضغط Enter')
-                          }}</span>
-                          <div class="tag-add-panel__row">
-                            <input
-                              #rowTagInput
-                              type="text"
-                              maxlength="40"
-                              [placeholder]="t('e.g. #urgent', 'مثال: #عاجل')"
-                              (keydown.enter)="
-                                addTag(l, rowTagInput.value); rowTagInput.value = ''; closeTagAdd()
-                              "
-                            /><button
-                              type="button"
-                              class="tag-add-panel__go"
-                              [attr.aria-label]="t('Add', 'إضافة')"
-                              (click)="
-                                addTag(l, rowTagInput.value); rowTagInput.value = ''; closeTagAdd()
-                              "
-                            >
-                              +
-                            </button>
-                          </div>
-                        </div>
-                      }
-                    </div>
-                  }
-                </div>
-              </td>
-            </tr>
+              </div>
+            </div>
           }
-        </tbody>
-      </table>
-    </div>
-    @if (!loading() && !leads().length) {
-      <div class="empty">
-        <strong>{{ t('No leads match these filters.', 'لا يوجد عملاء مطابقون.') }}</strong>
+        </div>
+      }
+      @if (bulkPanel() === 'assign') {
+        <div class="scrim" (click)="closeBulkPanel()"></div>
+        <div
+          class="dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-assign-title"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="dialog__head">
+            <div class="dialog__head-row">
+              <span class="dialog__icon">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="9" cy="8" r="3.5" />
+                  <path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" />
+                  <path d="M17 8h4M19 6v4" />
+                </svg>
+              </span>
+              <div class="dialog__head-text">
+                <span class="dialog__title" id="bulk-assign-title">{{
+                  t('Assign agent', 'إسناد لمندوب')
+                }}</span>
+                <span class="dialog__body">{{ checkedIds().length }} {{ t('leads', 'عميل') }}</span>
+              </div>
+              <button
+                type="button"
+                class="x"
+                [attr.aria-label]="t('Close', 'إغلاق')"
+                (click)="closeBulkPanel()"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+          <div class="dialog__main dialog__main--tall">
+            <span class="field"
+              ><span>{{ t('Agent', 'المندوب') }}</span></span
+            >
+            <app-person-picker
+              [ngModel]="bulkAssignOwner()"
+              (ngModelChange)="bulkAssignOwner.set($event)"
+              [ariaLabel]="t('Agent', 'المندوب')"
+              [people]="owners()"
+              [placeholder]="t('Pick an agent', 'اختر مندوبًا')"
+            />
+          </div>
+          <div class="dialog__foot">
+            <button type="button" class="btn" (click)="closeBulkPanel()">
+              {{ t('Cancel', 'إلغاء') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn--dark"
+              [disabled]="bulkBusy() || !bulkAssignOwner()"
+              (click)="bulkApplyAssign()"
+            >
+              {{ t('Assign agent', 'إسناد لمندوب') }}
+            </button>
+          </div>
+        </div>
+      }
+      @if (bulkPanel() === 'tags') {
+        <div class="scrim" (click)="closeBulkPanel()"></div>
+        <div
+          class="dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-tags-title"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="dialog__head">
+            <div class="dialog__head-row">
+              <span class="dialog__icon">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M11 3H5a2 2 0 0 0-2 2v6l9.5 9.5a2 2 0 0 0 2.8 0l5.2-5.2a2 2 0 0 0 0-2.8L11 3Z"
+                  />
+                  <circle cx="7.5" cy="7.5" r="1.2" />
+                </svg>
+              </span>
+              <div class="dialog__head-text">
+                <span class="dialog__title" id="bulk-tags-title">{{
+                  t('Set tags', 'إضافة وسوم')
+                }}</span>
+                <span class="dialog__body">{{ checkedIds().length }} {{ t('leads', 'عميل') }}</span>
+              </div>
+              <button
+                type="button"
+                class="x"
+                [attr.aria-label]="t('Close', 'إغلاق')"
+                (click)="closeBulkPanel()"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+          <div class="dialog__main">
+            <label class="field"
+              ><span>{{ t('Tags', 'الوسوم') }}</span
+              ><input
+                type="text"
+                maxlength="40"
+                [(ngModel)]="bulkTagText"
+                (keydown.enter)="bulkApplyTags()"
+                [placeholder]="t('Type a tag, then Enter', 'اكتب وسمًا ثم Enter')"
+            /></label>
+            <span class="muted">{{
+              t(
+                'Added to what each lead has; nothing is removed. A new tag is created when it is applied.',
+                'يُضاف لما لدى كل عميل من وسوم دون حذف أي شيء. يُنشأ وسم جديد عند تطبيقه.'
+              )
+            }}</span>
+          </div>
+          <div class="dialog__foot">
+            <button type="button" class="btn" (click)="closeBulkPanel()">
+              {{ t('Cancel', 'إلغاء') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn--dark"
+              [disabled]="bulkBusy() || !bulkTagText().trim()"
+              (click)="bulkApplyTags()"
+            >
+              {{ t('Set tags', 'إضافة وسوم') }}
+            </button>
+          </div>
+        </div>
+      }
+      <div class="bulk-bar">
+        <b>{{ checkedIds().length }} {{ t('selected', 'محدد') }}</b>
+        <button
+          type="button"
+          class="bulk-bar__item"
+          [class.on]="bulkPanel() === 'stage'"
+          (click)="toggleBulkPanel('stage')"
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3 3 8l9 5 9-5-9-5Z" />
+            <path d="m3 13 9 5 9-5" />
+          </svg>
+          {{ t('Set stage', 'تغيير الحالة') }}
+        </button>
+        <button
+          type="button"
+          class="bulk-bar__item"
+          [class.on]="bulkPanel() === 'assign'"
+          (click)="toggleBulkPanel('assign')"
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" />
+            <path d="M17 8h4M19 6v4" />
+          </svg>
+          {{ t('Assign agent', 'إسناد لمندوب') }}
+        </button>
+        <button
+          type="button"
+          class="bulk-bar__item"
+          [class.on]="bulkPanel() === 'tags'"
+          (click)="toggleBulkPanel('tags')"
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M11 3H5a2 2 0 0 0-2 2v6l9.5 9.5a2 2 0 0 0 2.8 0l5.2-5.2a2 2 0 0 0 0-2.8L11 3Z"
+            />
+            <circle cx="7.5" cy="7.5" r="1.2" />
+          </svg>
+          {{ t('Set tags', 'إضافة وسوم') }}
+        </button>
+        <button
+          type="button"
+          class="bulk-bar__item"
+          [class.on]="bulkPanel() === 'whatsapp'"
+          (click)="toggleBulkPanel('whatsapp')"
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M21 11.5a8.5 8.5 0 1 1-3.8-7.1L21 3l-1.2 3.6a8.5 8.5 0 0 1 1.2 4.9Z" />
+          </svg>
+          {{ t('Send WhatsApp', 'إرسال واتساب') }}
+        </button>
+        <button type="button" class="bulk-bar__item" (click)="copyRows()">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="9" y="9" width="11" height="11" rx="2" />
+            <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+          </svg>
+          {{ t('Copy rows', 'نسخ الصفوف') }}
+        </button>
+        @if (bulkNotice()) {
+          <span class="bulk-notice">{{ bulkNotice() }}</span>
+        }
+        <button
+          type="button"
+          class="bulk-bar__close"
+          [attr.aria-label]="t('Clear selection', 'إلغاء التحديد')"
+          (click)="cancelBulk()"
+        >
+          ×
+        </button>
       </div>
     }
-    <div class="pager">
-      <span>{{ leads().length }} / {{ total() }} · {{ t('Page', 'صفحة') }} {{ page() }}</span>
-      <button
-        type="button"
-        class="btn btn--sm"
-        [disabled]="loading() || page() === 1"
-        (click)="reload(page() - 1)"
-      >
-        {{ t('Previous', 'السابق') }}
-      </button>
-      <button
-        type="button"
-        class="btn btn--sm"
-        [disabled]="loading() || page() * 50 >= total()"
-        (click)="reload(page() + 1)"
-      >
-        {{ t('Next', 'التالي') }}
-      </button>
-    </div>
-  </section>
-  @if (loading()) {
-    <p class="muted" role="status">{{ t('Loading leads…', 'جار تحميل العملاء…') }}</p>
-  }
-  <span class="muted">{{
-    t(
-      'Sample records are labeled; no external messaging is implied.',
-      'السجلات التجريبية موضحة، ولا يوجد إرسال خارجي.'
-    )
-  }}</span>
-</div>
+
+    <section class="card">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>
+                <input
+                  type="checkbox"
+                  aria-label="Select page of leads"
+                  [checked]="leads().length > 0 && checkedIds().length === leads().length"
+                  (change)="selectAllOnPage($any($event.target).checked)"
+                />
+              </th>
+              <th>{{ t('Contact', 'العميل') }}</th>
+              <th>{{ t('Wants', 'يبحث عن') }}</th>
+              <th>{{ t('Budget', 'الميزانية') }}</th>
+              <th>{{ t('Last comment', 'آخر تعليق') }}</th>
+              <th>{{ isBrokerage() ? t('Status', 'الحالة') : t('Stage', 'المرحلة') }}</th>
+              <th>{{ t('Source', 'المصدر') }}</th>
+              <th>{{ t('Owner', 'المسؤول') }}</th>
+              <th>{{ t('Last activity', 'آخر نشاط') }}</th>
+              <th>{{ t('Tags', 'الوسوم') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of leads(); track l.id) {
+              <tr [class.sel]="selected()?.id === l.id" (click)="open(l.id)">
+                <td (click)="$event.stopPropagation()">
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="t('Select ', 'تحديد ') + name(l)"
+                    [checked]="checkedIds().includes(l.id)"
+                    (change)="toggleChecked(l.id, $any($event.target).checked)"
+                  />
+                </td>
+                <td>
+                  <div class="who">
+                    <span class="avatar">{{ initials(l) }}</span>
+                    <span class="who__text">
+                      <span class="strong"
+                        >{{ name(l) }}
+                        @if (l.sample) {
+                          <i class="soon">{{ t('Sample', 'تجريبي') }}</i>
+                        }
+                      </span>
+                      <span class="mono sub" dir="ltr">{{ l.phone }}</span>
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <div class="want">
+                    <span class="seg-tag" [class.seg-tag--com]="l.segment === 'com'">{{
+                      segLabel(l)
+                    }}</span
+                    ><span class="clip">{{ want(l) || '—' }}</span>
+                  </div>
+                </td>
+                <td class="mono">{{ money(l.budgetMinor) }}</td>
+                <td class="muted comment-cell" [attr.title]="l.lastComment || ''">
+                  {{ l.lastComment || '—' }}
+                </td>
+                <td>
+                  @if (l.archivedAt) {
+                    <span class="muted">{{ t('Archived', 'مؤرشف') }}</span>
+                  } @else {
+                    <span class="stage"
+                      ><span class="stage-dot" [style.background]="stageColor[leadStage(l)]"></span
+                      >{{ stageNames()[leadStage(l)] }}</span
+                    >
+                  }
+                </td>
+                <td class="muted">{{ source(l.source) }}</td>
+                <td class="soft">{{ l.owner?.name || t('Unassigned', 'دون مسؤول') }}</td>
+                <td class="muted">{{ ago(l.lastActivityAt || l.createdAt) }}</td>
+                <td class="tags-cell" (click)="$event.stopPropagation()">
+                  <div class="tag-list">
+                    @for (tag of l.tags; track tag) {
+                      <span class="tag-chip"
+                        >{{ tag }}
+                        <button
+                          type="button"
+                          class="tag-chip__x"
+                          [attr.aria-label]="t('Remove tag ', 'إزالة الوسم ') + tag"
+                          (click)="removeTag(l, tag)"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    }
+                    @if (canManage()) {
+                      <div class="tag-add-pick">
+                        <button type="button" class="tag-add-btn" (click)="toggleTagAdd(l.id)">
+                          <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          >
+                            <path
+                              d="M11 3H5a2 2 0 0 0-2 2v6l9.5 9.5a2 2 0 0 0 2.8 0l5.2-5.2a2 2 0 0 0 0-2.8L11 3Z"
+                            />
+                            <circle cx="7.5" cy="7.5" r="1.2" />
+                          </svg>
+                          {{ t('Add tag', 'إضافة وسم') }}
+                        </button>
+                        @if (tagAddOpenId() === l.id) {
+                          <div class="tag-add-panel">
+                            <span class="tag-add-panel__label">{{
+                              t('Type a tag and press Enter', 'اكتب وسمًا واضغط Enter')
+                            }}</span>
+                            <div class="tag-add-panel__row">
+                              <input
+                                #rowTagInput
+                                type="text"
+                                maxlength="40"
+                                [placeholder]="t('e.g. #urgent', 'مثال: #عاجل')"
+                                (keydown.enter)="
+                                  addTag(l, rowTagInput.value);
+                                  rowTagInput.value = '';
+                                  closeTagAdd()
+                                "
+                              /><button
+                                type="button"
+                                class="tag-add-panel__go"
+                                [attr.aria-label]="t('Add', 'إضافة')"
+                                (click)="
+                                  addTag(l, rowTagInput.value);
+                                  rowTagInput.value = '';
+                                  closeTagAdd()
+                                "
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (!loading() && !leads().length) {
+        <div class="empty">
+          <strong>{{ t('No leads match these filters.', 'لا يوجد عملاء مطابقون.') }}</strong>
+        </div>
+      }
+      <div class="pager">
+        <span>{{ leads().length }} / {{ total() }} · {{ t('Page', 'صفحة') }} {{ page() }}</span>
+        <button
+          type="button"
+          class="btn btn--sm"
+          [disabled]="loading() || page() === 1"
+          (click)="reload(page() - 1)"
+        >
+          {{ t('Previous', 'السابق') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn--sm"
+          [disabled]="loading() || page() * 50 >= total()"
+          (click)="reload(page() + 1)"
+        >
+          {{ t('Next', 'التالي') }}
+        </button>
+      </div>
+    </section>
+    @if (loading()) {
+      <p class="muted" role="status">{{ t('Loading leads…', 'جار تحميل العملاء…') }}</p>
+    }
+    <span class="muted">{{
+      t(
+        'Sample records are labeled; no external messaging is implied.',
+        'السجلات التجريبية موضحة، ولا يوجد إرسال خارجي.'
+      )
+    }}</span>
+  </div>
+}
 
 @if (selected() || detailLoading() || (detailError() && !newOpen())) {
   <div class="scrim scrim--light" (click)="closeDrawer()"></div>
@@ -588,8 +638,7 @@
         <div class="drawer__title">
           <span class="drawer__name" id="overlay-company-shell-leads-1-title">{{ name(l) }}</span>
           <span class="muted"
-            >{{ stageNames()[leadStage(l)] }} ·
-            <span class="mono">{{ l.reference }}</span></span
+            >{{ stageNames()[leadStage(l)] }} · <span class="mono">{{ l.reference }}</span></span
           >
         </div>
         <button
@@ -731,7 +780,7 @@
                 <option value="not_interested">{{ t('Not interested', 'غير مهتم') }}</option>
               </select>
             }
-@if (voice.recording()) {
+            @if (voice.recording()) {
               <div class="rec" role="status">
                 <span class="rec__dot" aria-hidden="true"></span>
                 <span class="rec__time"
@@ -745,34 +794,39 @@
                 </button>
               </div>
             } @else {
-            <div class="composer">
-              <input
-                [placeholder]="t('What happened?', 'ماذا حدث؟')"
-                [(ngModel)]="note"
-                maxlength="2000"
-                (keydown.enter)="logActivity()"
-              />
-              <button
-                type="button"
-                class="btn btn--sm"
-                [disabled]="saving() || !note().trim()"
-                (click)="logActivity()"
-              >
-                {{ t('Log', 'تسجيل') }}
-              </button>
-              @if (canRecord) {
+              <div class="composer">
+                <input
+                  [placeholder]="t('What happened?', 'ماذا حدث؟')"
+                  [(ngModel)]="note"
+                  maxlength="2000"
+                  (keydown.enter)="logActivity()"
+                />
                 <button
                   type="button"
-                  class="mic"
-                  [disabled]="saving()"
-                  [attr.aria-label]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-                  [title]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-                  (click)="startVoice()"
+                  class="btn btn--sm"
+                  [disabled]="saving() || !note().trim()"
+                  (click)="logActivity()"
                 >
-                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"/></svg>
+                  {{ t('Log', 'تسجيل') }}
                 </button>
-              }
-            </div>
+                @if (canRecord) {
+                  <button
+                    type="button"
+                    class="mic"
+                    [disabled]="saving()"
+                    [attr.aria-label]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
+                    [title]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
+                    (click)="startVoice()"
+                  >
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                      <path
+                        fill="currentColor"
+                        d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"
+                      />
+                    </svg>
+                  </button>
+                }
+              </div>
             }
           }
           <div class="tl">
@@ -1028,7 +1082,9 @@
             </select></label
           >
           <div class="field">
-            <span>{{ t('Search active campaigns (optional)', 'بحث الحملات النشطة (اختياري)') }}</span>
+            <span>{{
+              t('Search active campaigns (optional)', 'بحث الحملات النشطة (اختياري)')
+            }}</span>
             <div class="grid2">
               <input
                 [(ngModel)]="campaignQuery"
@@ -1055,10 +1111,12 @@
             [choices]="
               editing()
                 ? [{ id: '', name: t('Unassigned', 'دون مسؤول') }]
-                : [{ id: 'auto', name: t('Automatic assignment', 'إسناد تلقائي') }, { id: '', name: t('Unassigned', 'دون مسؤول') }]
+                : [
+                    { id: 'auto', name: t('Automatic assignment', 'إسناد تلقائي') },
+                    { id: '', name: t('Unassigned', 'دون مسؤول') },
+                  ]
             "
-          /></label
-        >
+        /></label>
         @if (!editing()) {
           <label class="field field--full"
             ><span>{{ t('First comment (optional)', 'أول تعليق (اختياري)') }}</span
@@ -1067,9 +1125,11 @@
               name="firstComment"
               rows="2"
               maxlength="2000"
-              [placeholder]="t('e.g. Walked in asking about 3BR apartments', 'مثال: سأل عن شقق 3 غرف')"
-            ></textarea
-          ></label>
+              [placeholder]="
+                t('e.g. Walked in asking about 3BR apartments', 'مثال: سأل عن شقق 3 غرف')
+              "
+            ></textarea>
+          </label>
         }
       </div>
     </form>

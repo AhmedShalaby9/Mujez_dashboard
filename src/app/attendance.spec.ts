@@ -119,6 +119,24 @@ describe('Attendance workspace', () => {
     expect(call?.[1]).not.toHaveProperty('employeeId');
     expect(c.time('2026-11-20T07:00:00Z')).toContain('09:00');
   });
+  it('filters the company day by signed in, late or not signed in yet', async () => {
+    const { f, c, request } = await setup('company');
+    const select = [...f.nativeElement.querySelectorAll('select')].find((x: HTMLSelectElement) =>
+      x.textContent?.includes('Not signed in yet'),
+    ) as HTMLSelectElement;
+    expect(select).toBeTruthy();
+    expect(select.textContent).toContain('Signed in');
+    expect(select.textContent).toContain('Late');
+    c.statusFilter = 'late';
+    await c.reload(true);
+    const reportCall = request.mock.calls.filter(([p]) => p.includes('/report?')).at(-1)!;
+    expect(reportCall[0]).toContain('status=late');
+    c.statusFilter = '';
+    await c.reload(true);
+    expect(request.mock.calls.filter(([p]) => p.includes('/report?')).at(-1)![0]).not.toContain(
+      'status=',
+    );
+  });
   it('lets a manager make check-out optional for the company', async () => {
     const { f, c, request } = await setup('schedules');
     expect(f.nativeElement.textContent).toContain('Check-out required');

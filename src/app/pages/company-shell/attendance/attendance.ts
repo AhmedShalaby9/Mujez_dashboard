@@ -62,6 +62,8 @@ export class Attendance {
   month = '';
   employeeId = '';
   departmentId = '';
+  /** Daily company view: signed_in | late | not_signed_in, or '' for everyone. */
+  statusFilter = '';
   correctionStatus = 'pending';
   form: any = {};
   editing: any = null;
@@ -111,6 +113,9 @@ export class Attendance {
       limit: '50',
       ...(this.employeeId ? { employeeId: this.employeeId } : {}),
       ...(this.departmentId ? { departmentId: this.departmentId } : {}),
+      ...(this.mode === 'company' && this.period === 'daily' && this.statusFilter
+        ? { status: this.statusFilter }
+        : {}),
     });
   }
   async reload(reset = false) {

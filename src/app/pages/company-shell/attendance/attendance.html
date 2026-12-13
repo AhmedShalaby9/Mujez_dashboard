@@ -394,6 +394,19 @@
             }
           </select></label
         >
+        @if (period === 'daily') {
+          <label class="field"
+            ><span>{{ t('Status', 'الحالة') }}</span
+            ><select [(ngModel)]="statusFilter" (change)="reload(true)">
+              <option value="">{{ t('Everyone', 'الكل') }}</option>
+              <option value="signed_in">{{ t('Signed in', 'سجّل حضور') }}</option>
+              <option value="late">{{ t('Late', 'متأخر') }}</option>
+              <option value="not_signed_in">
+                {{ t('Not signed in yet', 'لم يسجّل حضور بعد') }}
+              </option>
+            </select></label
+          >
+        }
       </div>
     }
     @if (report().calendarAvailable === false) {

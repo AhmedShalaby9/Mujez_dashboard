@@ -133,4 +133,11 @@ export class CompanyInsightsApi {
       ...(segment ? { segment } : {}),
     });
   }
+  exportReportPdf(period: string, lang: string, segment?: 'res' | 'com') {
+    return this.api.write<{ fileName: string; content: string }>('reports/export-pdf', {
+      period,
+      lang,
+      ...(segment ? { segment } : {}),
+    });
+  }
 }

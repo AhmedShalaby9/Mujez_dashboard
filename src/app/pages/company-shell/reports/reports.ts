@@ -14,6 +14,7 @@ interface Copy {
   sub: string;
   periodNames: Record<Period, string>;
   exportBtn: string;
+  exportPdfBtn: string;
   volumeTitle: string;
   funnelTitle: string;
   sourcesTitle: string;
@@ -34,6 +35,7 @@ const COPY: Record<Lang, Copy> = {
     sub: 'Current signed sales and retained lead cohorts, including archived leads. Cairo calendar dates.',
     periodNames: { month: 'This month', quarter: 'This quarter', ytd: 'YTD' },
     exportBtn: 'Export CSV',
+    exportPdfBtn: 'Download PDF',
     volumeTitle: 'Currently signed sale value by month',
     funnelTitle: 'Current cohort stages (exclusive)',
     sourcesTitle: 'Lead sources',
@@ -52,6 +54,7 @@ const COPY: Record<Lang, Copy> = {
     sub: 'العقود الموقعة حاليًا والعملاء خلال الفترة بما فيهم المؤرشفون. بتوقيت القاهرة.',
     periodNames: { month: 'هذا الشهر', quarter: 'هذا الربع', ytd: 'منذ بداية السنة' },
     exportBtn: 'تصدير CSV',
+    exportPdfBtn: 'تنزيل PDF',
     volumeTitle: 'قيمة المبيعات الموقعة شهريًا',
     funnelTitle: 'المرحلة الحالية للعملاء خلال الفترة',
     sourcesTitle: 'مصادر العملاء',
@@ -91,6 +94,7 @@ export class Reports {
   readonly error = signal('');
   readonly busy = signal(false);
   readonly exporting = signal(false);
+  readonly exportingPdf = signal(false);
   readonly canExport = computed(() => !!this.auth.user()?.permissions.includes('reports.export'));
   private generation = 0;
   constructor() {
@@ -325,6 +329,32 @@ export class Reports {
       this.error.set((e as Error).message);
     } finally {
       this.exporting.set(false);
+    }
+  }
+  async exportPdf() {
+    if (this.exportingPdf() || !this.canExport()) return;
+    this.exportingPdf.set(true);
+    this.error.set('');
+    try {
+      const seg = this.segment();
+      const r = await this.api.exportReportPdf(
+        this.period(),
+        this.lang(),
+        seg === 'all' ? undefined : seg,
+      );
+      const bytes = Uint8Array.from(atob(r.content), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = r.fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.exportingPdf.set(false);
     }
   }
 }

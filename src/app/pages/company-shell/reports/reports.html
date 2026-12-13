@@ -36,6 +36,14 @@
       <button
         type="button"
         class="btn btn--sm end-auto"
+        [disabled]="exportingPdf() || busy()"
+        (click)="exportPdf()"
+      >
+        {{ exportingPdf() ? t('Preparing…', 'جار التجهيز…') : L().exportPdfBtn }}
+      </button>
+      <button
+        type="button"
+        class="btn btn--sm"
         [disabled]="exporting() || busy()"
         (click)="exportCsv()"
       >

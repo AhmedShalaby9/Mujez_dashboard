@@ -238,3 +238,21 @@
   justify-content: center;
   text-decoration: none;
 }
+
+.pipe-filter {
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid #e2e2dc;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  padding: 0 10px;
+  max-width: 220px;
+}
+.pipe-comment {
+  max-width: 280px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #45454a;
+}

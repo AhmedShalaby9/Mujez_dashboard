@@ -1,10 +1,13 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Pipeline } from './pages/company-shell/pipeline/pipeline';
+import { Leads } from './pages/company-shell/leads/leads';
+import { ColdCalls } from './pages/company-shell/cold-calls/cold-calls';
 import { SalesApi } from './sales-api.service';
 import { AuthService } from './auth.service';
+import { RUNTIME_CONFIG } from './runtime-config';
 
 const owner = { id: 'u1', name: 'Nada' };
 const leadDeal = {
@@ -24,6 +27,7 @@ const leadDeal = {
   version: 0,
   leadVersion: 1,
   sample: false,
+  lastComment: 'Wants a corner villa',
 };
 const coldDeal = {
   ...leadDeal,
@@ -33,9 +37,12 @@ const coldDeal = {
   coldCallId: 'cc1',
   reference: 'C-1',
   contact: { en: 'Sara Cold', ar: 'سارة' },
+  brokerageStatus: 'eoi',
+  lastComment: 'Replied on WhatsApp',
 };
 afterEach(() => {
   TestBed.resetTestingModule();
+  vi.restoreAllMocks();
   try {
     localStorage.removeItem('mujez.pipeline.view');
   } catch {
@@ -48,66 +55,21 @@ async function render() {
       return {
         items: [leadDeal, coldDeal],
         total: 2,
-        stats: [{ stage: 'new_lead', count: 2, saleMinor: '0' }],
-      };
-    if (path === 'leads/l1')
-      return {
-        id: 'l1',
-        reference: 'L-1',
-        name: { en: 'Omar Client', ar: 'عمر' },
-        phone: '+201000000001',
-        want: { en: 'Villa', ar: 'فيلا' },
-        budgetMinor: null,
-        source: 'manual',
-        owner,
-        createdAt: '2026-12-01T10:00:00Z',
-      };
-    if (path === 'leads/l1/activities')
-      return {
-        items: [
-          {
-            id: 'a1',
-            kind: 'lead.note_added',
-            details: { note: 'Wants a corner villa' },
-            at: '2026-12-02T10:00:00Z',
-            actor: 'Nada',
-          },
-        ],
-        total: 1,
-      };
-    if (path === 'cold-calls/cc1/history')
-      return {
-        item: {
-          id: 'cc1',
-          name: 'Sara Cold',
-          phone: '+201000000002',
-          project: 'Palm Hills',
-          source: 'Import',
-          outcome: 'whatsapp',
-          followUpAt: null,
-          lastCalledAt: null,
-          pipelineStatus: 'new_lead',
-          leadId: null,
-        },
-        history: [
-          {
-            id: 'h1',
-            kind: 'call',
-            outcome: 'whatsapp',
-            notes: 'Replied on WhatsApp',
-            followUpAt: null,
-            details: null,
-            createdAt: '2026-12-03T10:00:00Z',
-            actor: 'Nada',
-          },
+        stats: [
+          { stage: 'new_lead', count: 1, saleMinor: '0' },
+          { stage: 'eoi', count: 1, saleMinor: '0' },
         ],
       };
-    throw new Error('unexpected ' + path);
+    return { items: [], total: 0, owners: [], teams: [] };
   });
   await TestBed.configureTestingModule({
     imports: [Pipeline],
     providers: [
       provideRouter([]),
+      {
+        provide: RUNTIME_CONFIG,
+        useValue: { apiUrl: 'https://api.example.test', dashboardUrl: 'https://app.example.test' },
+      },
       { provide: SalesApi, useValue: { get, write: vi.fn() } },
       {
         provide: AuthService,
@@ -117,6 +79,7 @@ async function render() {
             company: { type: 'brokerage' },
             permissions: ['leads.read', 'leads.manage', 'pipeline.read'],
           }),
+          request: vi.fn(async () => ({ items: [], total: 0 })),
         },
       },
     ],
@@ -126,46 +89,60 @@ async function render() {
   f.detectChanges();
   return { f, c: f.componentInstance, get };
 }
-describe('Pipeline list view and details sidebar', () => {
-  it('switches between board and list, and remembers the choice', async () => {
+describe('Pipeline list, filters and sidebars', () => {
+  it('switches between board and list; the list shows the last comment beside the status', async () => {
     const { f, c } = await render();
     expect(f.nativeElement.querySelector('.board')).not.toBeNull();
     c.setView('list');
     f.detectChanges();
     expect(f.nativeElement.querySelector('.board')).toBeNull();
-    const rows = f.nativeElement.querySelectorAll('tr.pipe-row');
-    expect(rows.length).toBe(2);
-    expect(f.nativeElement.textContent).toContain('Sara Cold');
+    const heads = [...f.nativeElement.querySelectorAll('th')].map((x: Element) =>
+      x.textContent!.trim(),
+    );
+    expect(heads.indexOf('Last comment')).toBe(heads.indexOf('Lead status') + 1);
+    expect(f.nativeElement.textContent).toContain('Wants a corner villa');
+    expect(f.nativeElement.textContent).toContain('Replied on WhatsApp');
     expect(localStorage.getItem('mujez.pipeline.view')).toBe('list');
   });
-  it('clicking a lead card opens the sidebar with its details and activity', async () => {
-    const { f, get } = await render();
-    (f.nativeElement.querySelector('article.cardx') as HTMLElement).click();
-    await f.whenStable();
-    f.detectChanges();
-    expect(get).toHaveBeenCalledWith('leads/l1');
-    const side = f.nativeElement.querySelector('aside.drawer') as HTMLElement;
-    expect(side.textContent).toContain('Omar Client');
-    expect(side.textContent).toContain('Wants a corner villa');
-    expect(side.querySelector('a[href="https://wa.me/201000000001"]')).not.toBeNull();
-  });
-  it('a cold call row opens its history; Open in cold calls searches it', async () => {
-    const { f, c, get } = await render();
+  it('filters by status and by lead / cold call', async () => {
+    const { f, c } = await render();
     c.setView('list');
+    c.stageFilter.set('eoi');
     f.detectChanges();
-    (f.nativeElement.querySelectorAll('tr.pipe-row')[1] as HTMLElement).click();
+    let rows = f.nativeElement.querySelectorAll('tr.pipe-row');
+    expect(rows.length).toBe(1);
+    expect(rows[0].textContent).toContain('Sara Cold');
+    c.stageFilter.set('');
+    c.kindFilter.set('lead');
+    f.detectChanges();
+    rows = f.nativeElement.querySelectorAll('tr.pipe-row');
+    expect(rows.length).toBe(1);
+    expect(rows[0].textContent).toContain('Omar Client');
+    // The board shows only the chosen status, counted from the loaded cards.
+    c.setView('board');
+    c.kindFilter.set('all');
+    c.stageFilter.set('new_lead');
+    f.detectChanges();
+    expect(c.columns().map((x) => [x.stage, x.count])).toEqual([['new_lead', 1]]);
+  });
+  it("a lead opens the Leads page's own sidebar; a cold call opens the Cold calls sidebar", async () => {
+    const openLead = vi.spyOn(Leads.prototype, 'open').mockResolvedValue(undefined);
+    const openCold = vi.spyOn(ColdCalls.prototype, 'openDetail').mockResolvedValue(undefined);
+    const { f, c } = await render();
+    (f.nativeElement.querySelector('article.cardx') as HTMLElement).click();
+    f.detectChanges();
     await f.whenStable();
     f.detectChanges();
-    expect(get).toHaveBeenCalledWith('cold-calls/cc1/history', { page: '1' });
-    const side = f.nativeElement.querySelector('aside.drawer') as HTMLElement;
-    expect(side.textContent).toContain('Palm Hills');
-    expect(side.textContent).toContain('Replied on WhatsApp');
-    expect(side.textContent).toContain('WhatsApp');
-    const nav = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    c.openFull(c.side()!);
-    expect(nav).toHaveBeenCalledWith(['/company/cold-calls'], {
-      queryParams: { q: '+201000000002' },
-    });
-    expect(c.side()).toBeNull();
+    expect(f.nativeElement.querySelector('app-leads')).not.toBeNull();
+    expect(openLead).toHaveBeenCalledWith('l1');
+    // Embedded: the leads list itself isn't shown.
+    expect(f.nativeElement.querySelector('app-leads .pg')).toBeNull();
+    c.openItem(coldDeal as never);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('app-cold-calls')).not.toBeNull();
+    expect(openCold).toHaveBeenCalledWith({ id: 'cc1' });
+    expect(f.nativeElement.querySelector('app-cold-calls .toolbar')).toBeNull();
   });
 });

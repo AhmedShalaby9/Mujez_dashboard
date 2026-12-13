@@ -327,3 +327,47 @@ describe('Cold call follow-ups and team assignment', () => {
     expect(c.notice()).toContain('history are preserved');
   });
 });
+
+describe('Cold calls that go back to their manager', () => {
+  it('closes the sidebar when Not interested sends the contact back, and filters returned ones', async () => {
+    const { f, c, request } = await setup();
+    request.mockImplementation(async (path: string): Promise<any> => {
+      if (path.endsWith('/calls')) return { id: 'cold-1', version: 4, returned: true };
+      if (path.includes('/history'))
+        return {
+          item: { id: 'cold-1', name: 'Old contact', phone: '+12025550199', version: 2 },
+          history: [
+            { id: 'a2', kind: 'assigned', details: {}, createdAt: '2026-12-13T10:00:00Z' },
+            {
+              id: 'a1',
+              kind: 'unassigned',
+              details: {
+                reason: 'not_interested',
+                previousOwnerName: 'Sales',
+                returnedToName: 'Admin',
+              },
+              createdAt: '2026-12-12T10:00:00Z',
+              previous: true,
+            },
+          ],
+          total: 2,
+        };
+      if (path.includes('options')) return { scope: 'company', canAssign: true, owners: [] };
+      return { items: [], total: 0 };
+    });
+    await c.openDetail({ id: 'cold-1' } as any);
+    f.detectChanges();
+    const text = f.nativeElement.textContent;
+    expect(text).toContain('Before it came back');
+    expect(text).toContain('Not interested');
+    expect(text).toContain('→ Admin');
+    c.setActivityMode('call');
+    c.callOutcome = 'not_interested';
+    await c.saveActivity();
+    expect(c.detail()).toBeNull();
+    expect(c.notice()).toContain('went back to the manager');
+    c.filterOwner = 'returned';
+    await c.load();
+    expect(request.mock.calls.some(([p]) => p.includes('assignment=returned'))).toBe(true);
+  });
+});

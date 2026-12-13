@@ -1,5 +1,7 @@
 import { CompactAmountDirective } from '../../../compact-amount.directive';
-import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
+import { Router } from '@angular/router';
+import { VoiceNote } from '../../../shared/voice-note';
+import { Component, computed, inject, signal, DestroyRef, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CompanyUiState } from '../company-ui-state';
 import { AuthService } from '../../../auth.service';
@@ -15,16 +17,19 @@ import {
   minorAmount,
   majorAmount,
   type SalesDeal,
+  type SalesLead,
+  type SalesActivity,
   type SalesStage,
 } from '../../../sales-api.service';
 @Component({
   selector: 'app-pipeline',
-  imports: [CompactAmountDirective, FormsModule],
+  imports: [CompactAmountDirective, FormsModule, VoiceNote],
   templateUrl: './pipeline.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
     '../../admin-shell/admin-table.scss',
     '../company-ui.scss',
+    '../activity-feed.scss',
     './pipeline.scss',
   ],
 })
@@ -94,6 +99,172 @@ export class Pipeline {
   private serial = 0;
   private optionsSerial = 0;
   private formRequest = crypto.randomUUID();
+  private readonly router = inject(Router, { optional: true });
+  // ---- board / list ----
+  /** Board (columns by status) or a list; remembered in this browser. */
+  readonly view = signal<'board' | 'list'>(readView());
+  setView(v: 'board' | 'list') {
+    this.view.set(v);
+    try {
+      localStorage.setItem('mujez.pipeline.view', v);
+    } catch {
+      /* private mode */
+    }
+  }
+  /** Every loaded card, in board order (by status, then as loaded). */
+  readonly rows = computed(() => this.columns().flatMap((c) => c.items));
+
+  // ---- details sidebar ----
+  readonly side = signal<SideDetail | null>(null);
+  readonly sideLoading = signal(false);
+  readonly sideError = signal('');
+  private sideSerial = 0;
+  /** Opens the lead or cold call behind a pipeline card in the sidebar. */
+  async openItem(d: SalesDeal) {
+    if (this.dragging()) return;
+    const serial = ++this.sideSerial;
+    this.side.set({ deal: d, lead: null, cold: null, activity: [] });
+    this.sideLoading.set(true);
+    this.sideError.set('');
+    try {
+      if (d.kind === 'cold_call' && d.coldCallId) {
+        const r = await this.api.get('cold-calls/' + d.coldCallId + '/history', { page: '1' });
+        if (serial === this.sideSerial)
+          this.side.set({ deal: d, lead: null, cold: r.item, activity: r.history ?? [] });
+      } else if (d.leadId) {
+        const [lead, acts] = await Promise.all([
+          this.api.get('leads/' + d.leadId),
+          this.api.get('leads/' + d.leadId + '/activities'),
+        ]);
+        if (serial === this.sideSerial)
+          this.side.set({ deal: d, lead, cold: null, activity: acts.items ?? [] });
+      }
+    } catch (e) {
+      if (serial === this.sideSerial) this.sideError.set((e as Error).message);
+    } finally {
+      if (serial === this.sideSerial) this.sideLoading.set(false);
+    }
+  }
+  closeSide() {
+    this.sideSerial++;
+    this.side.set(null);
+    this.sideLoading.set(false);
+  }
+  @HostListener('document:keydown.escape')
+  escape() {
+    if (this.side() && !this.dialog()) this.closeSide();
+  }
+  /** The full lead page (opens the lead) or the cold calls page (searches it). */
+  openFull(s: SideDetail) {
+    const d = s.deal;
+    this.closeSide();
+    if (d.kind === 'cold_call')
+      void this.router?.navigate(['/company/cold-calls'], {
+        queryParams: { q: s.cold?.phone || d.contact.en },
+      });
+    else if (d.leadId)
+      void this.router?.navigate(['/company/leads'], { queryParams: { leadId: d.leadId } });
+  }
+  sideName(s: SideDetail) {
+    const n = s.lead?.name ?? s.deal.contact;
+    return (this.ar() ? n.ar || n.en : n.en || n.ar) || '—';
+  }
+  sidePhone(s: SideDetail): string {
+    return s.lead?.phone ?? s.cold?.phone ?? '';
+  }
+  telLink(phone: string) {
+    return 'tel:' + phone.replace(/[^\d+]/g, '');
+  }
+  waLink(phone: string) {
+    return 'https://wa.me/' + phone.replace(/\D/g, '');
+  }
+  /** One line per activity: a title, an optional note and details. */
+  leadActivity(a: SalesActivity) {
+    const labels: Record<string, [string, string]> = {
+      'lead.created': ['Lead created', 'تم إنشاء العميل'],
+      'lead.updated': ['Lead details updated', 'تم تعديل البيانات'],
+      'lead.stage_changed': ['Stage changed', 'تم تغيير المرحلة'],
+      'lead.status_changed': ['Lead status changed', 'تم تغيير حالة العميل'],
+      'lead.note_added': ['Comment', 'تعليق'],
+      'lead.call_logged': ['Call', 'مكالمة'],
+      'lead.whatsapp_logged': ['WhatsApp', 'واتساب'],
+      'lead.archived': ['Lead archived', 'تمت الأرشفة'],
+      'lead.restored': ['Lead restored', 'تمت الاستعادة'],
+      'lead.routed': ['Lead automatically assigned', 'تم توزيع العميل آلياً'],
+      'lead.assigned': ['Lead assigned', 'تم إسناد العميل'],
+      'lead.reassigned': ['Lead reassigned', 'تمت إعادة الإسناد'],
+      'lead.sla_reassigned': ['SLA reassignment', 'إعادة إسناد بسبب المهلة'],
+      'deal.created': ['Pipeline opportunity created', 'تم إنشاء فرصة'],
+      'deal.updated': ['Pipeline opportunity updated', 'تم تعديل الفرصة'],
+    };
+    const d = a.details ?? {};
+    const details: string[] = [];
+    if (d['from'] && d['to'])
+      details.push(
+        (this.stageNames()[d['from'] as SalesStage] ?? d['from']) +
+          ' → ' +
+          (this.stageNames()[d['to'] as SalesStage] ?? d['to']),
+      );
+    if (d['outcome']) details.push(this.outcomeLabel(String(d['outcome'])));
+    if (d['toUserName'])
+      details.push(
+        (d['fromUserName'] ?? this.t('Unassigned', 'دون مسؤول')) + ' → ' + d['toUserName'],
+      );
+    else if (d['ownerName']) details.push(String(d['ownerName']));
+    if (d['reason']) details.push(String(d['reason']));
+    return {
+      title: labels[a.kind]?.[this.ar() ? 1 : 0] ?? humanize(a.kind),
+      note: d['note'] ? String(d['note']) : '',
+      details,
+    };
+  }
+  coldActivityTitle(kind: string) {
+    const labels: Record<string, [string, string]> = {
+      call: ['Call', 'مكالمة'],
+      note: ['Comment', 'تعليق'],
+      follow_up: ['Callback scheduled', 'موعد معاودة'],
+      assigned: ['Assigned', 'إسناد'],
+      unassigned: ['Unassigned', 'إلغاء الإسناد'],
+      imported: ['Imported', 'تم الاستيراد'],
+      converted: ['Converted to lead', 'تحويل لعميل'],
+      pipeline_status: ['Pipeline status', 'حالة الصفقات'],
+    };
+    return labels[kind]?.[this.ar() ? 1 : 0] ?? humanize(kind);
+  }
+  outcomeLabel(k: string) {
+    const m: Record<string, [string, string]> = {
+      answered: ['Answered', 'تم الرد'],
+      no_answer: ['No answer', 'لا يرد'],
+      whatsapp: ['WhatsApp', 'واتساب'],
+      busy: ['Busy', 'مشغول'],
+      switched_off: ['Switched off', 'مغلق'],
+      wrong_number: ['Wrong number', 'رقم خاطئ'],
+      callback: ['Call back requested', 'طلب معاودة'],
+      call_back: ['Call back requested', 'طلب معاودة'],
+      interested: ['Interested', 'مهتم'],
+      not_interested: ['Not interested', 'غير مهتم'],
+    };
+    return m[k]?.[this.ar() ? 1 : 0] ?? humanize(k);
+  }
+  voiceId(a: { details?: Record<string, any> | null }): string | null {
+    return (a.details?.['voiceNoteId'] as string) ?? null;
+  }
+  leadVoicePath(s: SideDetail, a: SalesActivity) {
+    return '/api/v1/leads/' + s.lead?.id + '/voice-notes/' + this.voiceId(a) + '/audio';
+  }
+  coldVoicePath(s: SideDetail, a: ColdActivity) {
+    return '/api/v1/cold-calls/' + s.cold?.id + '/voice-notes/' + this.voiceId(a) + '/audio';
+  }
+  when(v: string | null | undefined) {
+    if (!v) return '—';
+    return new Date(v).toLocaleString(this.ar() ? 'ar-EG' : 'en-GB', {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
   constructor() {
     void this.reload();
     this.destroy.onDestroy(() => {
@@ -297,4 +468,45 @@ export class Pipeline {
       this.saving.set(false);
     }
   }
+}
+
+interface ColdActivity {
+  id: string;
+  kind: string;
+  outcome: string | null;
+  notes: string | null;
+  followUpAt: string | null;
+  details: Record<string, any> | null;
+  createdAt: string;
+  actor: string | null;
+}
+interface ColdItem {
+  id: string;
+  name: string;
+  phone: string;
+  source: string | null;
+  project: string | null;
+  outcome: string | null;
+  followUpAt: string | null;
+  lastCalledAt: string | null;
+  pipelineStatus: string | null;
+  leadId: string | null;
+}
+/** What the sidebar shows for one pipeline card. */
+export interface SideDetail {
+  deal: SalesDeal;
+  lead: SalesLead | null;
+  cold: ColdItem | null;
+  activity: any[];
+}
+function readView(): 'board' | 'list' {
+  try {
+    return localStorage.getItem('mujez.pipeline.view') === 'list' ? 'list' : 'board';
+  } catch {
+    return 'board';
+  }
+}
+function humanize(k: string) {
+  const s = k.replace(/^[a-z]+\./, '').replace(/[._]/g, ' ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }

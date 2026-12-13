@@ -9,6 +9,14 @@
       <h1>{{ t('Pipeline', 'الصفقات') }}</h1>
     </div>
     <div class="head__actions">
+      <div class="toggle" role="group" [attr.aria-label]="t('View', 'العرض')">
+        <button type="button" [class.on]="view() === 'board'" (click)="setView('board')">
+          {{ t('Board', 'لوحة') }}
+        </button>
+        <button type="button" [class.on]="view() === 'list'" (click)="setView('list')">
+          {{ t('List', 'قائمة') }}
+        </button>
+      </div>
       <div class="toggle">
         @for (s of ['all', 'res', 'com']; track s) {
           <button type="button" [class.on]="segmentFilter() === s" (click)="setSegment($any(s))">
@@ -56,112 +64,176 @@
     <p class="muted" role="status">{{ t('Loading pipeline…', 'جار تحميل الصفقات…') }}</p>
   }
 
-  <div class="board">
-    @for (col of columns(); track col.stage) {
-      <section
-        class="col"
-        [class.col--over]="overStage() === col.stage"
-        [class.col--can]="dragging() && canDrop(dragging(), col.stage)"
-        (dragover)="dragOver($event, col.stage)"
-        (dragleave)="overStage.set(null)"
-        (drop)="drop($event, col.stage)"
-      >
-        <div class="col__head">
-          <div class="col__title">
-            <span class="dot" [style.background]="stageColor[col.stage]"></span>
-            <b>{{ stageNames()[col.stage] }}</b>
-            <span class="count mono">{{ col.count }}</span>
+  @if (view() === 'list') {
+    <section class="card pipe-list">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ t('Name', 'الاسم') }}</th>
+              <th>{{ t('Type', 'النوع') }}</th>
+              <th>{{ isBrokerage() ? t('Lead status', 'حالة العميل') : t('Stage', 'المرحلة') }}</th>
+              <th>{{ t('Sale value', 'قيمة البيع') }}</th>
+              <th>{{ t('Owner', 'المسؤول') }}</th>
+              <th>{{ t('Reference', 'المرجع') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of rows(); track d.id) {
+              <tr class="pipe-row" tabindex="0" (click)="openItem(d)" (keydown.enter)="openItem(d)">
+                <td>
+                  <b>{{ d.title?.[lang()] || d.contact[lang()] }}</b>
+                  @if (d.title?.[lang()]) {
+                    <small class="muted">{{ d.contact[lang()] }}</small>
+                  }
+                </td>
+                <td>
+                  @if (d.kind === 'cold_call') {
+                    <span class="cold-tag">{{ t('Cold call', 'مكالمة باردة') }}</span>
+                  } @else {
+                    {{ t('Lead', 'عميل') }}
+                  }
+                </td>
+                <td>
+                  <span class="dot" [style.background]="stageColor[boardStatus(d)]"></span>
+                  {{ stageNames()[boardStatus(d)] }}
+                </td>
+                <td class="mono">{{ displayMoney(d.valueMinor) }}</td>
+                <td>{{ d.owner?.name || t('Unassigned', 'دون مسؤول') }}</td>
+                <td class="mono muted">{{ d.reference }}</td>
+              </tr>
+            } @empty {
+              @if (!loading()) {
+                <tr>
+                  <td colspan="6" class="muted">{{ t('No opportunities', 'لا توجد فرص') }}</td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else {
+    <div class="board">
+      @for (col of columns(); track col.stage) {
+        <section
+          class="col"
+          [class.col--over]="overStage() === col.stage"
+          [class.col--can]="dragging() && canDrop(dragging(), col.stage)"
+          (dragover)="dragOver($event, col.stage)"
+          (dragleave)="overStage.set(null)"
+          (drop)="drop($event, col.stage)"
+        >
+          <div class="col__head">
+            <div class="col__title">
+              <span class="dot" [style.background]="stageColor[col.stage]"></span>
+              <b>{{ stageNames()[col.stage] }}</b>
+              <span class="count mono">{{ col.count }}</span>
+            </div>
+            <span class="mono col__total">{{
+              col.count > 0 && col.unsetCount === col.count ? notSet() : money(col.total)
+            }}</span>
           </div>
-          <span class="mono col__total">{{
-            col.count > 0 && col.unsetCount === col.count ? notSet() : money(col.total)
-          }}</span>
-        </div>
-        @if (col.unsetCount > 0) {
-          <span class="col__pending"
-            >{{ col.unsetCount }} {{ t('awaiting deal details', 'بانتظار تفاصيل الفرصة') }}</span
-          >
-        }
-        @for (d of col.items; track d.id) {
-          <article
-            class="cardx"
-            [class.cardx--cold]="d.kind === 'cold_call'"
-            [class.cardx--drag]="dragging()?.id === d.id"
-            [attr.draggable]="canMove()"
-            (dragstart)="dragStart($event, d)"
-            (dragend)="dragEnd()"
-          >
-            <div class="cardx__top">
-              <span class="seg-tag" [class.seg-tag--com]="d.type === 'lease'">{{
-                d.type === null
-                  ? notSet()
-                  : d.type === 'lease'
-                    ? t('Lease', 'إيجار')
-                    : t('Sale', 'بيع')
-              }}</span>
-              @if (d.kind === 'cold_call') {
-                <span class="cold-tag"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M5 3h4l2 5-3 2a16 16 0 0 0 6 6l2-3 5 2v4c0 2-3 3-6 2C8 19 5 16 3 9 2 6 3 3 5 3"
-                    /></svg
-                  >{{ t('Cold call', 'مكالمة باردة') }}</span
-                >
-              } @else if (d.sample) {
-                <i class="soon">{{ t('Sample', 'تجريبي') }}</i>
-              }
-            </div>
-            <span class="sub">
-              @if (!isBrokerage()) {
-                {{ daysInStage(d) ?? '—' }} {{ t('days in stage', 'أيام في المرحلة') }} ·
-              }
-              {{ d.segment === 'com' ? t('Commercial', 'تجاري') : t('Residential', 'سكني') }}</span
+          @if (col.unsetCount > 0) {
+            <span class="col__pending"
+              >{{ col.unsetCount }} {{ t('awaiting deal details', 'بانتظار تفاصيل الفرصة') }}</span
             >
-            <span class="cardx__title">{{ d.title?.[lang()] || d.contact[lang()] }}</span>
-            <span class="cardx__client"
-              >{{ d.contact[lang()] }} · <span class="mono">{{ d.reference }}</span></span
+          }
+          @for (d of col.items; track d.id) {
+            <article
+              class="cardx"
+              [class.cardx--cold]="d.kind === 'cold_call'"
+              [class.cardx--drag]="dragging()?.id === d.id"
+              [attr.draggable]="canMove()"
+              (dragstart)="dragStart($event, d)"
+              (dragend)="dragEnd()"
+              tabindex="0"
+              role="button"
+              [attr.aria-label]="t('Open details', 'فتح التفاصيل') + ': ' + d.contact[lang()]"
+              (click)="openItem(d)"
+              (keydown.enter)="openItem(d)"
             >
-            <div class="cardx__foot">
-              <span class="mono strong">{{ displayMoney(d.valueMinor) }}</span>
-              <span
-                class="avatar avatar--sm"
-                [title]="d.owner?.name || t('Unassigned', 'دون مسؤول')"
-                >{{ initials(d.owner?.name) }}</span
-              >
-            </div>
-            @if ((canManage() && d.kind !== 'cold_call') || canMove()) {
-              <div class="cardx__acts">
-                @if (canManage() && d.kind !== 'cold_call') {
-                  <button type="button" class="link" [disabled]="saving()" (click)="openForm(d)">
-                    {{
-                      pending(d) ? t('Add deal details', 'إضافة تفاصيل الفرصة') : t('Edit', 'تعديل')
-                    }}
-                  </button>
-                }
-                @if (canMove()) {
-                  <select
-                    class="moveSel"
-                    [attr.aria-label]="t('Move to…', 'نقل إلى…')"
-                    [disabled]="saving() || loading()"
-                    (change)="move(d, $any($event.target).value); $any($event.target).value = ''"
+              <div class="cardx__top">
+                <span class="seg-tag" [class.seg-tag--com]="d.type === 'lease'">{{
+                  d.type === null
+                    ? notSet()
+                    : d.type === 'lease'
+                      ? t('Lease', 'إيجار')
+                      : t('Sale', 'بيع')
+                }}</span>
+                @if (d.kind === 'cold_call') {
+                  <span class="cold-tag"
+                    ><svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M5 3h4l2 5-3 2a16 16 0 0 0 6 6l2-3 5 2v4c0 2-3 3-6 2C8 19 5 16 3 9 2 6 3 3 5 3"
+                      /></svg
+                    >{{ t('Cold call', 'مكالمة باردة') }}</span
                   >
-                    <option value="">{{ t('Move to…', 'نقل إلى…') }}</option>
-                    @for (s of stages(); track s) {
-                      @if (s !== boardStatus(d)) {
-                        <option [value]="s">{{ stageNames()[s] }}</option>
-                      }
-                    }
-                  </select>
+                } @else if (d.sample) {
+                  <i class="soon">{{ t('Sample', 'تجريبي') }}</i>
                 }
               </div>
-            }
-          </article>
-        }
-        @if (!col.count && !loading()) {
-          <p class="col__empty">{{ t('No opportunities', 'لا توجد فرص') }}</p>
-        }
-      </section>
-    }
-  </div>
+              <span class="sub">
+                @if (!isBrokerage()) {
+                  {{ daysInStage(d) ?? '—' }} {{ t('days in stage', 'أيام في المرحلة') }} ·
+                }
+                {{
+                  d.segment === 'com' ? t('Commercial', 'تجاري') : t('Residential', 'سكني')
+                }}</span
+              >
+              <span class="cardx__title">{{ d.title?.[lang()] || d.contact[lang()] }}</span>
+              <span class="cardx__client"
+                >{{ d.contact[lang()] }} · <span class="mono">{{ d.reference }}</span></span
+              >
+              <div class="cardx__foot">
+                <span class="mono strong">{{ displayMoney(d.valueMinor) }}</span>
+                <span
+                  class="avatar avatar--sm"
+                  [title]="d.owner?.name || t('Unassigned', 'دون مسؤول')"
+                  >{{ initials(d.owner?.name) }}</span
+                >
+              </div>
+              @if ((canManage() && d.kind !== 'cold_call') || canMove()) {
+                <div
+                  class="cardx__acts"
+                  (click)="$event.stopPropagation()"
+                  (keydown.enter)="$event.stopPropagation()"
+                >
+                  @if (canManage() && d.kind !== 'cold_call') {
+                    <button type="button" class="link" [disabled]="saving()" (click)="openForm(d)">
+                      {{
+                        pending(d)
+                          ? t('Add deal details', 'إضافة تفاصيل الفرصة')
+                          : t('Edit', 'تعديل')
+                      }}
+                    </button>
+                  }
+                  @if (canMove()) {
+                    <select
+                      class="moveSel"
+                      [attr.aria-label]="t('Move to…', 'نقل إلى…')"
+                      [disabled]="saving() || loading()"
+                      (change)="move(d, $any($event.target).value); $any($event.target).value = ''"
+                    >
+                      <option value="">{{ t('Move to…', 'نقل إلى…') }}</option>
+                      @for (s of stages(); track s) {
+                        @if (s !== boardStatus(d)) {
+                          <option [value]="s">{{ stageNames()[s] }}</option>
+                        }
+                      }
+                    </select>
+                  }
+                </div>
+              }
+            </article>
+          }
+          @if (!col.count && !loading()) {
+            <p class="col__empty">{{ t('No opportunities', 'لا توجد فرص') }}</p>
+          }
+        </section>
+      }
+    </div>
+  }
   @if (deals().length < total()) {
     <button type="button" class="btn more" [disabled]="loading()" (click)="reload(page() + 1)">
       {{ t('Load more cards', 'تحميل المزيد') }}
@@ -300,4 +372,197 @@
 
 @if (toast()) {
   <div class="toast"><span></span>{{ toast() }}</div>
+}
+
+@if (side(); as s) {
+  <div class="scrim pipe-scrim" (click)="closeSide()"></div>
+  <aside class="drawer panel" role="dialog" aria-modal="true" aria-labelledby="pipe-side-title">
+    <div class="drawer__head">
+      <div class="drawer__title">
+        <span class="drawer__name" id="pipe-side-title">{{ sideName(s) }}</span>
+        <span class="muted">
+          {{ s.deal.kind === 'cold_call' ? t('Cold call', 'مكالمة باردة') : t('Lead', 'عميل') }} ·
+          {{ stageNames()[boardStatus(s.deal)] }} ·
+          <span class="mono">{{ s.deal.reference }}</span>
+        </span>
+      </div>
+      <button type="button" class="x" (click)="closeSide()" [attr.aria-label]="t('Close', 'إغلاق')">
+        ×
+      </button>
+    </div>
+    <div class="drawer__body">
+      @if (sideError()) {
+        <p class="note note--bad" role="alert">{{ sideError() }}</p>
+      }
+      @if (sidePhone(s); as phone) {
+        <div class="pipe-quick">
+          <a class="btn btn--dark" [href]="telLink(phone)">{{ t('Call', 'اتصال') }}</a>
+          <a class="btn" [href]="waLink(phone)" target="_blank" rel="noopener">WhatsApp</a>
+          <button type="button" class="btn" (click)="openFull(s)">
+            {{
+              s.deal.kind === 'cold_call'
+                ? t('Open in cold calls', 'فتح في المكالمات الباردة')
+                : t('Open full lead', 'فتح صفحة العميل')
+            }}
+          </button>
+        </div>
+      }
+      @if (sideLoading()) {
+        <p class="muted" role="status">{{ t('Loading…', 'جار التحميل…') }}</p>
+      }
+      <div class="sect">
+        <span class="sect__label">{{ t('DETAILS', 'التفاصيل') }}</span>
+        @if (sidePhone(s); as phone) {
+          <div class="kv">
+            <span>{{ t('Phone', 'الهاتف') }}</span
+            ><b class="mono" dir="ltr">{{ phone }}</b>
+          </div>
+        }
+        <div class="kv">
+          <span>{{ t('Owner', 'المسؤول') }}</span
+          ><b>{{ s.lead?.owner?.name || s.deal.owner?.name || t('Unassigned', 'دون مسؤول') }}</b>
+        </div>
+        <div class="kv">
+          <span>{{ t('Sale value', 'قيمة البيع') }}</span
+          ><b class="mono">{{ displayMoney(s.deal.valueMinor) }}</b>
+        </div>
+        @if (s.lead; as l) {
+          @if (l.want[lang()] || l.want.en) {
+            <div class="kv">
+              <span>{{ t('Looking for', 'يبحث عن') }}</span
+              ><b>{{ l.want[lang()] || l.want.en }}</b>
+            </div>
+          }
+          @if (l.budgetMinor) {
+            <div class="kv">
+              <span>{{ t('Budget', 'الميزانية') }}</span
+              ><b class="mono">{{ displayMoney(l.budgetMinor) }}</b>
+            </div>
+          }
+          @if (l.project) {
+            <div class="kv">
+              <span>{{ t('Project', 'المشروع') }}</span
+              ><b>{{ l.project.name[lang()] || l.project.name.en }}</b>
+            </div>
+          }
+          <div class="kv">
+            <span>{{ t('Source', 'المصدر') }}</span
+            ><b>{{ l.campaign ? l.campaign.name[lang()] || l.campaign.name.en : l.source }}</b>
+          </div>
+          @if (l.email) {
+            <div class="kv">
+              <span>{{ t('Email', 'البريد') }}</span
+              ><b dir="ltr">{{ l.email }}</b>
+            </div>
+          }
+          <div class="kv">
+            <span>{{ t('Created', 'تاريخ الإضافة') }}</span
+            ><b>{{ when(l.createdAt) }}</b>
+          </div>
+        }
+        @if (s.cold; as c) {
+          @if (c.project) {
+            <div class="kv">
+              <span>{{ t('Project', 'المشروع') }}</span
+              ><b>{{ c.project }}</b>
+            </div>
+          }
+          @if (c.source) {
+            <div class="kv">
+              <span>{{ t('Source', 'المصدر') }}</span
+              ><b>{{ c.source }}</b>
+            </div>
+          }
+          @if (c.outcome) {
+            <div class="kv">
+              <span>{{ t('Last outcome', 'آخر نتيجة') }}</span
+              ><b>{{ outcomeLabel(c.outcome) }}</b>
+            </div>
+          }
+          <div class="kv">
+            <span>{{ t('Last call', 'آخر مكالمة') }}</span
+            ><b>{{ when(c.lastCalledAt) }}</b>
+          </div>
+          @if (c.followUpAt) {
+            <div class="kv">
+              <span>{{ t('Next callback', 'موعد المعاودة') }}</span
+              ><b>{{ when(c.followUpAt) }}</b>
+            </div>
+          }
+        }
+      </div>
+      <div class="sect">
+        <span class="sect__label">{{ t('ACTIVITY', 'النشاط') }}</span>
+        <div class="tl">
+          @if (s.lead) {
+            @for (a of s.activity; track a.id) {
+              @let e = leadActivity(a);
+              <article class="tl__row">
+                <span class="tl__icon" aria-hidden="true"></span>
+                <div class="tl__card">
+                  <div class="tl__head">
+                    <span class="tl__title">{{ e.title }}</span>
+                    <time class="tl__time">{{ when(a.at) }}</time>
+                  </div>
+                  @if (e.note) {
+                    <span class="tl__text">{{ e.note }}</span>
+                  }
+                  @if (voiceId(a)) {
+                    <app-voice-note
+                      [path]="leadVoicePath(s, a)"
+                      [durationMs]="a.details?.durationMs"
+                      [ar]="ar()"
+                    />
+                  }
+                  @for (line of e.details; track $index) {
+                    <span class="tl__meta">{{ line }}</span>
+                  }
+                  <span class="tl__by">{{ a.actor || t('System', 'النظام') }}</span>
+                </div>
+              </article>
+            } @empty {
+              @if (!sideLoading()) {
+                <p class="muted">{{ t('No recorded activity', 'لا توجد أنشطة مسجلة') }}</p>
+              }
+            }
+          } @else {
+            @for (a of s.activity; track a.id) {
+              <article class="tl__row">
+                <span class="tl__icon" aria-hidden="true"></span>
+                <div class="tl__card">
+                  <div class="tl__head">
+                    <span class="tl__title">{{ coldActivityTitle(a.kind) }}</span>
+                    @if (a.outcome) {
+                      <span class="tl__chip">{{ outcomeLabel(a.outcome) }}</span>
+                    }
+                    <time class="tl__time">{{ when(a.createdAt) }}</time>
+                  </div>
+                  @if (a.notes) {
+                    <span class="tl__text">{{ a.notes }}</span>
+                  }
+                  @if (voiceId(a)) {
+                    <app-voice-note
+                      [path]="coldVoicePath(s, a)"
+                      [durationMs]="a.details?.durationMs"
+                      [ar]="ar()"
+                    />
+                  }
+                  @if (a.followUpAt) {
+                    <span class="tl__meta"
+                      >{{ t('Callback', 'معاودة') }} · {{ when(a.followUpAt) }}</span
+                    >
+                  }
+                  <span class="tl__by">{{ a.actor || t('System', 'النظام') }}</span>
+                </div>
+              </article>
+            } @empty {
+              @if (!sideLoading()) {
+                <p class="muted">{{ t('No recorded activity', 'لا توجد أنشطة مسجلة') }}</p>
+              }
+            }
+          }
+        </div>
+      </div>
+    </div>
+  </aside>
 }

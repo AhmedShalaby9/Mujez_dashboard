@@ -196,3 +196,45 @@
     stroke-width: 2;
   }
 }
+
+/* List view and the details sidebar. */
+.cardx {
+  cursor: pointer;
+}
+.cardx:focus-visible,
+.pipe-row:focus-visible {
+  outline: 2px solid #c8f169;
+  outline-offset: 2px;
+}
+.pipe-list {
+  margin-top: 4px;
+}
+.pipe-row {
+  cursor: pointer;
+}
+.pipe-row:hover td {
+  background: #f7f7f3;
+}
+.pipe-row td small {
+  display: block;
+}
+.pipe-row .dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-inline-end: 6px;
+}
+.pipe-scrim {
+  background: rgba(17, 17, 19, 0.12);
+}
+.pipe-quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.pipe-quick .btn {
+  height: 34px;
+  justify-content: center;
+  text-decoration: none;
+}

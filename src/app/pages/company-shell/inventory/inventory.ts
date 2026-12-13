@@ -104,6 +104,35 @@ export class Inventory implements OnDestroy {
   readonly type = signal('');
   readonly listing = signal('');
   readonly bedrooms = signal('');
+  /** Units: a price band ('min-max' in EGP, either end may be empty) or 'custom'. */
+  readonly priceBand = signal('');
+  readonly priceMin = signal('');
+  readonly priceMax = signal('');
+  readonly finishing = signal('');
+  readonly priceBands = [
+    { v: '-5000000', en: 'Under 5M', ar: 'أقل من ٥ مليون' },
+    { v: '5000000-10000000', en: '5M – 10M', ar: '٥ – ١٠ مليون' },
+    { v: '10000000-20000000', en: '10M – 20M', ar: '١٠ – ٢٠ مليون' },
+    { v: '20000000-', en: 'Over 20M', ar: 'أكثر من ٢٠ مليون' },
+  ];
+  readonly finishings = [
+    { v: 'fully_finished', en: 'Fully finished', ar: 'تشطيب كامل' },
+    { v: 'semi_finished', en: 'Semi finished', ar: 'نصف تشطيب' },
+    { v: 'core_and_shell', en: 'Core and shell', ar: 'على الطوب' },
+    { v: 'furnished', en: 'Furnished', ar: 'مفروش' },
+  ];
+  /** The price filter in whole EGP, from the band or the custom boxes. */
+  private priceRange(): [string, string] {
+    const band = this.priceBand();
+    if (band === 'custom') {
+      const clean = (v: string) =>
+        /^\d+$/.test(v.replace(/[,\s]/g, '')) ? v.replace(/[,\s]/g, '') : '';
+      return [clean(this.priceMin()), clean(this.priceMax())];
+    }
+    if (!band) return ['', ''];
+    const [min, max] = band.split('-');
+    return [min ?? '', max ?? ''];
+  }
   readonly gallery = signal(0);
   readonly media = signal<'photos' | 'plan'>('photos');
   readonly plan = signal(0);
@@ -256,6 +285,13 @@ export class Inventory implements OnDestroy {
           type: this.type(),
           listing: this.listing(),
           bedrooms: this.bedrooms(),
+          ...(this.kind === 'units'
+            ? {
+                priceMin: this.priceRange()[0],
+                priceMax: this.priceRange()[1],
+                finishing: this.finishing(),
+              }
+            : {}),
         }))
           if (v) params[key] = v;
         const res = await this.api.list(this.kind, params);

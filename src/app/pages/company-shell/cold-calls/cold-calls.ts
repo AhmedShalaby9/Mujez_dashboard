@@ -431,10 +431,24 @@ export class ColdCalls {
         notes: this.notes.trim(),
       });
     try {
-      await this.auth.request(
+      const saved: any = await this.auth.request(
         '/api/v1/cold-calls/' + d.item.id + '/' + { call: 'calls', follow_up: 'follow-up' }[kind],
         b,
       );
+      // Not interested sends it back to the manager who handed it out.
+      if (saved?.returned && !this.options().canDistribute) {
+        this.detailSerial++;
+        this.detail.set(null);
+        this.notice.set(
+          this.t(
+            'Saved. It went back to the manager who handed it out.',
+            'تم الحفظ. رجعت للمدير اللي وزعها.',
+          ),
+        );
+        if (this.embedded) this.closed.emit();
+        await this.load();
+        return;
+      }
       this.detail.set(
         await this.auth.request('/api/v1/cold-calls/' + d.item.id + '/history?page=1'),
       );
@@ -598,8 +612,8 @@ export class ColdCalls {
         callback: this.callback,
         view: this.view,
         ...(this.outcomeFilter ? { outcome: this.outcomeFilter } : {}),
-        ...(this.filterOwner === 'unassigned'
-          ? { assignment: 'unassigned' }
+        ...(this.filterOwner === 'unassigned' || this.filterOwner === 'returned'
+          ? { assignment: this.filterOwner }
           : this.filterOwner
             ? { ownerId: this.filterOwner }
             : {}),

@@ -206,8 +206,8 @@
           }}</span>
           <span class="dialog__body">{{
             t(
-              "Choose how many of the source's open, unassigned contacts to assign, or leave it empty for all of them. When the period ends, those not called, not answered or busy become unassigned again.",
-              'اختر عدد الأرقام المفتوحة غير المسندة من المصدر، أو اتركه فارغًا لإسنادها كلها. عند انتهاء المدة تعود الأرقام التي لم يتم الاتصال بها أو لا ترد أو المشغولة بدون إسناد.'
+              "Choose how many of the source's open, unassigned or returned contacts to assign, or leave it empty for all of them. When the period ends, those not called, not answered or busy come back to you.",
+              'اختر عدد الأرقام المفتوحة غير المسندة أو الراجعة من المصدر، أو اتركه فارغًا لإسنادها كلها. عند انتهاء المدة ترجع لك الأرقام التي لم يتم الاتصال بها أو لا ترد أو المشغولة.'
             )
           }}</span>
         </div>
@@ -651,7 +651,12 @@
         <div class="sect">
           <span class="sect__label">{{ t('ACTIVITY', 'النشاط') }}</span>
           <div class="tl">
-            @for (a of d.history; track a.id) {
+            @for (a of d.history; track a.id; let i = $index) {
+              @if (a.previous && !d.history[i - 1]?.previous) {
+                <p class="tl__divider">
+                  {{ t('Before it came back · managers only', 'قبل ما ترجع · للمديرين فقط') }}
+                </p>
+              }
               <article class="tl__row" [class]="'tl__row tl__row--' + tone(a.kind)">
                 <span class="tl__icon" aria-hidden="true"></span>
                 <div class="tl__card">
@@ -692,8 +697,13 @@
                       {{
                         a.details?.reason === 'expired'
                           ? t('The period ended', 'انتهت المدة')
-                          : t('Revoked', 'تم السحب')
+                          : a.details?.reason === 'not_interested'
+                            ? t('Not interested', 'غير مهتم')
+                            : t('Revoked', 'تم السحب')
                       }}
+                      @if (a.details?.returnedToName) {
+                        → {{ a.details.returnedToName }}
+                      }
                     </span>
                   }
                   @if (a.kind === 'follow_up' && !a.followUpAt) {
@@ -1026,6 +1036,10 @@
                 ? [
                     { id: '', name: t('All permitted owners', 'كل المسؤولين المتاحين') },
                     { id: 'unassigned', name: t('Unassigned', 'بدون إسناد') },
+                    {
+                      id: 'returned',
+                      name: t('Returned to managers', 'رجعت للمديرين'),
+                    },
                   ]
                 : [{ id: '', name: t('All permitted owners', 'كل المسؤولين المتاحين') }]
             "
@@ -1158,6 +1172,9 @@
               </td>
               <td>
                 {{ outcomeLabel(r.outcome) }}
+                @if (r.returnedAt) {
+                  <span class="returned-tag">{{ t('Returned', 'راجعة') }}</span>
+                }
               </td>
               <td [class.callback-due]="r.callbackDue">
                 {{ date(r.followUpAt) }}

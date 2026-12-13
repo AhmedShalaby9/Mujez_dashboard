@@ -182,6 +182,51 @@
               <option [value]="n">{{ n }} {{ X('bedrooms', 'غرف') }}</option>
             }
           </select>
+          <select
+            class="iv-select"
+            aria-label="Price"
+            [ngModel]="priceBand()"
+            (ngModelChange)="priceBand.set($event); changed()"
+          >
+            <option value="">{{ X('Any price', 'كل الأسعار') }}</option>
+            @for (b of priceBands; track b.v) {
+              <option [value]="b.v">{{ X(b.en, b.ar) }}</option>
+            }
+            <option value="custom">{{ X('Custom range…', 'نطاق مخصص…') }}</option>
+          </select>
+          @if (priceBand() === 'custom') {
+            <input
+              class="iv-select iv-price"
+              inputmode="numeric"
+              [attr.aria-label]="X('Minimum price (EGP)', 'أقل سعر (جنيه)')"
+              [placeholder]="X('Min EGP', 'من (جنيه)')"
+              [ngModel]="priceMin()"
+              (ngModelChange)="priceMin.set($event)"
+              (change)="changed()"
+              (keydown.enter)="changed()"
+            />
+            <input
+              class="iv-select iv-price"
+              inputmode="numeric"
+              [attr.aria-label]="X('Maximum price (EGP)', 'أعلى سعر (جنيه)')"
+              [placeholder]="X('Max EGP', 'إلى (جنيه)')"
+              [ngModel]="priceMax()"
+              (ngModelChange)="priceMax.set($event)"
+              (change)="changed()"
+              (keydown.enter)="changed()"
+            />
+          }
+          <select
+            class="iv-select"
+            aria-label="Finishing"
+            [ngModel]="finishing()"
+            (ngModelChange)="finishing.set($event); changed()"
+          >
+            <option value="">{{ X('Any finishing', 'كل التشطيبات') }}</option>
+            @for (f of finishings; track f.v) {
+              <option [value]="f.v">{{ X(f.en, f.ar) }}</option>
+            }
+          </select>
         }
       </div>
     }

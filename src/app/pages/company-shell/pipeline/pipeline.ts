@@ -1,7 +1,17 @@
 import { CompactAmountDirective } from '../../../compact-amount.directive';
-import { Router } from '@angular/router';
-import { VoiceNote } from '../../../shared/voice-note';
-import { Component, computed, inject, signal, DestroyRef, HostListener } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+  DestroyRef,
+} from '@angular/core';
+import { EMBEDDED_PANEL } from '../embedded-panel';
+import { Leads } from '../leads/leads';
+import { ColdCalls } from '../cold-calls/cold-calls';
 import { FormsModule } from '@angular/forms';
 import { CompanyUiState } from '../company-ui-state';
 import { AuthService } from '../../../auth.service';
@@ -17,13 +27,13 @@ import {
   minorAmount,
   majorAmount,
   type SalesDeal,
-  type SalesLead,
-  type SalesActivity,
   type SalesStage,
 } from '../../../sales-api.service';
 @Component({
   selector: 'app-pipeline',
-  imports: [CompactAmountDirective, FormsModule, VoiceNote],
+  imports: [CompactAmountDirective, FormsModule, Leads, ColdCalls],
+  // The Leads / Cold calls pages render only their sidebar here.
+  viewProviders: [{ provide: EMBEDDED_PANEL, useValue: true }],
   templateUrl: './pipeline.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
@@ -77,13 +87,31 @@ export class Pipeline {
     return this.isBrokerage() ? CLOSED_BROKERAGE_STATUSES.includes(status) : isClosedStage(status);
   }
   readonly columns = computed(() =>
-    this.stages().map((stage) => ({
-      stage,
-      items: this.deals().filter((d) => this.boardStatus(d) === stage),
-      count: this.stats().find((s) => s.stage === stage)?.count ?? 0,
-      total: this.stats().find((s) => s.stage === stage)?.saleMinor ?? '0',
-      unsetCount: this.stats().find((s) => s.stage === stage)?.unsetCount ?? 0,
-    })),
+    this.stages()
+      .filter((stage) => !this.stageFilter() || stage === this.stageFilter())
+      .map((stage) => {
+        const items = this.filtered().filter((d) => this.boardStatus(d) === stage);
+        const st = this.stats().find((s) => s.stage === stage);
+        if (!this.filtering())
+          return {
+            stage,
+            items,
+            count: st?.count ?? 0,
+            total: st?.saleMinor ?? '0',
+            unsetCount: st?.unsetCount ?? 0,
+          };
+        // Filtered: counted from the loaded cards.
+        const sale = items
+          .filter((d) => d.type === 'sale' && d.valueMinor)
+          .reduce((n, d) => n + BigInt(d.valueMinor!), 0n);
+        return {
+          stage,
+          items,
+          count: items.length,
+          total: sale.toString(),
+          unsetCount: items.filter((d) => d.valueMinor === null).length,
+        };
+      }),
   );
   readonly dialog = signal(false);
   readonly editing = signal<SalesDeal | null>(null);
@@ -99,7 +127,6 @@ export class Pipeline {
   private serial = 0;
   private optionsSerial = 0;
   private formRequest = crypto.randomUUID();
-  private readonly router = inject(Router, { optional: true });
   // ---- board / list ----
   /** Board (columns by status) or a list; remembered in this browser. */
   readonly view = signal<'board' | 'list'>(readView());
@@ -114,158 +141,63 @@ export class Pipeline {
   /** Every loaded card, in board order (by status, then as loaded). */
   readonly rows = computed(() => this.columns().flatMap((c) => c.items));
 
-  // ---- details sidebar ----
-  readonly side = signal<SideDetail | null>(null);
-  readonly sideLoading = signal(false);
-  readonly sideError = signal('');
-  private sideSerial = 0;
-  /** Opens the lead or cold call behind a pipeline card in the sidebar. */
-  async openItem(d: SalesDeal) {
+  // ---- filters ----
+  /** One status, or '' for all. */
+  readonly stageFilter = signal('');
+  readonly kindFilter = signal<'all' | 'lead' | 'cold_call'>('all');
+  readonly filtered = computed(() => {
+    const stage = this.stageFilter(),
+      kind = this.kindFilter();
+    return this.deals().filter(
+      (d) =>
+        (!stage || this.boardStatus(d) === stage) &&
+        (kind === 'all' || (kind === 'cold_call') === (d.kind === 'cold_call')),
+    );
+  });
+  /** Filters apply to the loaded cards, so the counts follow them. */
+  readonly filtering = computed(() => !!this.stageFilter() || this.kindFilter() !== 'all');
+
+  // ---- details sidebar: the Leads / Cold calls page's own sidebar ----
+  private readonly leadPanel = viewChild(Leads);
+  private readonly coldPanel = viewChild(ColdCalls);
+  /** Rendered on first use, then reused. */
+  readonly leadPanelOn = signal(false);
+  readonly coldPanelOn = signal(false);
+  private readonly pendingLead = signal<string | null>(null);
+  private readonly pendingCold = signal<string | null>(null);
+  /** Opens the full, editable sidebar of the lead or cold call behind a card. */
+  openItem(d: SalesDeal) {
     if (this.dragging()) return;
-    const serial = ++this.sideSerial;
-    this.side.set({ deal: d, lead: null, cold: null, activity: [] });
-    this.sideLoading.set(true);
-    this.sideError.set('');
-    try {
-      if (d.kind === 'cold_call' && d.coldCallId) {
-        const r = await this.api.get('cold-calls/' + d.coldCallId + '/history', { page: '1' });
-        if (serial === this.sideSerial)
-          this.side.set({ deal: d, lead: null, cold: r.item, activity: r.history ?? [] });
-      } else if (d.leadId) {
-        const [lead, acts] = await Promise.all([
-          this.api.get('leads/' + d.leadId),
-          this.api.get('leads/' + d.leadId + '/activities'),
-        ]);
-        if (serial === this.sideSerial)
-          this.side.set({ deal: d, lead, cold: null, activity: acts.items ?? [] });
-      }
-    } catch (e) {
-      if (serial === this.sideSerial) this.sideError.set((e as Error).message);
-    } finally {
-      if (serial === this.sideSerial) this.sideLoading.set(false);
+    if (d.kind === 'cold_call' && d.coldCallId) {
+      this.coldPanelOn.set(true);
+      this.pendingCold.set(d.coldCallId);
+    } else if (d.leadId) {
+      this.leadPanelOn.set(true);
+      this.pendingLead.set(d.leadId);
     }
   }
-  closeSide() {
-    this.sideSerial++;
-    this.side.set(null);
-    this.sideLoading.set(false);
-  }
-  @HostListener('document:keydown.escape')
-  escape() {
-    if (this.side() && !this.dialog()) this.closeSide();
-  }
-  /** The full lead page (opens the lead) or the cold calls page (searches it). */
-  openFull(s: SideDetail) {
-    const d = s.deal;
-    this.closeSide();
-    if (d.kind === 'cold_call')
-      void this.router?.navigate(['/company/cold-calls'], {
-        queryParams: { q: s.cold?.phone || d.contact.en },
-      });
-    else if (d.leadId)
-      void this.router?.navigate(['/company/leads'], { queryParams: { leadId: d.leadId } });
-  }
-  sideName(s: SideDetail) {
-    const n = s.lead?.name ?? s.deal.contact;
-    return (this.ar() ? n.ar || n.en : n.en || n.ar) || '—';
-  }
-  sidePhone(s: SideDetail): string {
-    return s.lead?.phone ?? s.cold?.phone ?? '';
-  }
-  telLink(phone: string) {
-    return 'tel:' + phone.replace(/[^\d+]/g, '');
-  }
-  waLink(phone: string) {
-    return 'https://wa.me/' + phone.replace(/\D/g, '');
-  }
-  /** One line per activity: a title, an optional note and details. */
-  leadActivity(a: SalesActivity) {
-    const labels: Record<string, [string, string]> = {
-      'lead.created': ['Lead created', 'تم إنشاء العميل'],
-      'lead.updated': ['Lead details updated', 'تم تعديل البيانات'],
-      'lead.stage_changed': ['Stage changed', 'تم تغيير المرحلة'],
-      'lead.status_changed': ['Lead status changed', 'تم تغيير حالة العميل'],
-      'lead.note_added': ['Comment', 'تعليق'],
-      'lead.call_logged': ['Call', 'مكالمة'],
-      'lead.whatsapp_logged': ['WhatsApp', 'واتساب'],
-      'lead.archived': ['Lead archived', 'تمت الأرشفة'],
-      'lead.restored': ['Lead restored', 'تمت الاستعادة'],
-      'lead.routed': ['Lead automatically assigned', 'تم توزيع العميل آلياً'],
-      'lead.assigned': ['Lead assigned', 'تم إسناد العميل'],
-      'lead.reassigned': ['Lead reassigned', 'تمت إعادة الإسناد'],
-      'lead.sla_reassigned': ['SLA reassignment', 'إعادة إسناد بسبب المهلة'],
-      'deal.created': ['Pipeline opportunity created', 'تم إنشاء فرصة'],
-      'deal.updated': ['Pipeline opportunity updated', 'تم تعديل الفرصة'],
-    };
-    const d = a.details ?? {};
-    const details: string[] = [];
-    if (d['from'] && d['to'])
-      details.push(
-        (this.stageNames()[d['from'] as SalesStage] ?? d['from']) +
-          ' → ' +
-          (this.stageNames()[d['to'] as SalesStage] ?? d['to']),
-      );
-    if (d['outcome']) details.push(this.outcomeLabel(String(d['outcome'])));
-    if (d['toUserName'])
-      details.push(
-        (d['fromUserName'] ?? this.t('Unassigned', 'دون مسؤول')) + ' → ' + d['toUserName'],
-      );
-    else if (d['ownerName']) details.push(String(d['ownerName']));
-    if (d['reason']) details.push(String(d['reason']));
-    return {
-      title: labels[a.kind]?.[this.ar() ? 1 : 0] ?? humanize(a.kind),
-      note: d['note'] ? String(d['note']) : '',
-      details,
-    };
-  }
-  coldActivityTitle(kind: string) {
-    const labels: Record<string, [string, string]> = {
-      call: ['Call', 'مكالمة'],
-      note: ['Comment', 'تعليق'],
-      follow_up: ['Callback scheduled', 'موعد معاودة'],
-      assigned: ['Assigned', 'إسناد'],
-      unassigned: ['Unassigned', 'إلغاء الإسناد'],
-      imported: ['Imported', 'تم الاستيراد'],
-      converted: ['Converted to lead', 'تحويل لعميل'],
-      pipeline_status: ['Pipeline status', 'حالة الصفقات'],
-    };
-    return labels[kind]?.[this.ar() ? 1 : 0] ?? humanize(kind);
-  }
-  outcomeLabel(k: string) {
-    const m: Record<string, [string, string]> = {
-      answered: ['Answered', 'تم الرد'],
-      no_answer: ['No answer', 'لا يرد'],
-      whatsapp: ['WhatsApp', 'واتساب'],
-      busy: ['Busy', 'مشغول'],
-      switched_off: ['Switched off', 'مغلق'],
-      wrong_number: ['Wrong number', 'رقم خاطئ'],
-      callback: ['Call back requested', 'طلب معاودة'],
-      call_back: ['Call back requested', 'طلب معاودة'],
-      interested: ['Interested', 'مهتم'],
-      not_interested: ['Not interested', 'غير مهتم'],
-    };
-    return m[k]?.[this.ar() ? 1 : 0] ?? humanize(k);
-  }
-  voiceId(a: { details?: Record<string, any> | null }): string | null {
-    return (a.details?.['voiceNoteId'] as string) ?? null;
-  }
-  leadVoicePath(s: SideDetail, a: SalesActivity) {
-    return '/api/v1/leads/' + s.lead?.id + '/voice-notes/' + this.voiceId(a) + '/audio';
-  }
-  coldVoicePath(s: SideDetail, a: ColdActivity) {
-    return '/api/v1/cold-calls/' + s.cold?.id + '/voice-notes/' + this.voiceId(a) + '/audio';
-  }
-  when(v: string | null | undefined) {
-    if (!v) return '—';
-    return new Date(v).toLocaleString(this.ar() ? 'ar-EG' : 'en-GB', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+  /** Something was saved in the sidebar: refresh the board quietly. */
+  panelChanged() {
+    void this.reload();
   }
 
   constructor() {
+    effect(() => {
+      const panel = this.leadPanel(),
+        id = this.pendingLead();
+      if (panel && id) {
+        this.pendingLead.set(null);
+        untracked(() => void panel.open(id));
+      }
+    });
+    effect(() => {
+      const panel = this.coldPanel(),
+        id = this.pendingCold();
+      if (panel && id) {
+        this.pendingCold.set(null);
+        untracked(() => void panel.openDetail({ id }));
+      }
+    });
     void this.reload();
     this.destroy.onDestroy(() => {
       this.serial++;
@@ -470,43 +402,10 @@ export class Pipeline {
   }
 }
 
-interface ColdActivity {
-  id: string;
-  kind: string;
-  outcome: string | null;
-  notes: string | null;
-  followUpAt: string | null;
-  details: Record<string, any> | null;
-  createdAt: string;
-  actor: string | null;
-}
-interface ColdItem {
-  id: string;
-  name: string;
-  phone: string;
-  source: string | null;
-  project: string | null;
-  outcome: string | null;
-  followUpAt: string | null;
-  lastCalledAt: string | null;
-  pipelineStatus: string | null;
-  leadId: string | null;
-}
-/** What the sidebar shows for one pipeline card. */
-export interface SideDetail {
-  deal: SalesDeal;
-  lead: SalesLead | null;
-  cold: ColdItem | null;
-  activity: any[];
-}
 function readView(): 'board' | 'list' {
   try {
     return localStorage.getItem('mujez.pipeline.view') === 'list' ? 'list' : 'board';
   } catch {
     return 'board';
   }
-}
-function humanize(k: string) {
-  const s = k.replace(/^[a-z]+\./, '').replace(/[._]/g, ' ');
-  return s.charAt(0).toUpperCase() + s.slice(1);
 }

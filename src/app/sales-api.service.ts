@@ -141,6 +141,8 @@ export interface SalesDeal {
   brokerageStatus?: BrokerageLeadStatus | null;
   version: number;
   leadVersion: number | null;
+  /** Latest comment on the lead or cold call. */
+  lastComment?: string | null;
   sample: boolean;
 }
 export interface SalesActivity {

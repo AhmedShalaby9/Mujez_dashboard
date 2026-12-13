@@ -1,3 +1,4 @@
+import { EMBEDDED_PANEL } from '../embedded-panel';
 import { PersonPicker } from '../../../shared/person-picker';
 import { CompactAmountDirective } from '../../../compact-amount.directive';
 import { PhoneInput } from '../../../phone-input';
@@ -12,6 +13,7 @@ import {
   signal,
   viewChild,
   DestroyRef,
+  output,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CompanyUiState } from '../company-ui-state';
@@ -303,7 +305,21 @@ export class Leads {
   private timer?: ReturnType<typeof setTimeout>;
   private formRequest = crypto.randomUUID();
   private noteRequest = crypto.randomUUID();
+  /** Hosted by another page (the pipeline) for its details sidebar only. */
+  readonly embedded = inject(EMBEDDED_PANEL, { optional: true }) ?? false;
+  /** Embedded: the sidebar closed. */
+  readonly closed = output<void>();
+  /** Embedded: something was saved (the host refreshes its own list). */
+  readonly changed = output<void>();
   constructor() {
+    if (this.embedded) {
+      void this.loadOwners();
+      this.destroy.onDestroy(() => {
+        this.detailSerial++;
+        this.campaignSerial++;
+      });
+      return;
+    }
     this.campaignFilter.set(this.route?.snapshot.queryParamMap.get('campaignId') ?? '');
     // Top-bar search and "+ New lead" land here as ?q= / ?new=1.
     this.search.set(this.route?.snapshot.queryParamMap.get('q') ?? '');
@@ -367,6 +383,10 @@ export class Leads {
     }
   }
   async reload(page = 1) {
+    if (this.embedded) {
+      this.changed.emit();
+      return;
+    }
     const serial = ++this.serial;
     this.loading.set(true);
     this.error.set('');
@@ -491,6 +511,7 @@ export class Leads {
     this.selected.set(null);
     this.detailLoading.set(false);
     this.detailError.set('');
+    if (this.embedded) this.closed.emit();
   }
   async moreActivity() {
     const l = this.selected();

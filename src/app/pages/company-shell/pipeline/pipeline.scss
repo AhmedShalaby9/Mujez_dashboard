@@ -1,5 +1,25 @@
-.head .search {
-  width: 240px;
+.pipe-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.pipe-bar__filters,
+.pipe-bar__views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pipe-bar .search {
+  width: 260px;
+  max-width: 100%;
+}
+.pipe-bar .toggle button {
+  height: 32px;
 }
 .board {
   display: flex;
@@ -247,7 +267,9 @@
   font: inherit;
   font-size: 13px;
   padding: 0 10px;
+  min-width: 170px;
   max-width: 220px;
+  cursor: pointer;
 }
 .pipe-comment {
   max-width: 280px;

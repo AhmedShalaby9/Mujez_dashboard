@@ -9,13 +9,34 @@
       <h1>{{ t('Pipeline', 'الصفقات') }}</h1>
     </div>
     <div class="head__actions">
-      <div class="toggle" role="group" [attr.aria-label]="t('View', 'العرض')">
-        <button type="button" [class.on]="view() === 'board'" (click)="setView('board')">
-          {{ t('Board', 'لوحة') }}
+      @if (canManage()) {
+        <button type="button" class="btn btn--dark" (click)="openForm()">
+          {{ t('+ New deal', '+ فرصة جديدة') }}
         </button>
-        <button type="button" [class.on]="view() === 'list'" (click)="setView('list')">
-          {{ t('List', 'قائمة') }}
-        </button>
+      }
+    </div>
+  </div>
+
+  <div class="pipe-bar">
+    <div class="pipe-bar__filters">
+      <div class="search">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#8A8A90"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        >
+          <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
+        </svg>
+        <input
+          [placeholder]="t('Search deals', 'ابحث في الفرص')"
+          [value]="q()"
+          (input)="q.set($any($event.target).value)"
+          (keydown.enter)="reload()"
+        />
       </div>
       <select
         class="pipe-filter"
@@ -42,6 +63,8 @@
           <option value="cold_call">{{ t('Cold calls only', 'المكالمات الباردة فقط') }}</option>
         </select>
       }
+    </div>
+    <div class="pipe-bar__views">
       <div class="toggle">
         @for (s of ['all', 'res', 'com']; track s) {
           <button type="button" [class.on]="segmentFilter() === s" (click)="setSegment($any(s))">
@@ -55,30 +78,14 @@
           </button>
         }
       </div>
-      <div class="search">
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#8A8A90"
-          stroke-width="1.8"
-          stroke-linecap="round"
-        >
-          <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
-        </svg>
-        <input
-          [placeholder]="t('Search deals', 'ابحث في الفرص')"
-          [value]="q()"
-          (input)="q.set($any($event.target).value)"
-          (keydown.enter)="reload()"
-        />
-      </div>
-      @if (canManage()) {
-        <button type="button" class="btn btn--dark" (click)="openForm()">
-          {{ t('+ New deal', '+ فرصة جديدة') }}
+      <div class="toggle" role="group" [attr.aria-label]="t('View', 'العرض')">
+        <button type="button" [class.on]="view() === 'board'" (click)="setView('board')">
+          {{ t('Board', 'لوحة') }}
         </button>
-      }
+        <button type="button" [class.on]="view() === 'list'" (click)="setView('list')">
+          {{ t('List', 'قائمة') }}
+        </button>
+      </div>
     </div>
   </div>
 

@@ -93,8 +93,12 @@ describe('deal page', () => {
     const { el, f, list } = await setup({ id: 'd1' });
     expect(list).not.toHaveBeenCalled();
     expect(el.querySelector('.overlay')).toBeNull();
-    expect(el.querySelector('.deal-sheet')?.textContent).toContain('U-1');
-    el.querySelector<HTMLButtonElement>('.deal-doc .doc-link')!.click();
+    expect(el.textContent).toContain('U-1');
+    [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+      .find((b) => b.textContent?.includes('Files'))!
+      .click();
+    f.detectChanges();
+    el.querySelector<HTMLButtonElement>('.doc-link')!.click();
     f.detectChanges();
     expect(el.querySelector('app-document-viewer')?.textContent).toContain('form.pdf');
   });

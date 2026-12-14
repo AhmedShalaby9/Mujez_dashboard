@@ -14,88 +14,349 @@
         <p class="error" role="alert">{{ error() }}</p>
       }
       @if (selected(); as d) {
-        <header class="panel deal-head">
-          <div>
-            <span class="eyebrow">{{ label(d.sellingType) }} · {{ label(d.status) }}</span>
-            <h1>{{ d.clientName }}</h1>
-            <p>{{ d.project }} · {{ d.developer }}</p>
-            <div class="badges">
-              <em [class]="d.approvalStatus">{{ label(d.approvalStatus) }}</em>
-              @if (d.rejectionReason) {
-                <span>{{ d.rejectionReason }}</span>
-              }
+        <section class="dd-card" style="padding: 22px 24px; display: flex; flex-direction: column; gap: 20px">
+          <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start">
+            <div style="flex: 999 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                <span class="dd-pill" [style.background]="pillColor(d.status)[0]" [style.color]="pillColor(d.status)[1]">{{ label(d.status) }}</span>
+                <span class="dd-pill" [style.background]="pillColor(d.approvalStatus)[0]" [style.color]="pillColor(d.approvalStatus)[1]">{{ label(d.approvalStatus) }}</span>
+                <span class="dd-pill" style="background: #f1f1ed; color: #45454a">{{ label(d.sellingType) }}</span>
+                <span class="dd-pill mono" style="background: #f1f1ed; color: #45454a">v{{ d.version }}</span>
+              </div>
+              <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">{{ d.clientName }}</h1>
+              <div style="font-size: 14px; color: #45454a">
+                @if (d.details['unitNumber']) {
+                  <span class="mono" style="font-weight: 600; color: #111113">{{ d.details['unitNumber'] }}</span> ·
+                }
+                {{ d.project }} · {{ d.developer }}
+              </div>
             </div>
-            @if (d.financeReversedAt) {
-              <p class="finance-note finance-note--ok">
-                {{
-                  t(
-                    'Finance reversed: the developer claim was credited and the commissions were reversed.',
-                    'تم عكس القيود المالية: أُضيف إشعار دائن لمطالبة المطوّر وعُكست العمولات.'
-                  )
-                }}
-              </p>
+            <div style="flex: 1 1 420px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+              <div class="dd-stat">
+                <span class="dd-lbl">{{ t('Unit value', 'قيمة الوحدة') }}</span>
+                <span class="dd-big">{{ salesMoney(d.unitValueMinor) }}</span>
+                <span class="dd-lbl mono">{{ fullMoney(d.unitValueMinor) }}</span>
+              </div>
+              <div class="dd-stat">
+                <span class="dd-lbl">{{ t('Down payment', 'المقدم') }}</span>
+                <span class="dd-big">{{ salesMoney(downPaymentMinor(d).toString()) }}</span>
+                <span class="dd-lbl">{{ d.details['downPaymentPercent'] || 0 }}% · {{ d.details['paymentPlanYears'] || '—' }}{{ t('-year plan', ' سنوات') }}</span>
+              </div>
+              <div class="dd-stat">
+                <span class="dd-lbl">{{ t('Reservation', 'الحجز') }}</span>
+                <span class="dd-big">{{ d.details['reservationPrice'] ? (+d.details['reservationPrice'] | number) : '—' }}</span>
+                <span class="dd-lbl">{{ fmtDate(d.details['reservationDate']) }}</span>
+              </div>
+            </div>
+          </div>
+          <ol class="dd-stages" aria-label="Deal stage">
+            @for (g of stageSteps(d); track $index) {
+              <li style="display: flex; align-items: center; gap: 10px; flex: 1 1 0; min-width: 0">
+                <span style="flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid {{ g.bd }}; background: {{ g.bg }}; color: {{ g.fg }}; display: grid; place-items: center; font-weight: 700; font-size: 13px">{{ g.n }}</span>
+                <span style="display: flex; flex-direction: column; min-width: 0">
+                  <span style="font-weight: 600; color: {{ g.lc }}">{{ g.label }}</span>
+                  <span style="font-size: 12px; color: #6e6e73; white-space: nowrap">{{ g.sub }}</span>
+                </span>
+                @if (g.line) {
+                  <span aria-hidden="true" style="flex: 1; height: 2px; min-width: 24px; border-radius: 1px; background: {{ g.lineC }}"></span>
+                }
+              </li>
             }
-            @if (d.financeNote) {
-              <p class="finance-note">{{ financeNoteText(d.financeNote, t.bind(this)) }}</p>
+          </ol>
+        </section>
+
+        @if (banners(d).length) {
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            @for (b of banners(d); track b.t) {
+              <div role="status" style="padding: 12px 16px; border-radius: 14px; background: {{ b.bg }}; color: {{ b.fg }}; display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline">
+                <strong style="font-weight: 600">{{ b.t }}</strong><span>{{ b.d }}</span>
+              </div>
             }
           </div>
-          <div class="detail detail-actions">
-            @if (canConvert(d)) {
-              <button class="primary deal-convert" (click)="convertToContract()">
-                {{ t('Convert to contract', 'تحويل لعقد') }}
-              </button>
-            }
-            <button (click)="editDeal()">{{ t('Edit deal', 'تعديل الصفقة') }}</button>
-            @if (options()?.canApprove && d.approvalStatus === 'pending') {
-              <button class="primary" [disabled]="saving()" (click)="decide('approved')">
-                {{ t('Approve', 'موافقة') }}</button
-              ><input
-                [(ngModel)]="rejectReason"
-                [placeholder]="t('Rejection reason', 'سبب الرفض')"
-              /><button [disabled]="saving()" (click)="decide('rejected')">
-                {{ t('Reject', 'رفض') }}
-              </button>
-            }
-          </div>
-        </header>
-        <div class="deal-sheet">
-          <div class="deal-sheet__main">
-            <section class="panel deal-card">
-              <h2>{{ t('Deal details', 'تفاصيل الصفقة') }}</h2>
-              <dl class="deal-specs">
-                <div>
-                  <dt>{{ t('Lead', 'العميل المحتمل') }}</dt>
-                  <dd>{{ d.lead }}</dd>
-                </div>
-                <div>
-                  <dt>{{ t('Buyer phone', 'هاتف المشتري') }}</dt>
-                  <dd>
-                    <span dir="ltr">{{ d.clientPhone }}</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt>{{ t('Agent', 'المندوب') }}</dt>
-                  <dd>{{ d.agent }}</dd>
-                </div>
-                @for (f of detailFields; track f[0]) {
-                  @if (d.details[f[0]] || (f[0] === 'deliveryYears' && readyToMove(d.details[f[0]]))) {
-                    <div>
-                      <dt>{{ t(f[1], f[2]) }}</dt>
-                      <dd>
-                        {{
-                          f[0] === 'deliveryYears' && readyToMove(d.details[f[0]])
-                            ? t('0 · Ready to move', '0 · استلام فوري')
-                            : d.details[f[0]]
-                        }}
-                      </dd>
+        }
+
+        <div style="display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start">
+          <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+            <div role="tablist" class="dd-tabs">
+              <button type="button" role="tab" [attr.aria-selected]="tab() === 'over'" (click)="tab.set('over')" class="dd-tab" [style.background]="tab() === 'over' ? '#111113' : 'transparent'" [style.color]="tab() === 'over' ? '#fff' : '#45454a'">{{ t('Overview', 'نظرة عامة') }}</button>
+              <button type="button" role="tab" [attr.aria-selected]="tab() === 'client'" (click)="tab.set('client')" class="dd-tab" [style.background]="tab() === 'client' ? '#111113' : 'transparent'" [style.color]="tab() === 'client' ? '#fff' : '#45454a'">{{ t('Client', 'العميل') }}</button>
+              <button type="button" role="tab" [attr.aria-selected]="tab() === 'files'" (click)="tab.set('files')" class="dd-tab" [style.background]="tab() === 'files' ? '#111113' : 'transparent'" [style.color]="tab() === 'files' ? '#fff' : '#45454a'">{{ t('Files', 'الملفات') }} · {{ (d.documents ?? []).length }}</button>
+              <button type="button" role="tab" [attr.aria-selected]="tab() === 'hist'" (click)="tab.set('hist')" class="dd-tab" [style.background]="tab() === 'hist' ? '#111113' : 'transparent'" [style.color]="tab() === 'hist' ? '#fff' : '#45454a'">{{ t('History', 'السجل') }} · {{ (d.events ?? []).length }}</button>
+            </div>
+
+            @if (tab() === 'over') {
+              <div class="dd-grid2">
+                <section class="dd-card dd-pad">
+                  <h2 class="dd-h2">{{ t('Unit', 'الوحدة') }}</h2>
+                  <dl class="dd-kv">
+                    <div class="dd-kvr"><dt>{{ t('Unit number', 'رقم الوحدة') }}</dt><dd class="mono" dir="ltr">{{ d.details['unitNumber'] || '—' }}</dd></div>
+                    <div class="dd-kvr"><dt>{{ t('Unit type', 'نوع الوحدة') }}</dt><dd>{{ d.details['unitType'] || '—' }}</dd></div>
+                    <div class="dd-kvr"><dt>{{ t('Area', 'المساحة') }}</dt><dd>{{ d.details['area'] ? d.details['area'] + ' m²' : '—' }}</dd></div>
+                    <div class="dd-kvr"><dt>{{ t('Finishing', 'التشطيب') }}</dt><dd>{{ d.details['finishing'] || '—' }}</dd></div>
+                    <div class="dd-kvr">
+                      <dt>{{ t('Delivery', 'التسليم') }}</dt>
+                      <dd>{{ readyToMove(d.details['deliveryYears']) ? t('Ready to move', 'استلام فوري') : d.details['deliveryYears'] ? t('In ' + d.details['deliveryYears'] + ' years', 'خلال ' + d.details['deliveryYears'] + ' سنوات') : '—' }}</dd>
+                    </div>
+                    <div class="dd-kvr"><dt>{{ t('Project', 'المشروع') }}</dt><dd>{{ d.project }}</dd></div>
+                    <div class="dd-kvr"><dt>{{ t('Developer', 'المطوّر') }}</dt><dd>{{ d.developer }}</dd></div>
+                    <div class="dd-kvr"><dt>{{ t('Selling type', 'نوع البيع') }}</dt><dd>{{ label(d.sellingType) }}</dd></div>
+                  </dl>
+                </section>
+                <section class="dd-card dd-pad">
+                  <h2 class="dd-h2">{{ t('Money', 'المبالغ') }}</h2>
+                  <div style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: #ececE7" aria-hidden="true">
+                    <span style="display: block; height: 100%; background: #111113" [style.width]="(d.details['downPaymentPercent'] || 0) + '%'"></span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #45454a">
+                    <span>{{ d.details['downPaymentPercent'] || 0 }}% {{ t('down', 'مقدم') }}</span>
+                    <span>{{ 100 - (+d.details['downPaymentPercent'] || 0) }}% {{ t('over', 'على مدى') }} {{ d.details['paymentPlanYears'] || '—' }} {{ t('years', 'سنوات') }}</span>
+                  </div>
+                  <dl class="dd-kv">
+                    <div class="dd-kvr"><dt>{{ t('Unit value', 'قيمة الوحدة') }}</dt><dd class="mono">{{ fullMoney(d.unitValueMinor) }}</dd></div>
+                    <div class="dd-kvr"><dt>{{ t('Down payment', 'المقدم') }}</dt><dd class="mono">{{ d.details['downPaymentPercent'] || 0 }}% · {{ fullMoney(downPaymentMinor(d).toString()) }}</dd></div>
+                    <div class="dd-kvr"><dt>{{ t('Remaining', 'المتبقي') }}</dt><dd class="mono">{{ fullMoney((+d.unitValueMinor - downPaymentMinor(d)).toString()) }}</dd></div>
+                    <div class="dd-kvr"><dt>{{ t('Payment plan', 'خطة السداد') }}</dt><dd>{{ d.details['paymentPlanYears'] ? d.details['paymentPlanYears'] + ' ' + t('years', 'سنوات') : '—' }}</dd></div>
+                    <div class="dd-kvr"><dt>{{ t('Reservation price', 'قيمة الحجز') }}</dt><dd class="mono">{{ d.details['reservationPrice'] ? (+d.details['reservationPrice'] | number) + ' EGP' : '—' }}</dd></div>
+                  </dl>
+                </section>
+                <section class="dd-card dd-pad">
+                  <h2 class="dd-h2">{{ t('Developer’s salesperson', 'مندوب المطوّر') }}</h2>
+                  <div style="display: flex; align-items: center; gap: 12px">
+                    <span class="dd-av">{{ initials(d.details['developerSalesperson']) }}</span>
+                    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+                      <span style="font-weight: 600">{{ d.details['developerSalesperson'] || '—' }}</span>
+                      <span class="dd-lbl">{{ d.developer }}</span>
+                      @if (d.details['developerSalespersonMobile']) {
+                        <span class="dd-lbl mono" dir="ltr" style="text-align: start">{{ d.details['developerSalespersonMobile'] }}</span>
+                      }
+                    </span>
+                    @if (d.details['developerSalespersonMobile']) {
+                      <a class="dd-ib" [href]="telLink(d.details['developerSalespersonMobile'])" aria-label="Call">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+                      </a>
+                      <a class="dd-ib" style="background: #25D366; border-color: #25D366; color: #fff" [href]="waLink(d.details['developerSalespersonMobile'])" target="_blank" rel="noopener" aria-label="WhatsApp">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 7.7 19.4zM8.9 8.6c.3 2.9 3.6 6.2 6.5 6.5l1.2-1.4-2-1-1 .9c-1.2-.5-2.6-1.9-3.1-3.1l.9-1-1-2z"/></svg>
+                      </a>
+                    }
+                  </div>
+                  @if (d.sellingType === 'resale' && d.details['sellerOwner']) {
+                    <div style="border-top: 1px solid #f1f1ed; padding-top: 12px; display: flex; flex-direction: column; gap: 2px">
+                      <span class="dd-lbl">{{ t('Seller / owner', 'البائع / المالك') }}</span>
+                      <span style="font-weight: 600">{{ d.details['sellerOwner'] }}</span>
+                      <span class="dd-lbl">{{ t('Resale deal · the 10% goes to the seller', 'إعادة بيع · الـ10% تُدفع للبائع') }}</span>
                     </div>
                   }
+                </section>
+                @if (d.details['comment']) {
+                  <section class="dd-card dd-pad">
+                    <h2 class="dd-h2">{{ t('Comment', 'تعليق') }}</h2>
+                    <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #2a2b30">&ldquo;{{ d.details['comment'] }}&rdquo;</p>
+                  </section>
                 }
+              </div>
+            }
+
+            @if (tab() === 'client') {
+              <div class="dd-grid2">
+                <section class="dd-card dd-pad">
+                  <div style="display: flex; align-items: center; gap: 12px">
+                    <span class="dd-av" style="background: #111113; color: #c8f169">{{ initials(d.clientName) }}</span>
+                    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+                      <span class="dd-lbl">{{ t('Buyer', 'المشتري') }}</span>
+                      <span style="font-weight: 600; font-size: 15px">{{ d.clientName }}</span>
+                      <span class="dd-lbl mono" dir="ltr" style="text-align: start">{{ d.clientPhone }}</span>
+                    </span>
+                    <a class="dd-ib" [href]="telLink(d.clientPhone)" aria-label="Call">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+                    </a>
+                    <a class="dd-ib" style="background: #25D366; border-color: #25D366; color: #fff" [href]="waLink(d.clientPhone)" target="_blank" rel="noopener" aria-label="WhatsApp">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 7.7 19.4zM8.9 8.6c.3 2.9 3.6 6.2 6.5 6.5l1.2-1.4-2-1-1 .9c-1.2-.5-2.6-1.9-3.1-3.1l.9-1-1-2z"/></svg>
+                    </a>
+                  </div>
+                  @if (d.details['nationalId']) {
+                    <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #f7f7f4">
+                      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+                        <span class="dd-lbl">{{ t('National ID', 'الرقم القومي') }}</span>
+                        <span class="mono" dir="ltr" style="text-align: start; font-weight: 500; letter-spacing: 0.03em">{{ maskedNid(d.details['nationalId']) }}</span>
+                      </span>
+                      <button type="button" class="dd-ghost" (click)="nidShown.set(!nidShown())">{{ nidShown() ? t('Hide', 'إخفاء') : t('Show', 'إظهار') }}</button>
+                    </div>
+                  }
+                </section>
+                <section class="dd-card dd-pad">
+                  <h2 class="dd-h2">{{ t('Personal details', 'البيانات الشخصية') }}</h2>
+                  <dl class="dd-kv">
+                    <div class="dd-kvr"><dt>{{ t('Email', 'البريد') }}</dt><dd dir="ltr" style="text-align: start">{{ d.details['email'] || '—' }}</dd></div>
+                    <div class="dd-kvr"><dt>{{ t('Nationality', 'الجنسية') }}</dt><dd>{{ d.details['nationality'] || '—' }}</dd></div>
+                    <div class="dd-kvr"><dt>{{ t('Birth date', 'تاريخ الميلاد') }}</dt><dd>{{ fmtDate(d.details['birthDate']) }}</dd></div>
+                    <div class="dd-kvr"><dt>{{ t('Social status', 'الحالة الاجتماعية') }}</dt><dd>{{ d.details['socialStatus'] || '—' }}</dd></div>
+                    <div class="dd-kvr"><dt>{{ t('Job title', 'الوظيفة') }}</dt><dd>{{ d.details['jobTitle'] || '—' }}</dd></div>
+                  </dl>
+                </section>
+                <section class="dd-card dd-pad" style="grid-column: 1 / -1">
+                  <h2 class="dd-h2">{{ t('Addresses', 'العناوين') }}</h2>
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+                    <div style="padding: 12px 14px; border: 1px solid #ececE7; border-radius: 12px; display: flex; flex-direction: column; gap: 4px">
+                      <span class="dd-lbl">{{ t('Living address', 'عنوان السكن') }}</span>
+                      <span style="line-height: 1.45">{{ d.details['livingAddress'] || '—' }}</span>
+                    </div>
+                    <div style="padding: 12px 14px; border: 1px solid #ececE7; border-radius: 12px; display: flex; flex-direction: column; gap: 4px">
+                      <span class="dd-lbl">{{ t('Correspondence address', 'عنوان المراسلة') }}</span>
+                      <span style="line-height: 1.45; color: {{ d.details['correspondenceAddress'] ? '#111113' : '#8a8a90' }}">{{ d.details['correspondenceAddress'] || t('Same as living address', 'نفس عنوان السكن') }}</span>
+                    </div>
+                    <div style="padding: 12px 14px; border: 1px solid #ececE7; border-radius: 12px; display: flex; flex-direction: column; gap: 4px">
+                      <span class="dd-lbl">{{ t('Address on national ID', 'عنوان البطاقة') }}</span>
+                      <span style="line-height: 1.45; color: {{ d.details['nationalIdAddress'] ? '#111113' : '#8a8a90' }}">{{ d.details['nationalIdAddress'] || t('Same as living address', 'نفس عنوان السكن') }}</span>
+                    </div>
+                  </div>
+                  <p class="dd-lbl" style="margin: 0">{{ t('Personal details are visible to the agent, their managers and Sales Admins.', 'البيانات الشخصية تظهر للوكيل ومديريه ومسؤولي المبيعات فقط.') }}</p>
+                </section>
+              </div>
+            }
+
+            @if (tab() === 'files') {
+              <section class="dd-card" style="overflow: hidden">
+                <div class="dd-pad" style="padding-bottom: 8px">
+                  <h2 class="dd-h2">{{ t('Deal documents', 'مستندات الصفقة') }}</h2>
+                  <span class="dd-lbl">{{ t('PDF, Word, PNG or JPG · up to 5 MB each', 'PDF أو Word أو PNG أو JPG · حتى 5 ميجا لكل ملف') }}</span>
+                </div>
+                <div style="overflow-x: auto">
+                  <table class="dd-table">
+                    <thead><tr><th scope="col">{{ t('Kind', 'النوع') }}</th><th scope="col">{{ t('File', 'الملف') }}</th><th scope="col">{{ t('Type', 'الصيغة') }}</th><th scope="col">{{ t('Uploaded', 'تاريخ الرفع') }}</th><th scope="col"><span class="dd-sr">Action</span></th></tr></thead>
+                    <tbody>
+                      @for (doc of d.documents ?? []; track doc.id) {
+                        <tr>
+                          <td style="font-weight: 600; white-space: nowrap">{{ kindLabel(doc.kind) }}</td>
+                          <td><button type="button" class="doc-link" (click)="viewing.set(doc)" dir="auto">{{ doc.fileName }}</button></td>
+                          <td class="mono">{{ mimeLabel(doc.mimeType) }}</td>
+                          <td style="white-space: nowrap; color: #45454a">{{ fmtDateTime(doc.createdAt) }}</td>
+                          <td style="text-align: end"><button type="button" (click)="downloadDocument(d.id, doc)" class="dd-ghost">{{ t('Download', 'تنزيل') }}</button></td>
+                        </tr>
+                      } @empty {
+                        <tr><td colspan="5" class="dd-lbl" style="padding: 16px 20px">{{ t('No documents.', 'لا توجد مستندات.') }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <div class="dd-pad" style="border-top: 1px solid #f1f1ed">
+                  <button type="button" (click)="openFilesStep()" class="dd-drop">{{ t('Upload or replace a document →', 'رفع أو استبدال مستند ←') }}</button>
+                </div>
+              </section>
+            }
+
+            @if (tab() === 'hist') {
+              <section class="dd-card dd-pad">
+                <h2 class="dd-h2">{{ t('History', 'السجل') }}</h2>
+                <span class="dd-lbl">{{ t('Current version', 'النسخة الحالية') }} v{{ d.version }}{{ d.approvedVersion != null ? ' · ' + t('approved version', 'النسخة المعتمدة') + ' v' + d.approvedVersion : ' · ' + t('not approved yet', 'لم تُعتمد بعد') }}</span>
+                <ol style="list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column">
+                  @for (ev of d.events ?? []; track ev.createdAt; let last = $last) {
+                    <li style="display: flex; gap: 14px">
+                      <span style="display: flex; flex-direction: column; align-items: center; flex: none; width: 12px">
+                        <span style="width: 12px; height: 12px; border-radius: 50%; margin-top: 4px" [style.background]="$index === 0 ? '#8bb33a' : (ev.action === 'rejected' ? '#b4442f' : '#c4c4be')"></span>
+                        @if (!last) {
+                          <span style="flex: 1; width: 2px; background: #ececE7; min-height: 24px"></span>
+                        }
+                      </span>
+                      <span style="flex: 1; min-width: 0; padding-bottom: 16px; display: flex; flex-direction: column; gap: 2px">
+                        <span style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+                          <span style="font-weight: 600">{{ eventLabel(ev.action) }}</span>
+                          <span class="dd-pill mono" style="background: #f1f1ed; color: #45454a">v{{ ev.version }}</span>
+                        </span>
+                        <span class="dd-lbl">{{ personName(ev.actorId) }} · {{ fmtDateTime(ev.createdAt) }}</span>
+                        @if (ev.action === 'rejected' && d.rejectionReason) {
+                          <span style="font-size: 13px; color: #2a2b30">{{ d.rejectionReason }}</span>
+                        }
+                      </span>
+                    </li>
+                  } @empty {
+                    <p class="dd-lbl">{{ t('No history yet.', 'لا يوجد سجل بعد.') }}</p>
+                  }
+                </ol>
+              </section>
+            }
+          </div>
+
+          <aside style="flex: 1 1 320px; max-width: 100%; display: flex; flex-direction: column; gap: 14px" aria-label="Deal summary">
+            @if (options()?.canApprove && d.approvalStatus === 'pending') {
+              <section class="dd-card dd-pad">
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <h2 class="dd-h2" style="flex: 1">{{ t('Approval', 'الاعتماد') }}</h2>
+                  <span class="dd-pill" [style.background]="pillColor(d.approvalStatus)[0]" [style.color]="pillColor(d.approvalStatus)[1]">{{ label(d.approvalStatus) }}</span>
+                </div>
+                <span class="dd-lbl">{{ t('Submitted by', 'أرسلها') }} {{ d.agent }} · v{{ d.version }}</span>
+                @if (rejOpen()) {
+                  <label style="display: flex; flex-direction: column; gap: 6px">
+                    <span style="font-weight: 500">{{ t('Reason for the agent', 'السبب للوكيل') }}</span>
+                    <textarea [(ngModel)]="rejectReason" [placeholder]="t('What should the agent fix?', 'ماذا يجب أن يصحح الوكيل؟')" rows="3" class="dd-input"></textarea>
+                  </label>
+                  <div style="display: flex; gap: 8px">
+                    <button type="button" [disabled]="saving() || rejectReason.trim().length < 3" (click)="decide('rejected')" class="dd-btn" style="flex: 1; background: #b4442f; color: #fff">{{ t('Reject and send back', 'رفض وإرجاع للوكيل') }}</button>
+                    <button type="button" (click)="rejOpen.set(false); rejectReason = ''" class="dd-btn" style="background: #fff; color: #111113; border: 1px solid #e2e2dc">{{ t('Cancel', 'إلغاء') }}</button>
+                  </div>
+                } @else {
+                  <div style="display: flex; gap: 8px">
+                    <button type="button" [disabled]="saving()" (click)="decide('approved')" class="dd-btn" style="flex: 1; background: #111113; color: #fff">{{ t('Approve deal', 'اعتماد الصفقة') }}</button>
+                    <button type="button" (click)="rejOpen.set(true)" class="dd-btn" style="background: #fff; color: #b4442f; border: 1px solid #f0c8be">{{ t('Reject…', 'رفض…') }}</button>
+                  </div>
+                }
+              </section>
+            } @else if (canConvert(d)) {
+              <section class="dd-card dd-pad">
+                <h2 class="dd-h2">{{ t('Approval', 'الاعتماد') }}</h2>
+                <span class="dd-lbl">{{ d.approvalStatus === 'rejected' ? t('Sent back to the agent', 'أُعيدت للوكيل') : t('Approved · ready to convert', 'معتمدة · جاهزة للتحويل') }}</span>
+                @if (d.rejectionReason && d.approvalStatus === 'rejected') {
+                  <span style="font-size: 13px; color: #2a2b30">{{ d.rejectionReason }}</span>
+                }
+                <button type="button" (click)="convertToContract()" class="dd-btn deal-convert" style="background: #111113; color: #fff">{{ t('Convert to contract', 'تحويل إلى عقد') }}</button>
+              </section>
+            }
+            <section class="dd-card dd-pad">
+              <h2 class="dd-h2">{{ t('Key dates', 'المواعيد المهمة') }}</h2>
+              <dl class="dd-kv">
+                <div class="dd-kvr"><dt>{{ t('Reservation date', 'تاريخ الحجز') }}</dt><dd>{{ fmtDate(d.details['reservationDate']) }}</dd></div>
+                @if (d.details['tenPercentDate']) {
+                  <div class="dd-kvr"><dt>{{ t('10% payment', 'دفعة الـ10%') }}</dt><dd>{{ fmtDate(d.details['tenPercentDate']) }}</dd></div>
+                }
+                <div class="dd-kvr"><dt>{{ t('Expected contract', 'العقد المتوقع') }}</dt><dd>{{ fmtDate(d.details['expectedContractDate']) }}</dd></div>
+                @if (d.contractedAt) {
+                  <div class="dd-kvr"><dt>{{ t('Contracted', 'تاريخ التعاقد') }}</dt><dd>{{ fmtDate(d.contractedAt) }}</dd></div>
+                }
+                @if (d.contractModifiedAt) {
+                  <div class="dd-kvr"><dt>{{ t('Contract modified', 'آخر تعديل للعقد') }}</dt><dd>{{ fmtDateTime(d.contractModifiedAt) }}</dd></div>
+                }
+                <div class="dd-kvr"><dt>{{ t('Created', 'تاريخ الإنشاء') }}</dt><dd>{{ fmtDateTime(d.createdAt) }}</dd></div>
               </dl>
             </section>
-          </div>
-          <aside class="deal-sheet__side">
-            <section class="panel deal-card commission-status">
+            <section class="dd-card dd-pad">
+              <h2 class="dd-h2">{{ t('People', 'الأشخاص') }}</h2>
+              <div style="display: flex; align-items: center; gap: 10px">
+                <span class="dd-av" style="width: 32px; height: 32px; border-radius: 10px; font-size: 12px">{{ initials(d.agent) }}</span>
+                <span style="display: flex; flex-direction: column"><span style="font-weight: 500">{{ d.agent }}</span><span class="dd-lbl">{{ t('Agent', 'الوكيل') }}</span></span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px">
+                <span class="dd-av" style="width: 32px; height: 32px; border-radius: 10px; font-size: 12px">{{ initials(personName(d.createdBy)) }}</span>
+                <span style="display: flex; flex-direction: column"><span style="font-weight: 500">{{ personName(d.createdBy) }}</span><span class="dd-lbl">{{ t('Created the deal', 'أنشأ الصفقة') }}</span></span>
+              </div>
+              @if (d.approvedBy) {
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <span class="dd-av" style="width: 32px; height: 32px; border-radius: 10px; font-size: 12px">{{ initials(personName(d.approvedBy)) }}</span>
+                  <span style="display: flex; flex-direction: column"><span style="font-weight: 500">{{ personName(d.approvedBy) }}</span><span class="dd-lbl">{{ t('Approved it', 'اعتمدها') }}</span></span>
+                </div>
+              }
+              <div style="border-top: 1px solid #f1f1ed; padding-top: 10px; display: flex; flex-direction: column; gap: 2px">
+                <span class="dd-lbl">{{ t('Linked lead', 'العميل المرتبط') }}</span>
+                <span style="font-weight: 500">{{ d.lead }}</span>
+              </div>
+            </section>
+            <section class="dd-card dd-pad">
+              <h2 class="dd-h2">{{ t('Commissions', 'العمولات') }}</h2>
+              @for (c of dealCommissions(); track c.id) {
+                <div style="display: flex; justify-content: space-between; gap: 8px">
+                  <span>{{ c.userName }}</span>
+                  <span class="mono" style="font-weight: 600">{{ salesMoney(c.amountMinor) }}</span>
+                </div>
+              }
+              <div class="commission-status">
               @if (options()?.canApprove) {
                 <em [class]="dealCommissions().length ? 'approved' : 'pending'">
                   {{
@@ -104,49 +365,22 @@
                       : t('No commissions added yet', 'لم تُضف عمولات بعد')
                   }}
                 </em>
-                <a
-                  routerLink="/company/deal-commissions"
-                  [queryParams]="{ dealId: d.id, new: '1' }"
-                >
-                  {{ t('Add commission →', 'إضافة عمولة ←') }}
-                </a>
+                <a routerLink="/company/deal-commissions" [queryParams]="{ dealId: d.id, new: '1' }" class="dd-link">{{ t('Add commission →', 'إضافة عمولة ←') }}</a>
               } @else {
                 <em [class]="dealCommissions().length ? 'approved' : 'pending'">
                   {{
                     dealCommissions().length
                       ? t('Your commission was added', 'عمولتك أُضيفت')
-                      : t(
-                          'Your commission was not added yet by Sales Admin',
-                          'عمولتك لم تُضف بعد من مسؤول المبيعات'
-                        )
+                      : t('Your commission was not added yet by Sales Admin', 'عمولتك لم تُضف بعد من مسؤول المبيعات')
                   }}
                 </em>
               }
+              </div>
             </section>
-            <section class="panel deal-card">
-              <h2>{{ t('Documents', 'المستندات') }}</h2>
-              @for (doc of d.documents ?? []; track doc.id) {
-                <div class="deal-doc">
-                  <button type="button" class="doc-link" (click)="viewing.set(doc)">
-                    <span dir="auto">{{ doc.fileName }}</span>
-                    <small>{{ doc.kind }}</small>
-                  </button>
-                  <button type="button" class="deal-doc__get" (click)="downloadDocument(d.id, doc)">
-                    {{ t('Download', 'تنزيل') }}
-                  </button>
-                </div>
-              } @empty {
-                <p class="hint">{{ t('No documents.', 'لا توجد مستندات.') }}</p>
-              }
-            </section>
-            <section class="panel deal-card">
-              <h2>{{ t('History', 'السجل') }}</h2>
-              @for (ev of d.events ?? []; track ev.createdAt) {
-                <p class="event">
-                  {{ eventLabel(ev.action) }} · {{ ev.createdAt | date: 'medium' }}
-                </p>
-              }
-            </section>
+            <div style="display: flex; align-items: center; gap: 8px">
+              <button type="button" (click)="editDeal()" class="dd-ghost">{{ t('Edit deal', 'تعديل الصفقة') }}</button>
+              <p class="dd-lbl" style="margin: 0 4px">{{ t('Deal', 'صفقة') }} {{ d.id.slice(0, 8) }} · {{ t('updated', 'آخر تحديث') }} {{ fmtDateTime(d.updatedAt) }}</p>
+            </div>
           </aside>
         </div>
         @if (viewing(); as doc) {

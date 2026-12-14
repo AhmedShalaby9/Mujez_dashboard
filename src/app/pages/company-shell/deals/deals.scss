@@ -318,15 +318,6 @@ button {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.event {
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-.badges {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
 .commission-status {
   display: flex;
   gap: 10px;
@@ -619,99 +610,6 @@ button {
   color: var(--ink-muted);
   text-decoration: none;
 }
-.deal-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 22px;
-}
-.deal-head h1 {
-  margin: 6px 0;
-  font-size: 24px;
-}
-.deal-head p {
-  margin: 0 0 10px;
-}
-.deal-head .detail-actions {
-  margin-top: 0;
-}
-.deal-sheet {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-  align-items: start;
-  gap: 14px;
-}
-.deal-sheet__main,
-.deal-sheet__side {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-.deal-card {
-  padding: 20px;
-}
-.deal-card h2 {
-  margin: 0 0 14px;
-  font-size: 16px;
-}
-.deal-specs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 18px;
-  margin: 0;
-}
-.deal-specs dt {
-  color: var(--ink-muted);
-  font-size: 12.5px;
-}
-.deal-specs dd {
-  margin: 3px 0 0;
-  overflow-wrap: anywhere;
-}
-.deal-doc {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.deal-doc .doc-link {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-  margin: 0;
-  padding: 9px 12px;
-  border: 1px solid var(--border-input);
-  border-radius: 10px;
-  background: var(--surface);
-  text-align: start;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.deal-doc .doc-link small {
-  color: var(--ink-muted);
-}
-.deal-doc__get {
-  padding: 7px 12px;
-  border: 1px solid var(--border-input);
-  border-radius: 10px;
-  background: var(--surface);
-}
-@media (max-width: 900px) {
-  .deal-sheet {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.deal-card.commission-status {
-  margin: 0;
-}
-.deal-card.commission-status em {
-  border-radius: 10px;
-}
 .contract-needed {
   padding: 10px 14px;
   border-radius: 10px;
@@ -824,17 +722,209 @@ button {
   background: var(--danger-solid);
 }
 
-.finance-note {
-  margin: 8px 0 0;
-  padding: 8px 10px;
+// ---- Deal details page ----
+.dd-card {
+  background: #fff;
+  border: 1px solid #e7e7e2;
+  border-radius: 18px;
+}
+.dd-pad {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dd-h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.dd-lbl {
+  font-size: 12px;
+  color: #6e6e73;
+}
+.dd-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
   border-radius: 10px;
-  background: #fdf3dc;
-  color: #8a5a14;
-  font-size: 12.5px;
-  line-height: 1.45;
-  max-width: 640px;
-  &--ok {
-    background: #eef6da;
-    color: #2f4a0a;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dd-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f7f7f4;
+  min-width: 0;
+}
+.dd-big {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.dd-stages {
+  list-style: none;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f7f7f4;
+  display: flex;
+  gap: 10px;
+}
+.dd-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #e7e7e2;
+  border-radius: 14px;
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+.dd-tab {
+  border: 0;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.dd-grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.dd-kv {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dd-kvr {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f1ed;
+  dt {
+    color: #6e6e73;
+    flex: none;
+  }
+  dd {
+    margin: 0;
+    text-align: end;
+    font-weight: 500;
+    min-width: 0;
+  }
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+.dd-av {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #f1f1ed;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+}
+.dd-ib {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid #e7e7e2;
+  background: #f4f4f1;
+  color: #111113;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+.dd-ghost {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #e2e2dc;
+  background: #fff;
+  color: #111113;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dd-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 0;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dd-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #2f4a0a;
+  font-weight: 600;
+  font-size: 13px;
+  align-self: flex-start;
+  text-decoration: none;
+}
+.dd-input {
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #d6d6d0;
+  resize: vertical;
+  width: 100%;
+  box-sizing: border-box;
+}
+.dd-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+  th {
+    text-align: start;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #6e6e73;
+    padding: 8px 20px;
+    border-bottom: 1px solid #ececE7;
+  }
+  td {
+    padding: 12px 20px;
+    border-bottom: 1px solid #f1f1ed;
+    vertical-align: middle;
+  }
+}
+.dd-drop {
+  width: 100%;
+  min-height: 56px;
+  border: 1.5px dashed #c4c4be;
+  border-radius: 14px;
+  background: #fafaf8;
+  color: #45454a;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dd-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+@media (max-width: 900px) {
+  .dd-stages {
+    flex-direction: column;
   }
 }

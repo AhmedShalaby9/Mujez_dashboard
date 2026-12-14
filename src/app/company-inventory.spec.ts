@@ -208,7 +208,9 @@ describe('Brokerage project developer', () => {
     const select = f.nativeElement.querySelector('select[name="developerId"]');
     expect(select.textContent).toContain('Nile Homes');
     expect(f.nativeElement.querySelector('input[name="developerAr"]')).toBeNull();
-    c.form = { ...c.form, code: 'NEW', name: 'New project', location: 'Cairo' };
+    expect(f.nativeElement.querySelector('input[name="location"]')).not.toBeNull();
+    expect(f.nativeElement.querySelector('input[name="location"]').required).toBe(false);
+    c.form = { ...c.form, code: 'NEW', name: 'New project', location: '' };
     await c.save();
     expect(c.error()).toContain('developer');
     c.form.developerId = 'd2';
@@ -216,6 +218,7 @@ describe('Brokerage project developer', () => {
     await c.save();
     const call = a.calls.find((x: any) => x.path === 'projects' && x.b);
     expect(call.b).toMatchObject({ developerId: 'd2', developer: 'Nile Homes' });
+    expect(call.b.location).toBeUndefined();
   });
 });
 

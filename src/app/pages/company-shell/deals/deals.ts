@@ -8,7 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DocumentViewer } from '../document-viewer/document-viewer';
 import { PhoneInput } from '../../../phone-input';
@@ -67,7 +67,7 @@ const empty = () => ({
 });
 @Component({
   selector: 'app-brokerage-deals',
-  imports: [PersonPicker, FormsModule, DatePipe, RouterLink, PhoneInput, DocumentViewer],
+  imports: [PersonPicker, FormsModule, DatePipe, DecimalPipe, RouterLink, PhoneInput, DocumentViewer],
   templateUrl: './deals.html',
   styleUrls: ['../company-ui.scss', './deals.scss'],
 })

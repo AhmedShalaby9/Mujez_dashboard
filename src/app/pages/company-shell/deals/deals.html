@@ -275,7 +275,8 @@
             ><span>{{ t('Lead / agent', 'العميل المحتمل / المندوب') }}</span
             ><span>{{ t('Status', 'الحالة') }}</span
             ><span>{{ t('Approval', 'الموافقة') }}</span
-            ><span>{{ t('Price', 'السعر') }}</span
+            ><span>{{ t('Unit price', 'سعر الوحدة') }}</span
+            ><span>{{ t('Reservation', 'سعر الحجز') }}</span
             ><span>{{ t('Updated', 'آخر تعديل') }}</span>
           </div>
           @for (d of rows(); track d.id) {
@@ -291,7 +292,8 @@
                 ><em [class]="d.status">{{ label(d.status) }}</em></span
               ><span
                 ><em [class]="d.approvalStatus">{{ label(d.approvalStatus) }}</em></span
-              ><span>{{ d.details['reservationPrice'] || '—' }} EGP</span
+              ><span>{{ d.unitValueMinor ? (+d.unitValueMinor / 100 | number) + ' EGP' : '—' }}</span
+              ><span>{{ d.details['reservationPrice'] ? (d.details['reservationPrice'] | number) + ' EGP' : '—' }}</span
               ><span>{{ d.updatedAt | date: 'mediumDate' }}</span>
             </button>
           }

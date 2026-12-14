@@ -35,6 +35,54 @@
           )
         }}
       </label>
+      <div class="pot-setting">
+        <label class="pot-setting__check">
+          <input
+            type="checkbox"
+            [checked]="!!options().settings?.pullEnabled"
+            [disabled]="saving()"
+            (change)="savePull({ pullEnabled: $any($event.target).checked })"
+          />
+          {{
+            t(
+              'Team members pull cold calls from their Team Leader',
+              'أعضاء الفريق يسحبوا المكالمات من التيم ليدر بتاعهم'
+            )
+          }}
+        </label>
+        @if (options().settings?.pullEnabled) {
+          <label class="pot-setting__size"
+            >{{ t('Per pull', 'في كل سحبة') }}
+            <input
+              type="number"
+              min="1"
+              max="500"
+              [value]="options().settings?.pullBatchSize ?? 40"
+              [disabled]="saving()"
+              (change)="savePull({ pullBatchSize: +$any($event.target).value })"
+          /></label>
+        }
+      </div>
+    }
+    @if (showPull()) {
+      <div class="pull-bar" [class.pull-bar--wait]="!pullState()?.canPull">
+        <span class="pull-bar__text">{{ pullHint() }}</span>
+        <button
+          type="button"
+          class="btn btn--dark"
+          [disabled]="saving() || !pullState()?.canPull"
+          (click)="pull()"
+        >
+          {{ t('Pull', 'اسحب') }}
+          @if (pullState()?.canPull) {
+            {{
+              (pullState()?.available < pullState()?.batchSize
+                ? pullState()?.available
+                : pullState()?.batchSize) + t(' cold calls', ' مكالمة')
+            }}
+          }
+        </button>
+      </div>
     }
     <p class="muted">
       {{

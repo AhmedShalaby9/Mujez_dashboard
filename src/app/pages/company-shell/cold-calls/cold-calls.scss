@@ -340,3 +340,41 @@ details {
   color: #45454a;
   cursor: pointer;
 }
+.pot-setting__check,
+.pot-setting__size {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pot-setting__size input {
+  width: 72px;
+  height: 30px;
+  border: 1px solid #e2e2dc;
+  border-radius: 8px;
+  padding: 0 8px;
+  font: inherit;
+}
+.pull-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #111113;
+  color: #fff;
+}
+.pull-bar__text {
+  font-size: 13px;
+  min-width: 0;
+}
+.pull-bar .btn--dark {
+  background: #c8f169;
+  border-color: #c8f169;
+  color: #111113;
+}
+.pull-bar--wait {
+  background: #fdf3dc;
+  color: #8a5a14;
+}

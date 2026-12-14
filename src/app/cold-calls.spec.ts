@@ -107,12 +107,52 @@ describe('Cold calls', () => {
   });
   it('marks a cold call as potential on the pipeline with a versioned request, never creating a lead', async () => {
     const { c, request } = await setup();
-    await c.markPotential(c.rows()[0]);
+    c.markPotential(c.rows()[0]);
+    await c.confirmPotential();
     expect(request.mock.calls.some(([p]) => p === '/api/v1/leads')).toBe(false);
     expect(request.mock.calls.find(([p]) => p.includes('/pipeline-status'))![1]).toMatchObject({
       version: 0,
       status: 'potential',
     });
+  });
+  it('asks for a comment before Potential when the company requires one, and sends it', async () => {
+    const { f, c, request } = await setup();
+    c.options.update((o: any) => ({
+      ...o,
+      settings: { potentialCommentRequired: true, version: 1 },
+    }));
+    c.markPotential(c.rows()[0]);
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Why is this contact potential? *');
+    await c.confirmPotential();
+    expect(c.potentialError()).toContain('Write why');
+    expect(request.mock.calls.some(([p]) => p.includes('/pipeline-status'))).toBe(false);
+    c.potentialComment = '  Wants a villa in Zayed  ';
+    await c.confirmPotential();
+    expect(request.mock.calls.find(([p]) => p.includes('/pipeline-status'))![1]).toMatchObject({
+      status: 'potential',
+      comment: 'Wants a villa in Zayed',
+    });
+    expect(c.potentialFor()).toBeNull();
+  });
+  it('lets the admin require a comment for Potential', async () => {
+    const { f, c, request } = await setup();
+    c.options.update((o: any) => ({
+      ...o,
+      canConfigure: true,
+      settings: { potentialCommentRequired: false, version: 0 },
+    }));
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain(
+      'Require a comment to mark a cold call as Potential',
+    );
+    request.mockResolvedValueOnce({ potentialCommentRequired: true, version: 1 });
+    await c.setPotentialRequired(true);
+    expect(request.mock.calls.find(([p]) => p.endsWith('/cold-calls/settings'))![1]).toMatchObject({
+      potentialCommentRequired: true,
+      version: 0,
+    });
+    expect(c.potentialRequired()).toBe(true);
   });
   it('keeps read-only access free of import and pipeline-placement controls', async () => {
     const { f } = await setup(false);

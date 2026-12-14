@@ -331,3 +331,12 @@ details {
   font-weight: 600;
   letter-spacing: 0.02em;
 }
+.pot-setting {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 6px;
+  font-size: 13px;
+  color: #45454a;
+  cursor: pointer;
+}

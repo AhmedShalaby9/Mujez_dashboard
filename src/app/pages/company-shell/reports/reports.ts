@@ -284,6 +284,7 @@ export class Reports {
       callback: ['Call back requested', 'طلب معاودة'],
       interested: ['Interested', 'مهتم'],
       not_interested: ['Not interested', 'غير مهتم'],
+      closed_outside: ['Closed outside', 'اتقفل برّه'],
     };
     const v = m[k];
     return v ? this.t(v[0], v[1]) : k;

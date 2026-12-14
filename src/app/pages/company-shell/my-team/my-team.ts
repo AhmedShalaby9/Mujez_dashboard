@@ -39,6 +39,7 @@ export class MyTeam {
     { key: 'switched_off', en: 'Switched off', ar: 'مغلق' },
     { key: 'wrong_number', en: 'Wrong number', ar: 'رقم غير صحيح' },
     { key: 'not_interested', en: 'Not interested', ar: 'غير مهتم' },
+    { key: 'closed_outside', en: 'Closed outside', ar: 'اتقفل برّه' },
     { key: 'interested', en: 'Interested', ar: 'مهتم' },
     { key: 'callback', en: 'Callback requested', ar: 'طلب إعادة الاتصال' },
   ];

@@ -625,7 +625,7 @@
                   [disabled]="
                     saving() ||
                     (activityMode === 'call' &&
-                      ['not_interested', 'wrong_number'].includes(callOutcome))
+                      ['not_interested', 'closed_outside', 'wrong_number'].includes(callOutcome))
                   "
                 /><small>{{
                   t(

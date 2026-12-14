@@ -859,6 +859,38 @@ export class ColdCalls {
       this.saving.set(false);
     }
   }
+  /** Record a voice note for the cold call being marked as Potential. */
+  async startPotentialVoice() {
+    const row = this.potentialFor();
+    if (!row || this.saving()) return;
+    this.potentialError.set('');
+    try {
+      await this.voice.start();
+    } catch {
+      this.potentialError.set(
+        this.t('Allow microphone access to record.', 'اسمح بالوصول للميكروفون للتسجيل.'),
+      );
+      return;
+    }
+    // The recorder overlay handles stop; once stopped we upload.
+    const r = await this.voice.stop();
+    if (!r) return;
+    this.saving.set(true);
+    try {
+      const b = new FormData();
+      b.append('requestId', crypto.randomUUID());
+      b.append('version', String(row.version));
+      b.append('durationMs', String(Math.min(r.durationMs, 600000)));
+      b.append('file', r.blob, r.fileName);
+      await this.auth.request('/api/v1/cold-calls/' + row.id + '/voice-notes', b);
+      this.notice.set(this.t('Voice note saved.', 'تم حفظ الرسالة الصوتية.'));
+      await this.load();
+    } catch (e) {
+      this.potentialError.set((e as Error).message);
+    } finally {
+      this.saving.set(false);
+    }
+  }
   // ---- pull from the Team Leader's queue ----
   /** Whether this person can pull a batch now (and why not). */
   readonly pullState = signal<any | null>(null);

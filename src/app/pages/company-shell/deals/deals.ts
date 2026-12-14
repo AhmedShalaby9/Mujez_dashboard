@@ -142,6 +142,10 @@ export class Deals {
   inventoryForm = { name: '', code: '', location: '', segment: 'res', developerId: '' };
   readonly statuses: DealStatus[] = ['eoi', 'reservation', 'contracted', 'cancelled'];
   readonly kinds = ['eoi', 'reservation', 'contract', 'id_copy', 'other'];
+  /** Delivery in 0 years: the unit is ready to move into. */
+  readyToMove(v: unknown) {
+    return v !== null && v !== undefined && String(v).trim() !== '' && Number(v) === 0;
+  }
   get detailFields() {
     return [
       ['unitNumber', 'Unit number', 'رقم الوحدة'],

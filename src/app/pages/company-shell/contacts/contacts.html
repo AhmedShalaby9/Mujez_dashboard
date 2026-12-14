@@ -423,8 +423,8 @@
         /></label>
         <label class="field"
           ><span>{{ t('Phone', 'الهاتف') }}</span
-          ><input dir="ltr" name="phone" [(ngModel)]="draft.phone" maxlength="40"
-        /></label>
+          ><app-phone-input name="phone" [(ngModel)]="draft.phone"></app-phone-input
+        ></label>
         <label class="field"
           ><span>{{ t('Email', 'البريد') }}</span
           ><input dir="ltr" type="email" name="email" [(ngModel)]="draft.email" maxlength="254"

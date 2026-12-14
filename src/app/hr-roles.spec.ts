@@ -111,6 +111,8 @@ describe('HR-role navigation and boundaries', () => {
       '/company/hr/departments',
       '/company/hr/team',
       '/company/hr/documents',
+      // They manage attendance, so its settings (check-out, location) are theirs.
+      '/company/settings',
     ]);
     expect(f.componentInstance.me.role).toBe('HR Officer');
   });

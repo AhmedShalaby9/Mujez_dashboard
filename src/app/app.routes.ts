@@ -620,6 +620,13 @@ export const routes: Routes = [
       //     import('./pages/company-shell/lead-routing/lead-routing').then((m) => m.LeadRouting),
       // },
       {
+        // Company settings: cold-call rules and attendance rules, each shown
+        // to whoever may change it.
+        path: 'settings',
+        loadComponent: () =>
+          import('./pages/company-shell/settings/company-settings').then((m) => m.CompanySettings),
+      },
+      {
         path: 'audit-log',
         data: { permission: 'audit.read' },
         loadComponent: () =>

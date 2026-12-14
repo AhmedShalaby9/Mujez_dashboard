@@ -135,25 +135,6 @@ describe('Cold calls', () => {
     });
     expect(c.potentialFor()).toBeNull();
   });
-  it('lets the admin require a comment for Potential', async () => {
-    const { f, c, request } = await setup();
-    c.options.update((o: any) => ({
-      ...o,
-      canConfigure: true,
-      settings: { potentialCommentRequired: false, version: 0 },
-    }));
-    f.detectChanges();
-    expect(f.nativeElement.textContent).toContain(
-      'Require a comment to mark a cold call as Potential',
-    );
-    request.mockResolvedValueOnce({ potentialCommentRequired: true, version: 1 });
-    await c.setPotentialRequired(true);
-    expect(request.mock.calls.find(([p]) => p.endsWith('/cold-calls/settings'))![1]).toMatchObject({
-      potentialCommentRequired: true,
-      version: 0,
-    });
-    expect(c.potentialRequired()).toBe(true);
-  });
   it('keeps read-only access free of import and pipeline-placement controls', async () => {
     const { f } = await setup(false);
     const labels = [...f.nativeElement.querySelectorAll('button')].map((b: any) => b.textContent);

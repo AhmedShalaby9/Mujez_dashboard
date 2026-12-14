@@ -20,6 +20,70 @@
         </div>
       }
     </div>
+    @if (options().canConfigure) {
+      <label class="pot-setting">
+        <input
+          type="checkbox"
+          [checked]="potentialRequired()"
+          [disabled]="saving()"
+          (change)="setPotentialRequired($any($event.target).checked)"
+        />
+        {{
+          t(
+            'Require a comment to mark a cold call as Potential',
+            'لازم تعليق عشان المكالمة تتحدد كمحتمل'
+          )
+        }}
+      </label>
+      <div class="pot-setting">
+        <label class="pot-setting__check">
+          <input
+            type="checkbox"
+            [checked]="!!options().settings?.pullEnabled"
+            [disabled]="saving()"
+            (change)="savePull({ pullEnabled: $any($event.target).checked })"
+          />
+          {{
+            t(
+              'Team members pull cold calls from their Team Leader',
+              'أعضاء الفريق يسحبوا المكالمات من التيم ليدر بتاعهم'
+            )
+          }}
+        </label>
+        @if (options().settings?.pullEnabled) {
+          <label class="pot-setting__size"
+            >{{ t('Per pull', 'في كل سحبة') }}
+            <input
+              type="number"
+              min="1"
+              max="500"
+              [value]="options().settings?.pullBatchSize ?? 40"
+              [disabled]="saving()"
+              (change)="savePull({ pullBatchSize: +$any($event.target).value })"
+          /></label>
+        }
+      </div>
+    }
+    @if (showPull()) {
+      <div class="pull-bar" [class.pull-bar--wait]="!pullState()?.canPull">
+        <span class="pull-bar__text">{{ pullHint() }}</span>
+        <button
+          type="button"
+          class="btn btn--dark"
+          [disabled]="saving() || !pullState()?.canPull"
+          (click)="pull()"
+        >
+          {{ t('Pull', 'اسحب') }}
+          @if (pullState()?.canPull) {
+            {{
+              (pullState()?.available < pullState()?.batchSize
+                ? pullState()?.available
+                : pullState()?.batchSize) + t(' cold calls', ' مكالمة')
+            }}
+          }
+        </button>
+      </div>
+    }
     <p class="muted">
       {{
         t(
@@ -378,6 +442,57 @@
             (click)="distribute()"
           >
             {{ t('Distribute', 'توزيع') }}
+          </button>
+        </div>
+      </div>
+    }
+    @if (potentialFor(); as pr) {
+      <div class="scrim scrim--top" (click)="closePotential()"></div>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cold-potential-title">
+        <div class="dialog__head">
+          <span class="dialog__title" id="cold-potential-title">{{
+            t('Mark as potential', 'وضعه كـ"محتمل"')
+          }}</span>
+          <span class="dialog__body"
+            >{{ pr.name }} · <span dir="ltr">{{ pr.phone }}</span></span
+          >
+        </div>
+        <div class="dialog__main">
+          @if (potentialError()) {
+            <p class="note note--bad" role="alert">{{ potentialError() }}</p>
+          }
+          <label class="field"
+            ><span>{{
+              potentialRequired()
+                ? t('Why is this contact potential? *', 'ليه العميل ده محتمل؟ *')
+                : t('Comment (optional)', 'تعليق (اختياري)')
+            }}</span
+            ><textarea
+              rows="3"
+              maxlength="2000"
+              [(ngModel)]="potentialComment"
+              [placeholder]="t('What did they say, what do they want?', 'قال إيه، وعايز إيه؟')"
+            ></textarea>
+          </label>
+          <p class="muted">
+            {{
+              t(
+                'It moves onto the pipeline as Potential and stays a cold call. The comment is saved on its history.',
+                'ينتقل للـPipeline كـ"محتمل" ويظل مكالمة باردة. التعليق بيتحفظ في السجل.'
+              )
+            }}
+          </p>
+        </div>
+        <div class="dialog__foot">
+          <button type="button" class="btn" [disabled]="saving()" (click)="closePotential()">
+            {{ t('Cancel', 'إلغاء') }}</button
+          ><button
+            type="button"
+            class="btn btn--dark"
+            [disabled]="saving()"
+            (click)="confirmPotential()"
+          >
+            {{ t('Mark as potential', 'وضعه كـ"محتمل"') }}
           </button>
         </div>
       </div>

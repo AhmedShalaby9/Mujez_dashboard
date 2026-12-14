@@ -107,12 +107,52 @@ describe('Cold calls', () => {
   });
   it('marks a cold call as potential on the pipeline with a versioned request, never creating a lead', async () => {
     const { c, request } = await setup();
-    await c.markPotential(c.rows()[0]);
+    c.markPotential(c.rows()[0]);
+    await c.confirmPotential();
     expect(request.mock.calls.some(([p]) => p === '/api/v1/leads')).toBe(false);
     expect(request.mock.calls.find(([p]) => p.includes('/pipeline-status'))![1]).toMatchObject({
       version: 0,
       status: 'potential',
     });
+  });
+  it('asks for a comment before Potential when the company requires one, and sends it', async () => {
+    const { f, c, request } = await setup();
+    c.options.update((o: any) => ({
+      ...o,
+      settings: { potentialCommentRequired: true, version: 1 },
+    }));
+    c.markPotential(c.rows()[0]);
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Why is this contact potential? *');
+    await c.confirmPotential();
+    expect(c.potentialError()).toContain('Write why');
+    expect(request.mock.calls.some(([p]) => p.includes('/pipeline-status'))).toBe(false);
+    c.potentialComment = '  Wants a villa in Zayed  ';
+    await c.confirmPotential();
+    expect(request.mock.calls.find(([p]) => p.includes('/pipeline-status'))![1]).toMatchObject({
+      status: 'potential',
+      comment: 'Wants a villa in Zayed',
+    });
+    expect(c.potentialFor()).toBeNull();
+  });
+  it('lets the admin require a comment for Potential', async () => {
+    const { f, c, request } = await setup();
+    c.options.update((o: any) => ({
+      ...o,
+      canConfigure: true,
+      settings: { potentialCommentRequired: false, version: 0 },
+    }));
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain(
+      'Require a comment to mark a cold call as Potential',
+    );
+    request.mockResolvedValueOnce({ potentialCommentRequired: true, version: 1 });
+    await c.setPotentialRequired(true);
+    expect(request.mock.calls.find(([p]) => p.endsWith('/cold-calls/settings'))![1]).toMatchObject({
+      potentialCommentRequired: true,
+      version: 0,
+    });
+    expect(c.potentialRequired()).toBe(true);
   });
   it('keeps read-only access free of import and pipeline-placement controls', async () => {
     const { f } = await setup(false);
@@ -369,5 +409,61 @@ describe('Cold calls that go back to their manager', () => {
     c.filterOwner = 'returned';
     await c.load();
     expect(request.mock.calls.some(([p]) => p.includes('assignment=returned'))).toBe(true);
+  });
+});
+
+describe('Pulling cold calls from the Team Leader', () => {
+  it('shows the pull bar with what is waiting, pulls, and explains when it has to wait', async () => {
+    const { f, c, request } = await setup();
+    let state: any = {
+      enabled: true,
+      batchSize: 40,
+      leader: { id: 'lead', name: 'Ali Ayman' },
+      available: 25,
+      lastBatch: 0,
+      pending: 0,
+      canPull: true,
+      reason: null,
+    };
+    request.mockImplementation(async (path: string, body?: any): Promise<any> => {
+      if (path.endsWith('/cold-calls/pull') && body) {
+        state = {
+          ...state,
+          available: 0,
+          lastBatch: 25,
+          pending: 25,
+          canPull: false,
+          reason: 'finish_batch',
+        };
+        return { pulled: 25, leader: 'Ali Ayman' };
+      }
+      if (path.endsWith('/cold-calls/pull')) return state;
+      if (path.includes('options')) return { scope: 'own', canAssign: false, owners: [] };
+      return { items: [], total: 0 };
+    });
+    await c.load();
+    f.detectChanges();
+    const bar = () => f.nativeElement.querySelector('.pull-bar');
+    const text = () => bar().textContent.replace(/\s+/g, ' ');
+    expect(text()).toContain('25 waiting with Ali Ayman');
+    expect(text()).toContain('Pull 25 cold calls');
+    await c.pull();
+    expect(
+      request.mock.calls.some(([p, b]) => p.endsWith('/cold-calls/pull') && b?.requestId),
+    ).toBe(true);
+    expect(c.notice()).toContain('Pulled 25 cold calls from Ali Ayman');
+    f.detectChanges();
+    expect(text()).toContain('25 of 25 not called yet');
+    expect(bar().querySelector('button').disabled).toBe(true);
+  });
+  it('hides the pull bar when the company does not pull', async () => {
+    const { f, c, request } = await setup();
+    request.mockImplementation(async (path: string): Promise<any> => {
+      if (path.endsWith('/cold-calls/pull')) return { enabled: false, leader: null, reason: 'off' };
+      return { items: [], total: 0 };
+    });
+    await c.load();
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.pull-bar')).toBeNull();
   });
 });

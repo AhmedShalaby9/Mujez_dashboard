@@ -111,6 +111,7 @@ export type ColdCallOutcome =
   | 'switched_off'
   | 'wrong_number'
   | 'not_interested'
+  | 'closed_outside'
   | 'interested'
   | 'callback';
 export interface ColdCallMetrics {

@@ -80,6 +80,7 @@ export class ColdCalls {
     { key: 'switched_off', en: 'Switched off', ar: 'مغلق' },
     { key: 'wrong_number', en: 'Wrong number', ar: 'رقم غير صحيح' },
     { key: 'not_interested', en: 'Not interested', ar: 'غير مهتم' },
+    { key: 'closed_outside', en: 'Closed outside', ar: 'اتقفل برّه' },
     { key: 'interested', en: 'Interested', ar: 'مهتم' },
     { key: 'callback', en: 'Callback requested', ar: 'طلب إعادة الاتصال' },
   ];
@@ -395,7 +396,8 @@ export class ColdCalls {
     this.activityRequest = crypto.randomUUID();
   }
   outcomeChanged() {
-    if (['wrong_number', 'not_interested'].includes(this.callOutcome)) this.followUpAt = '';
+    if (['wrong_number', 'not_interested', 'closed_outside'].includes(this.callOutcome))
+      this.followUpAt = '';
   }
   async saveActivity(cancelCallback = false) {
     const d = this.detail();

@@ -115,5 +115,10 @@ describe('HR-role navigation and boundaries', () => {
       '/company/settings',
     ]);
     expect(f.componentInstance.me.role).toBe('HR Officer');
+    // The job title HR set on the employee shows instead of the role name.
+    current.set({ ...user('hr_officer'), jobTitle: 'People Partner' });
+    expect(f.componentInstance.me.role).toBe('People Partner');
+    current.set({ ...user('hr_officer'), jobTitle: null });
+    expect(f.componentInstance.me.role).toBe('HR Officer');
   });
 });

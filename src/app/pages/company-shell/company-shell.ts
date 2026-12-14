@@ -642,16 +642,20 @@ export class CompanyShell {
       finance_manager: { en: 'Finance Manager', ar: 'مدير مالي' },
       payroll_officer: { en: 'Payroll Officer', ar: 'مسؤول الرواتب' },
     };
-    const role = ws
-      ? (ws.platformRoleName?.[this.ui.lang()] ??
-        (this.ui.lang() === 'ar' ? 'مدير منصة' : 'Platform Admin'))
-      : u?.roles?.length && u.pool === 'company_user'
-        ? visibleCompanyRoles(u.roles)
-            .map((r) => roleLabels[r]?.[this.ui.lang()] ?? r)
-            .join(' · ')
-        : (u?.roleName?.[this.ui.lang()] ??
-          roleLabels[u?.role ?? '']?.[this.ui.lang()] ??
-          (this.ui.lang() === 'ar' ? 'مستخدم الشركة' : 'Company User'));
+    // The job title from the Employees screen wins over the role name.
+    const role =
+      !ws && u?.jobTitle
+        ? u.jobTitle
+        : ws
+          ? (ws.platformRoleName?.[this.ui.lang()] ??
+            (this.ui.lang() === 'ar' ? 'مدير منصة' : 'Platform Admin'))
+          : u?.roles?.length && u.pool === 'company_user'
+            ? visibleCompanyRoles(u.roles)
+                .map((r) => roleLabels[r]?.[this.ui.lang()] ?? r)
+                .join(' · ')
+            : (u?.roleName?.[this.ui.lang()] ??
+              roleLabels[u?.role ?? '']?.[this.ui.lang()] ??
+              (this.ui.lang() === 'ar' ? 'مستخدم الشركة' : 'Company User'));
     return {
       name,
       role,

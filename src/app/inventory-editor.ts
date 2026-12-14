@@ -108,7 +108,31 @@ import { majorAmount, minorAmount } from './sales-api.service';
                 (ngModelChange)="changed()"
               />
             </label>
-            @if (kind() === 'project') {
+            @if (kind() === 'project' && brokerage()) {
+              <!-- Brokerage: a project belongs to one of the company's developers. -->
+              <label class="field">
+                <span>{{ t('Developer', 'المطور') }}</span>
+                <select
+                  name="developerId"
+                  [(ngModel)]="form.developerId"
+                  required
+                  (ngModelChange)="pickDeveloper($event)"
+                >
+                  <option value="">{{ t('Choose a developer', 'اختر المطور') }}</option>
+                  @for (d of developers(); track d.id) {
+                    <option [value]="d.id">{{ d.name }}</option>
+                  }
+                </select>
+                @if (developersLoaded() && !developers().length) {
+                  <span class="small">{{
+                    t(
+                      'No developers yet. Add one in Inventory → Developers first.',
+                      'مفيش مطورين لسه. ضيف واحد من المخزون ← المطورين الأول.'
+                    )
+                  }}</span>
+                }
+              </label>
+            } @else if (kind() === 'project') {
               <label class="field">
                 <span>{{ t('Developer', 'المطور') }}</span>
                 <input
@@ -334,6 +358,17 @@ export class InventoryEditor implements OnInit {
   }
   projects = signal<Project[]>([]);
   projectTotal = signal(0);
+  /** Brokerage: the company's developers, one of which a project belongs to. */
+  developers = signal<{ id: string; name: string }[]>([]);
+  developersLoaded = signal(false);
+  brokerage() {
+    const u: any = this.auth.user();
+    return (u?.company?.type ?? u?.workspace?.company?.type) === 'brokerage';
+  }
+  pickDeveloper(id: string) {
+    this.form.developer = this.developers().find((d) => d.id === id)?.name ?? '';
+    this.changed();
+  }
   buildings = signal<Building[]>([]);
   projectId = '';
   projectSearch = '';
@@ -347,6 +382,7 @@ export class InventoryEditor implements OnInit {
     nameAr: '',
     developer: '',
     developerAr: '',
+    developerId: '',
     location: '',
     locationAr: '',
     segment: 'res',
@@ -384,6 +420,7 @@ export class InventoryEditor implements OnInit {
         nameAr: r.name?.ar ?? r.location?.ar ?? '',
         developer: r.developer?.en ?? '',
         developerAr: r.developer?.ar ?? '',
+        developerId: r.developerId ?? '',
         location: r.location?.en ?? '',
         locationAr: r.location?.ar ?? '',
         segment: r.segment ?? 'res',
@@ -403,6 +440,16 @@ export class InventoryEditor implements OnInit {
     } else {
       this.form = { ...this.form, ...this.initial() };
       this.projectId = this.initial().projectId ?? '';
+    }
+    if (this.kind() === 'project' && this.brokerage()) {
+      try {
+        this.developers.set(
+          await this.api.get<{ id: string; name: string }[]>('brokerage/developers'),
+        );
+      } catch (e: any) {
+        this.error.set(e.message);
+      }
+      this.developersLoaded.set(true);
     }
     if (this.kind() === 'unit' && this.canProjects()) {
       await this.loadProjects(true);
@@ -450,6 +497,10 @@ export class InventoryEditor implements OnInit {
   }
   async save() {
     if (this.busy()) return;
+    if (this.kind() === 'project' && this.brokerage() && !this.form.developerId) {
+      this.error.set(this.t('Choose the project’s developer.', 'اختر مطور المشروع.'));
+      return;
+    }
     this.busy.set(true);
     this.error.set('');
     try {
@@ -464,7 +515,8 @@ export class InventoryEditor implements OnInit {
           name: f.name,
           nameAr: f.nameAr || undefined,
           developer: f.developer,
-          developerAr: f.developerAr || undefined,
+          developerAr: this.brokerage() ? undefined : f.developerAr || undefined,
+          ...(this.brokerage() ? { developerId: f.developerId || undefined } : {}),
           location: f.location,
           locationAr: f.locationAr || undefined,
           segment: f.segment,

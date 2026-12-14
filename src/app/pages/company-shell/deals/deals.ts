@@ -67,15 +67,7 @@ const empty = () => ({
 });
 @Component({
   selector: 'app-brokerage-deals',
-  imports: [
-    PersonPicker,
-    FormsModule,
-    DatePipe,
-    DecimalPipe,
-    RouterLink,
-    PhoneInput,
-    DocumentViewer,
-  ],
+  imports: [PersonPicker, FormsModule, DatePipe, DecimalPipe, RouterLink, PhoneInput, DocumentViewer],
   templateUrl: './deals.html',
   styleUrls: ['../company-ui.scss', './deals.scss'],
 })

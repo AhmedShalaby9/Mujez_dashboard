@@ -31,6 +31,11 @@ export interface Deal {
   unitValueMinor: string;
   details: Record<string, any>;
   version: number;
+  /** The version last approved; null until first approved. Compare to `version`
+   * to tell whether the deal was edited since its last approval. */
+  approvedVersion: number | null;
+  createdBy: string;
+  approvedBy: string | null;
   approvedAt: string | null;
   /** First approval as a contract; never changes afterwards. */
   contractedAt: string | null;

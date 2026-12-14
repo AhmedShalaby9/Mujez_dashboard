@@ -25,6 +25,7 @@ import {
 } from '../../../brokerage-deals-api.service';
 import { DealCommissionsApi, type CommissionEntry } from '../../../deal-commissions-api.service';
 import { CompanyUiState } from '../company-ui-state';
+import { salesMoney } from '../../../sales-api.service';
 
 type Upload = { kind: string; fileName: string; mimeType: string; data: string };
 const empty = () => ({
@@ -199,6 +200,34 @@ export class Deals {
     if (this.isBrokerage()) void this.refreshAll();
   }
   readonly financeNoteText = financeNoteText;
+  readonly salesMoney = salesMoney;
+  initials(name: string) {
+    return (name || '')
+      .replace(/&/g, '')
+      .split(' ')
+      .filter(Boolean)
+      .map((w) => w[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase();
+  }
+  kindLabel(kind: string) {
+    const x: Record<string, [string, string]> = {
+      eoi: ['EOI', 'إبداء الاهتمام'],
+      reservation: ['Reservation', 'الحجز'],
+      contract: ['Contract', 'العقد'],
+      id_copy: ['ID copy', 'صورة البطاقة'],
+      other: ['Other', 'أخرى'],
+    };
+    const value = x[kind] ?? [kind, kind];
+    return this.t(value[0], value[1]);
+  }
+  mimeLabel(mime: string) {
+    if (mime === 'application/pdf') return 'PDF';
+    if (mime === 'image/jpeg') return 'JPG';
+    if (mime === 'image/png') return 'PNG';
+    return 'DOC';
+  }
   t(en: string, ar: string) {
     return this.ar() ? ar : en;
   }
@@ -413,8 +442,15 @@ export class Deals {
     );
     return location.origin + path;
   }
+  /** Deal-details page: active tab, reject-reason composer, national ID reveal. */
+  readonly tab = signal<'over' | 'client' | 'files' | 'hist'>('over');
+  readonly rejOpen = signal(false);
+  readonly nidShown = signal(false);
   async open(id: string) {
     this.dealCommissions.set([]);
+    this.tab.set('over');
+    this.rejOpen.set(false);
+    this.nidShown.set(false);
     try {
       this.selected.set(await this.api.detail(id));
       this.error.set('');
@@ -425,6 +461,190 @@ export class Deals {
       this.dealCommissions.set((await this.commissionsApi.list({ dealId: id })).items);
     } catch {
       /* commission status is a nice-to-have on this panel; the deal itself already loaded */
+    }
+  }
+  /** Status / approval pill colors, matched to the design: [background, text]. */
+  private readonly STATUS_COLORS: Record<string, [string, string]> = {
+    eoi: ['#E3ECF8', '#1F4E8C'],
+    reservation: ['#FDF3DC', '#8A5A14'],
+    contracted: ['#EEF6DA', '#2F4A0A'],
+    cancelled: ['#F8E1DC', '#9A3422'],
+    pending: ['#FDF3DC', '#8A5A14'],
+    approved: ['#EEF6DA', '#2F4A0A'],
+    rejected: ['#F8E1DC', '#9A3422'],
+  };
+  pillColor(s: string) {
+    return this.STATUS_COLORS[s] ?? ['#F1F1ED', '#45454A'];
+  }
+  fmtDate(v?: string | null) {
+    if (!v) return '—';
+    try {
+      return new Intl.DateTimeFormat(this.ar() ? 'ar-EG-u-nu-latn' : 'en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }).format(new Date(v));
+    } catch {
+      return v;
+    }
+  }
+  fmtDateTime(v?: string | null) {
+    if (!v) return '—';
+    try {
+      return (
+        this.fmtDate(v) +
+        ' · ' +
+        new Intl.DateTimeFormat(this.ar() ? 'ar-EG-u-nu-latn' : 'en-GB', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(v))
+      );
+    } catch {
+      return v;
+    }
+  }
+  /** Plain, non-compact "EGP 14,800,000" form, for the exact figure under the
+   * compact stat value. */
+  fullMoney(minor?: string | null) {
+    const value = Number(minor);
+    if (minor == null || minor === '' || !Number.isFinite(value)) return '—';
+    const n = (value / 100).toLocaleString('en-US');
+    return this.ar() ? `${n} ج.م` : `EGP ${n}`;
+  }
+  downPaymentMinor(d: Deal) {
+    const pct = Number(d.details['downPaymentPercent']) || 0;
+    const value = Number(d.unitValueMinor) || 0;
+    return Math.round((value * pct) / 100);
+  }
+  /** The 3-step EOI / Reservation / Contract tracker at the top of the page. */
+  stageSteps(d: Deal) {
+    const canc = d.status === 'cancelled';
+    const stepN = d.status === 'eoi' ? 0 : d.status === 'reservation' ? 1 : 2;
+    const resDate = this.fmtDate(d.details['reservationDate']);
+    const rows: [string, string][] = [
+      [this.t('EOI', 'إبداء اهتمام'), resDate],
+      [this.t('Reservation', 'الحجز'), d.status === 'eoi' ? this.t('not yet', 'لم يتم') : resDate],
+      [
+        this.t('Contract', 'العقد'),
+        d.contractedAt
+          ? this.fmtDate(d.contractedAt)
+          : canc
+            ? this.t('cancelled', 'ملغاة')
+            : this.t('expected ', 'متوقع ') + this.fmtDate(d.details['expectedContractDate']),
+      ],
+    ];
+    return rows.map((g, k) => {
+      const done = canc ? k <= 1 : k < stepN || (k === stepN && d.status === 'contracted');
+      const cur = !canc && k === stepN && d.status !== 'contracted';
+      return {
+        n: done ? '✓' : String(k + 1),
+        label: g[0],
+        sub: g[1],
+        bg: done ? '#111113' : cur ? '#C8F169' : '#fff',
+        fg: done ? '#C8F169' : '#111113',
+        bd: done || cur ? '#111113' : '#D6D6D0',
+        lc: done || cur ? '#111113' : '#8A8A90',
+        line: k < 2,
+        lineC: (canc ? k < 1 : k < stepN) ? '#111113' : '#D6D6D0',
+      };
+    });
+  }
+  /** Status/finance banners shown under the header card. */
+  banners(d: Deal) {
+    const canApprove = !!this.options()?.canApprove;
+    const edited =
+      d.approvedVersion != null && d.version > d.approvedVersion && d.approvalStatus === 'approved';
+    return [
+      d.status === 'cancelled'
+        ? {
+            bg: '#F8E1DC',
+            fg: '#9A3422',
+            t: this.t('Deal cancelled', 'الصفقة ملغاة'),
+            d: d.financeReversedAt
+              ? this.t(
+                  `Finance reversed ${this.fmtDateTime(d.financeReversedAt)}. Commissions on this deal were reversed.`,
+                  `تم عكس القيود المالية ${this.fmtDateTime(d.financeReversedAt)}. وتم عكس عمولات الصفقة.`,
+                )
+              : this.t(
+                  'Commissions on this deal were reversed.',
+                  'تم عكس عمولات الصفقة.',
+                ),
+          }
+        : null,
+      d.approvalStatus === 'rejected' && d.rejectionReason
+        ? {
+            bg: '#F8E1DC',
+            fg: '#9A3422',
+            t: this.t('Rejected', 'مرفوضة'),
+            d: d.rejectionReason,
+          }
+        : null,
+      d.approvalStatus === 'pending'
+        ? {
+            bg: '#FDF3DC',
+            fg: '#8A5A14',
+            t: canApprove
+              ? this.t('Waiting for your approval', 'بانتظار اعتمادك')
+              : this.t('Waiting for Sales Admin approval', 'بانتظار اعتماد مسؤول المبيعات'),
+            d: this.t(
+              `Submitted by ${d.agent} · version ${d.version}`,
+              `أرسلها ${d.agent} · النسخة ${d.version}`,
+            ),
+          }
+        : null,
+      edited
+        ? {
+            bg: '#E3ECF8',
+            fg: '#1F4E8C',
+            t: this.t(
+              `Edited after approval · now v${d.version}`,
+              `تم التعديل بعد الاعتماد · النسخة ${d.version}`,
+            ),
+            d: this.t(
+              `Reports and commissions still use approved v${d.approvedVersion}. See History for what changed.`,
+              `التقارير والعمولات ما زالت تعتمد النسخة ${d.approvedVersion}. راجع السجل لمعرفة ما تغيّر.`,
+            ),
+          }
+        : null,
+      canApprove && d.financeNote
+        ? {
+            bg: '#FDF3DC',
+            fg: '#8A5A14',
+            t: this.t('Finance note', 'ملاحظة مالية'),
+            d: this.financeNoteText(d.financeNote, this.t.bind(this)),
+          }
+        : null,
+    ].filter((b): b is { bg: string; fg: string; t: string; d: string } => !!b);
+  }
+  maskedNid(v: string) {
+    if (!v) return '—';
+    return this.nidShown() ? v : v.slice(0, 1) + ' •••••••••• ' + v.slice(-3);
+  }
+  telLink(phone: string) {
+    return 'tel:' + phone.replace(/[^+\d]/g, '');
+  }
+  waLink(phone: string) {
+    return 'https://wa.me/' + phone.replace(/[^\d]/g, '');
+  }
+  /** Who created / approved the deal, resolved from people we already know by
+   * name; falls back to a generic role label (they're usually an owner or
+   * Sales Admin, not one of the agents this view otherwise lists). */
+  personName(userId: string | null) {
+    if (!userId) return '—';
+    if (userId === this.selected()?.agentId) return this.selected()?.agent ?? '—';
+    const agent = this.options()?.agents.find((a) => a.id === userId);
+    if (agent) return agent.name;
+    return this.t('Company admin / Sales Admin', 'مالك الشركة / مسؤول المبيعات');
+  }
+  /** Jump straight to the Documents step of the edit wizard, to upload or
+   * replace a file without re-entering the rest of the deal. */
+  openFilesStep() {
+    if (!this.selected()) return;
+    this.editDeal();
+    while (this.step() < 4) {
+      const at = this.step();
+      this.next();
+      if (this.step() === at) break;
     }
   }
   canConvert(d: Deal) {

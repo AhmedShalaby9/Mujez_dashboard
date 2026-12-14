@@ -30,6 +30,7 @@ const lead: SalesLead = {
   updatedAt: '2026-10-29T10:00:00Z',
   sample: false,
   opportunity: null,
+  tags: [],
 };
 const user = () =>
   signal({

@@ -9,6 +9,8 @@ export interface User {
   roles?: string[];
   rolesVersion?: number;
   roleName?: { en: string; ar: string };
+  /** The job title HR set on the employee; shown instead of the role name when set. */
+  jobTitle?: string | null;
   permissions: string[];
   pool: string;
   /** Company-user read scope: 'own' (e.g. a plain sales agent) sees only their own records. */

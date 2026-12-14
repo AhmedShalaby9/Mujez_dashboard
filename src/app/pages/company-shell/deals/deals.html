@@ -78,10 +78,16 @@
                   <dd>{{ d.agent }}</dd>
                 </div>
                 @for (f of detailFields; track f[0]) {
-                  @if (d.details[f[0]]) {
+                  @if (d.details[f[0]] || (f[0] === 'deliveryYears' && readyToMove(d.details[f[0]]))) {
                     <div>
                       <dt>{{ t(f[1], f[2]) }}</dt>
-                      <dd>{{ d.details[f[0]] }}</dd>
+                      <dd>
+                        {{
+                          f[0] === 'deliveryYears' && readyToMove(d.details[f[0]])
+                            ? t('0 · Ready to move', '0 · استلام فوري')
+                            : d.details[f[0]]
+                        }}
+                      </dd>
                     </div>
                   }
                 }
@@ -568,7 +574,13 @@
                     min="0"
                     [(ngModel)]="form.details['deliveryYears']"
                     [placeholder]="t('e.g. 3', 'مثال: 3')"
-                /></label>
+                  />
+                  @if (readyToMove(form.details['deliveryYears'])) {
+                    <small class="hint">{{
+                      t('0 means ready to move', '0 يعني استلام فوري (جاهز للسكن)')
+                    }}</small>
+                  }</label
+                >
                 <label
                   >{{ t('Payment plan (years) *', 'خطة السداد (سنوات) *')
                   }}<input

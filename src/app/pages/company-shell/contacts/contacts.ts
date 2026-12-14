@@ -2,6 +2,7 @@ import { PersonPicker } from '../../../shared/person-picker';
 import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { PhoneInput } from '../../../phone-input';
 import { CompanyUiState } from '../company-ui-state';
 import { AuthService } from '../../../auth.service';
 import {
@@ -22,7 +23,7 @@ interface Activity {
 
 @Component({
   selector: 'app-contacts',
-  imports: [PersonPicker, FormsModule],
+  imports: [PersonPicker, FormsModule, PhoneInput],
   templateUrl: './contacts.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

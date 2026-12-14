@@ -294,6 +294,9 @@ export class AiAction implements OnInit {
 export function egyptPhone(raw: string) {
   const d = String(raw).replace(/\D/g, '');
   if (!d) return '';
+  // Already international ("+44…" / "0044…"): keep its own country.
+  if (/^\s*(\+|00)/.test(String(raw)) && !d.replace(/^00/, '').startsWith('20'))
+    return '+' + d.replace(/^00/, '');
   if (d.startsWith('20') && d.length >= 11) return '+' + d;
   if (d.startsWith('0') && d.length >= 10) return '+20' + d.slice(1);
   return '+20' + d;

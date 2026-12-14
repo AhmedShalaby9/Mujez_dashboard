@@ -803,17 +803,44 @@ export class ColdCalls {
     }
   }
   private markPotentialId = '';
-  async markPotential(row: any) {
-    if (this.saving()) return;
+  /** The cold call being marked as Potential, with its comment. */
+  readonly potentialFor = signal<any | null>(null);
+  potentialComment = '';
+  readonly potentialError = signal('');
+  /** The company asks for a comment when marking Potential. */
+  potentialRequired() {
+    return !!this.options().settings?.potentialCommentRequired;
+  }
+  markPotential(row: any) {
+    this.potentialComment = '';
+    this.potentialError.set('');
+    this.markPotentialId = crypto.randomUUID();
+    this.potentialFor.set(row);
+  }
+  closePotential() {
+    if (!this.saving()) this.potentialFor.set(null);
+  }
+  async confirmPotential() {
+    const row = this.potentialFor();
+    if (!row || this.saving()) return;
+    const comment = this.potentialComment.trim();
+    if (this.potentialRequired() && comment.length < 5) {
+      this.potentialError.set(
+        this.t('Write why this contact is potential.', 'اكتب ليه العميل ده محتمل.'),
+      );
+      return;
+    }
     this.saving.set(true);
     this.error.set('');
-    this.markPotentialId = crypto.randomUUID();
+    this.potentialError.set('');
     try {
       await this.auth.request('/api/v1/cold-calls/' + row.id + '/pipeline-status', {
         requestId: this.markPotentialId,
         version: row.version,
         status: 'potential',
+        ...(comment ? { comment } : {}),
       });
+      this.potentialFor.set(null);
       this.notice.set(
         this.t(
           'Moved onto the pipeline as Potential. It stays a cold call and never becomes a lead.',
@@ -821,6 +848,33 @@ export class ColdCalls {
         ),
       );
       await this.load();
+    } catch (e) {
+      this.potentialError.set((e as Error).message);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+  /** Admin / Sales Admin: whether marking Potential needs a comment. */
+  async setPotentialRequired(on: boolean) {
+    const now = this.options().settings ?? { version: 0 };
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      const saved = await this.auth.request('/api/v1/cold-calls/settings', {
+        requestId: crypto.randomUUID(),
+        potentialCommentRequired: on,
+        version: now.version,
+      });
+      this.options.update((o) => ({ ...o, settings: saved }));
+      this.notice.set(
+        on
+          ? this.t(
+              'Marking a cold call as Potential now needs a comment.',
+              'تحديد المكالمة كمحتمل محتاج تعليق دلوقتي.',
+            )
+          : this.t('A comment is now optional for Potential.', 'التعليق بقى اختياري للمحتمل.'),
+      );
     } catch (e) {
       this.error.set((e as Error).message);
     } finally {

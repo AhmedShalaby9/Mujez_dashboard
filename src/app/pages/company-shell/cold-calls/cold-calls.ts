@@ -620,7 +620,10 @@ export class ColdCalls {
         ...(this.sourceFilter ? { source: this.sourceFilter } : {}),
         ...(this.teamFilter ? { teamId: this.teamFilter } : {}),
       });
-      const r = await this.auth.request('/api/v1/cold-calls?' + p);
+      const [r] = await Promise.all([
+        this.auth.request('/api/v1/cold-calls?' + p),
+        this.loadPull(),
+      ]);
       if (n === this.serial) {
         this.rows.set(r.items);
         this.summary.set(r.summary ?? {});
@@ -875,6 +878,95 @@ export class ColdCalls {
             )
           : this.t('A comment is now optional for Potential.', 'التعليق بقى اختياري للمحتمل.'),
       );
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+  // ---- pull from the Team Leader's queue ----
+  /** Whether this person can pull a batch now (and why not). */
+  readonly pullState = signal<any | null>(null);
+  private pullRequest = crypto.randomUUID();
+  async loadPull() {
+    try {
+      this.pullState.set(await this.auth.request('/api/v1/cold-calls/pull'));
+    } catch {
+      this.pullState.set(null);
+    }
+  }
+  /** Shown to team members when their company pulls from the leader. */
+  showPull() {
+    const s = this.pullState();
+    return !!s?.enabled && !!s.leader;
+  }
+  pullHint() {
+    const s = this.pullState();
+    if (!s) return '';
+    if (s.reason === 'finish_batch')
+      return this.t(
+        `Call the rest of your last batch first: ${s.pending} of ${s.lastBatch} not called yet.`,
+        `كلّم باقي السحبة اللي فاتت الأول: ${s.pending} من ${s.lastBatch} لسه ما اتكلموش.`,
+      );
+    if (s.reason === 'empty')
+      return this.t(
+        `Nothing is waiting with ${s.leader?.name}.`,
+        `مفيش حاجة مستنية عند ${s.leader?.name}.`,
+      );
+    return this.t(
+      `${s.available} waiting with ${s.leader?.name} · you get up to ${s.batchSize} at a time.`,
+      `${s.available} مستنية عند ${s.leader?.name} · بتاخد لحد ${s.batchSize} كل مرة.`,
+    );
+  }
+  async pull() {
+    if (this.saving() || !this.pullState()?.canPull) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      const r = await this.auth.request('/api/v1/cold-calls/pull', {
+        requestId: this.pullRequest,
+      });
+      this.pullRequest = crypto.randomUUID();
+      this.notice.set(
+        this.t(
+          `Pulled ${r.pulled} cold calls from ${r.leader}.`,
+          `تم سحب ${r.pulled} مكالمة من ${r.leader}.`,
+        ),
+      );
+      await this.load();
+    } catch (e) {
+      this.pullRequest = crypto.randomUUID();
+      this.error.set((e as Error).message);
+      await this.loadPull();
+    } finally {
+      this.saving.set(false);
+    }
+  }
+  /** Admin / Sales Admin: members pull batches from their Team Leader. */
+  async savePull(patch: { pullEnabled?: boolean; pullBatchSize?: number }) {
+    const now = this.options().settings ?? { version: 0 };
+    if (this.saving()) return;
+    if (
+      patch.pullBatchSize !== undefined &&
+      !(
+        Number.isInteger(patch.pullBatchSize) &&
+        patch.pullBatchSize >= 1 &&
+        patch.pullBatchSize <= 500
+      )
+    ) {
+      this.error.set(this.t('Choose 1 to 500 per pull.', 'اختار من 1 لـ 500 في السحبة.'));
+      return;
+    }
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      const saved = await this.auth.request('/api/v1/cold-calls/settings', {
+        requestId: crypto.randomUUID(),
+        ...patch,
+        version: now.version,
+      });
+      this.options.update((o) => ({ ...o, settings: saved }));
+      this.notice.set(this.t('Pull settings saved.', 'تم حفظ إعدادات السحب.'));
     } catch (e) {
       this.error.set((e as Error).message);
     } finally {

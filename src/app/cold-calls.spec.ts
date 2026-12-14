@@ -411,3 +411,59 @@ describe('Cold calls that go back to their manager', () => {
     expect(request.mock.calls.some(([p]) => p.includes('assignment=returned'))).toBe(true);
   });
 });
+
+describe('Pulling cold calls from the Team Leader', () => {
+  it('shows the pull bar with what is waiting, pulls, and explains when it has to wait', async () => {
+    const { f, c, request } = await setup();
+    let state: any = {
+      enabled: true,
+      batchSize: 40,
+      leader: { id: 'lead', name: 'Ali Ayman' },
+      available: 25,
+      lastBatch: 0,
+      pending: 0,
+      canPull: true,
+      reason: null,
+    };
+    request.mockImplementation(async (path: string, body?: any): Promise<any> => {
+      if (path.endsWith('/cold-calls/pull') && body) {
+        state = {
+          ...state,
+          available: 0,
+          lastBatch: 25,
+          pending: 25,
+          canPull: false,
+          reason: 'finish_batch',
+        };
+        return { pulled: 25, leader: 'Ali Ayman' };
+      }
+      if (path.endsWith('/cold-calls/pull')) return state;
+      if (path.includes('options')) return { scope: 'own', canAssign: false, owners: [] };
+      return { items: [], total: 0 };
+    });
+    await c.load();
+    f.detectChanges();
+    const bar = () => f.nativeElement.querySelector('.pull-bar');
+    const text = () => bar().textContent.replace(/\s+/g, ' ');
+    expect(text()).toContain('25 waiting with Ali Ayman');
+    expect(text()).toContain('Pull 25 cold calls');
+    await c.pull();
+    expect(
+      request.mock.calls.some(([p, b]) => p.endsWith('/cold-calls/pull') && b?.requestId),
+    ).toBe(true);
+    expect(c.notice()).toContain('Pulled 25 cold calls from Ali Ayman');
+    f.detectChanges();
+    expect(text()).toContain('25 of 25 not called yet');
+    expect(bar().querySelector('button').disabled).toBe(true);
+  });
+  it('hides the pull bar when the company does not pull', async () => {
+    const { f, c, request } = await setup();
+    request.mockImplementation(async (path: string): Promise<any> => {
+      if (path.endsWith('/cold-calls/pull')) return { enabled: false, leader: null, reason: 'off' };
+      return { items: [], total: 0 };
+    });
+    await c.load();
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.pull-bar')).toBeNull();
+  });
+});

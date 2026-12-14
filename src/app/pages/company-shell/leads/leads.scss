@@ -162,7 +162,9 @@
   max-width: 280px;
 }
 table {
-  min-width: 1000px;
+  /* Wider than most screens: the table scrolls sideways inside its card
+     instead of squeezing the columns. */
+  min-width: 1160px;
 }
 tr.sel {
   background: #f4f4f1;
@@ -196,6 +198,12 @@ tr.sel {
   overflow: hidden;
   text-overflow: ellipsis;
   color: #45454a;
+}
+.project-cell {
+  max-width: 180px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .comment-cell {
   max-width: 220px;

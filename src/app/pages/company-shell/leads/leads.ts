@@ -67,6 +67,12 @@ export class Leads {
   readonly canProjects = computed(
     () => this.auth.user()?.permissions.includes('projects.read') ?? false,
   );
+  /** The lead's project in the page language (falls back to the other one). */
+  projectName(l: { project?: { name: { en: string; ar: string } } | null }) {
+    const n = l.project?.name;
+    if (!n) return '';
+    return this.t(n.en || n.ar, n.ar || n.en);
+  }
   readonly projects = signal<Array<{ id: string; name: { en: string; ar: string } }>>([]);
   readonly wantTypes = signal<string[]>([]);
   private linkedLead = '';

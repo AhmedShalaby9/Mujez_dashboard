@@ -452,6 +452,7 @@
               </th>
               <th>{{ t('Contact', 'العميل') }}</th>
               <th>{{ t('Wants', 'يبحث عن') }}</th>
+              <th>{{ t('Project', 'المشروع') }}</th>
               <th>{{ t('Budget', 'الميزانية') }}</th>
               <th>{{ t('Last comment', 'آخر تعليق') }}</th>
               <th>{{ isBrokerage() ? t('Status', 'الحالة') : t('Stage', 'المرحلة') }}</th>
@@ -493,6 +494,9 @@
                     }}</span
                     ><span class="clip">{{ want(l) || '—' }}</span>
                   </div>
+                </td>
+                <td class="muted project-cell" [attr.title]="projectName(l)">
+                  {{ projectName(l) || '—' }}
                 </td>
                 <td class="mono">{{ money(l.budgetMinor) }}</td>
                 <td class="muted comment-cell" [attr.title]="l.lastComment || ''">

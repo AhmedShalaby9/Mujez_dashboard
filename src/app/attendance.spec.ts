@@ -137,16 +137,6 @@ describe('Attendance workspace', () => {
       'status=',
     );
   });
-  it('lets a manager make check-out optional for the company', async () => {
-    const { f, c, request } = await setup('schedules');
-    expect(f.nativeElement.textContent).toContain('Check-out required');
-    expect(c.settings()?.checkoutRequired).toBe(true);
-    await c.setCheckoutRequired(false);
-    const call = request.mock.calls.find((x) => x[0] === '/api/v1/attendance/settings' && x[1]);
-    expect(call?.[1]).toMatchObject({ checkoutRequired: false });
-    f.detectChanges();
-    expect(f.nativeElement.textContent).toContain('Check-out is optional');
-  });
   it('saves versioned templates and department assignments, keeping failed forms available', async () => {
     const { c, request } = await setup('schedules');
     c.editSchedule(c.schedules()[0]);

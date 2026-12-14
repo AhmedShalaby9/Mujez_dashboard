@@ -21,48 +21,15 @@
       }
     </div>
     @if (options().canConfigure) {
-      <label class="pot-setting">
-        <input
-          type="checkbox"
-          [checked]="potentialRequired()"
-          [disabled]="saving()"
-          (change)="setPotentialRequired($any($event.target).checked)"
-        />
+      <p class="muted settings-moved">
         {{
           t(
-            'Require a comment to mark a cold call as Potential',
-            'لازم تعليق عشان المكالمة تتحدد كمحتمل'
+            'The comment rule for Potential and pulling from the Team Leader are in Settings.',
+            'قاعدة التعليق للمحتمل والسحب من التيم ليدر بقوا في الإعدادات.'
           )
         }}
-      </label>
-      <div class="pot-setting">
-        <label class="pot-setting__check">
-          <input
-            type="checkbox"
-            [checked]="!!options().settings?.pullEnabled"
-            [disabled]="saving()"
-            (change)="savePull({ pullEnabled: $any($event.target).checked })"
-          />
-          {{
-            t(
-              'Team members pull cold calls from their Team Leader',
-              'أعضاء الفريق يسحبوا المكالمات من التيم ليدر بتاعهم'
-            )
-          }}
-        </label>
-        @if (options().settings?.pullEnabled) {
-          <label class="pot-setting__size"
-            >{{ t('Per pull', 'في كل سحبة') }}
-            <input
-              type="number"
-              min="1"
-              max="500"
-              [value]="options().settings?.pullBatchSize ?? 40"
-              [disabled]="saving()"
-              (change)="savePull({ pullBatchSize: +$any($event.target).value })"
-          /></label>
-        }
-      </div>
+        <a routerLink="/company/settings">{{ t('Open Settings', 'افتح الإعدادات') }}</a>
+      </p>
     }
     @if (showPull()) {
       <div class="pull-bar" [class.pull-bar--wait]="!pullState()?.canPull">

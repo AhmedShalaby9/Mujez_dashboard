@@ -857,33 +857,6 @@ export class ColdCalls {
       this.saving.set(false);
     }
   }
-  /** Admin / Sales Admin: whether marking Potential needs a comment. */
-  async setPotentialRequired(on: boolean) {
-    const now = this.options().settings ?? { version: 0 };
-    if (this.saving()) return;
-    this.saving.set(true);
-    this.error.set('');
-    try {
-      const saved = await this.auth.request('/api/v1/cold-calls/settings', {
-        requestId: crypto.randomUUID(),
-        potentialCommentRequired: on,
-        version: now.version,
-      });
-      this.options.update((o) => ({ ...o, settings: saved }));
-      this.notice.set(
-        on
-          ? this.t(
-              'Marking a cold call as Potential now needs a comment.',
-              'تحديد المكالمة كمحتمل محتاج تعليق دلوقتي.',
-            )
-          : this.t('A comment is now optional for Potential.', 'التعليق بقى اختياري للمحتمل.'),
-      );
-    } catch (e) {
-      this.error.set((e as Error).message);
-    } finally {
-      this.saving.set(false);
-    }
-  }
   // ---- pull from the Team Leader's queue ----
   /** Whether this person can pull a batch now (and why not). */
   readonly pullState = signal<any | null>(null);
@@ -938,37 +911,6 @@ export class ColdCalls {
       this.pullRequest = crypto.randomUUID();
       this.error.set((e as Error).message);
       await this.loadPull();
-    } finally {
-      this.saving.set(false);
-    }
-  }
-  /** Admin / Sales Admin: members pull batches from their Team Leader. */
-  async savePull(patch: { pullEnabled?: boolean; pullBatchSize?: number }) {
-    const now = this.options().settings ?? { version: 0 };
-    if (this.saving()) return;
-    if (
-      patch.pullBatchSize !== undefined &&
-      !(
-        Number.isInteger(patch.pullBatchSize) &&
-        patch.pullBatchSize >= 1 &&
-        patch.pullBatchSize <= 500
-      )
-    ) {
-      this.error.set(this.t('Choose 1 to 500 per pull.', 'اختار من 1 لـ 500 في السحبة.'));
-      return;
-    }
-    this.saving.set(true);
-    this.error.set('');
-    try {
-      const saved = await this.auth.request('/api/v1/cold-calls/settings', {
-        requestId: crypto.randomUUID(),
-        ...patch,
-        version: now.version,
-      });
-      this.options.update((o) => ({ ...o, settings: saved }));
-      this.notice.set(this.t('Pull settings saved.', 'تم حفظ إعدادات السحب.'));
-    } catch (e) {
-      this.error.set((e as Error).message);
     } finally {
       this.saving.set(false);
     }

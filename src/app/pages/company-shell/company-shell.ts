@@ -96,6 +96,8 @@ const COMPANY_ICONS: Record<string, string> = {
   'team-attendance': 'M5 3h14v18H5zM8 12l3 3 5-6',
   'hr/attendance': 'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16',
   'hr/work-schedules': 'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16',
+  settings:
+    'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   'my-leave': 'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16',
   'leave-approvals': 'M5 3h14v18H5zM8 12l3 3 5-6',
   'hr/leave': 'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16',
@@ -251,6 +253,7 @@ const EN_NAV: NavEntry[] = [
   { kind: 'head', label: 'Administration' },
   // Lead Routing is hidden for now (commented out, not deleted).
   // { kind: 'item', label: 'Lead Routing', path: 'lead-routing' },
+  { kind: 'item', label: 'Settings', path: 'settings' },
   { kind: 'item', label: 'Audit Log', path: 'audit-log' },
   { kind: 'item', label: 'Team', path: 'team' },
   { kind: 'item', label: 'Commission Scheme', path: 'commission-scheme' },
@@ -317,6 +320,7 @@ const AR_NAV: NavEntry[] = [
   { kind: 'item', label: 'مستندات الموظفين', path: 'hr/documents' },
   { kind: 'head', label: 'الإدارة' },
   // { kind: 'item', label: 'توزيع العملاء', path: 'lead-routing' },
+  { kind: 'item', label: 'الإعدادات', path: 'settings' },
   { kind: 'item', label: 'سجل التدقيق', path: 'audit-log' },
   { kind: 'item', label: 'الفريق', path: 'team' },
   { kind: 'item', label: 'مخطط العمولة', path: 'commission-scheme' },
@@ -472,6 +476,15 @@ export class CompanyShell {
       if (item.path === 'ai-analytics' && !aiModuleEnabled(u)) return false;
       if (item.path === 'ai') return aiChatAvailable(u);
       if (item.path === 'dashboard') return hasCrmWorkspace(u);
+      // Company settings: the company admin, a Sales Admin (cold-call rules)
+      // or whoever manages attendance.
+      if (item.path === 'settings')
+        return (
+          !u?.workspace &&
+          ((u?.pool === 'company_admin' && perms.includes('leads.manage')) ||
+            (u?.roles ?? [u?.role]).includes('sales_admin') ||
+            (attendanceEnabled(u) && managesAttendance(u)))
+        );
       if (item.path === 'employee') return employeeArea(u);
       // Attendance also runs as its own module, without the rest of HR.
       if (['my-attendance', 'hr/attendance', 'hr/work-schedules'].includes(item.path)) {

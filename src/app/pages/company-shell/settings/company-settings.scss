@@ -1,0 +1,69 @@
+.group {
+  margin: 24px 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.group:first-of-type {
+  margin-top: 8px;
+}
+/* One setting: what it does on the left, its control on the right. */
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+}
+.setting h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.setting p {
+  margin: 0 0 4px;
+  max-width: 640px;
+}
+.setting__controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.setting .size input {
+  width: 96px;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.location-dialog {
+  width: min(820px, calc(100vw - 32px));
+}
+.location-link {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.location-link .field {
+  flex: 1 1 320px;
+}
+.location-numbers {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+@media (max-width: 640px) {
+  .setting {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -151,14 +151,12 @@ import { majorAmount, minorAmount } from './sales-api.service';
                   (ngModelChange)="changed()"
                 />
               </label>
+            }
+            @if (kind() === 'project') {
+              <!-- Shown for every company; optional for now. -->
               <label class="field">
                 <span>{{ t('Location', 'الموقع') }}</span>
-                <input
-                  name="location"
-                  [(ngModel)]="form.location"
-                  required
-                  (ngModelChange)="changed()"
-                />
+                <input name="location" [(ngModel)]="form.location" (ngModelChange)="changed()" />
               </label>
               <label class="field">
                 <span>{{ t('Location in Arabic', 'الموقع بالعربية') }}</span>
@@ -517,7 +515,7 @@ export class InventoryEditor implements OnInit {
           developer: f.developer,
           developerAr: this.brokerage() ? undefined : f.developerAr || undefined,
           ...(this.brokerage() ? { developerId: f.developerId || undefined } : {}),
-          location: f.location,
+          location: f.location?.trim() || undefined,
           locationAr: f.locationAr || undefined,
           segment: f.segment,
         });

@@ -99,16 +99,12 @@
         }
         <label class="field"
           ><span>{{ t('Phone', 'الهاتف') }}</span
-          ><input
+          ><app-phone-input
             name="phone"
-            type="tel"
-            dir="ltr"
             [(ngModel)]="form.phone"
-            maxlength="30"
-            autocomplete="tel"
-            placeholder="01012345678"
             [disabled]="!me.canEdit"
-        /></label>
+          ></app-phone-input
+        ></label>
         <label class="field"
           ><span>{{ t('Birth date', 'تاريخ الميلاد') }}</span
           ><input

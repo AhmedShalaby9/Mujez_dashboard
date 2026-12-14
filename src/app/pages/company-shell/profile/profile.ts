@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PhoneInput } from '../../../phone-input';
 import { AuthService } from '../../../auth.service';
 import { ProfileStore, type MyProfile } from '../../../profile-store';
 import { CompanyUiState } from '../company-ui-state';
@@ -8,7 +9,7 @@ import { CompanyUiState } from '../company-ui-state';
  * date, gender and photo. The company admin sees it read-only. */
 @Component({
   selector: 'app-my-profile',
-  imports: [FormsModule],
+  imports: [FormsModule, PhoneInput],
   templateUrl: './profile.html',
   styleUrls: ['../../admin-shell/admin-ui.scss', '../company-ui.scss', './profile.scss'],
 })

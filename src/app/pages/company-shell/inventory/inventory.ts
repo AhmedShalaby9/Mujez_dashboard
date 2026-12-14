@@ -2,6 +2,7 @@ import { CompactAmountDirective } from '../../../compact-amount.directive';
 import { compactMoney, compactAmountInput, parseCompactAmount } from '../../../compact-numbers';
 import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PhoneInput } from '../../../phone-input';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, combineLatest } from 'rxjs';
 import {
@@ -49,7 +50,7 @@ interface Draft {
 }
 @Component({
   selector: 'app-inventory',
-  imports: [CompactAmountDirective, FormsModule, RouterLink],
+  imports: [CompactAmountDirective, FormsModule, PhoneInput, RouterLink],
   templateUrl: './inventory.html',
   styleUrls: ['./inventory.scss', '../../admin-shell/admin-ui.scss'],
 })

@@ -971,22 +971,13 @@
                     }
                   </select>
                 } @else if (field.type === 'egypt-phone') {
-                  <span class="office-phone" dir="ltr"
-                    ><span aria-hidden="true">+20</span
-                    ><input
-                      type="tel"
-                      inputmode="numeric"
-                      autocomplete="tel-national"
-                      name="ownerPhone"
-                      [(ngModel)]="form.ownerPhone"
-                      required
-                      pattern="[1-9][0-9]{8,9}"
-                      minlength="9"
-                      maxlength="10"
-                      [attr.aria-label]="t('Owner phone after +20', 'رقم المالك بعد +20')"
-                      placeholder="1001234567"
-                      [disabled]="saving()"
-                  /></span>
+                  <app-phone-input
+                    name="ownerPhone"
+                    [(ngModel)]="form.ownerPhone"
+                    required
+                    [ariaLabel]="t('Owner phone', 'رقم المالك')"
+                    [disabled]="saving()"
+                  ></app-phone-input>
                 } @else if (field.type === 'textarea') {
                   <textarea
                     [name]="field.key"

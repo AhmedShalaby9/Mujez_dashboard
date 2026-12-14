@@ -177,6 +177,48 @@ describe('Connected company inventory', () => {
   });
 });
 
+describe('Brokerage project developer', () => {
+  it('picks the project developer from the company list and saves its id', async () => {
+    const a: any = api();
+    const get = a.get;
+    a.get = async (path: string, q: any) =>
+      path === 'brokerage/developers'
+        ? [
+            { id: 'd1', name: 'Palm Developments' },
+            { id: 'd2', name: 'Nile Homes' },
+          ]
+        : get(path, q);
+    await TestBed.configureTestingModule({
+      imports: [InventoryEditor],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: { user: signal({ permissions, company: { type: 'brokerage' } }) },
+        },
+        { provide: InventoryApi, useValue: a },
+      ],
+    }).compileComponents();
+    const f = TestBed.createComponent(InventoryEditor);
+    f.componentRef.setInput('kind', 'project');
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    const c = f.componentInstance;
+    const select = f.nativeElement.querySelector('select[name="developerId"]');
+    expect(select.textContent).toContain('Nile Homes');
+    expect(f.nativeElement.querySelector('input[name="developerAr"]')).toBeNull();
+    c.form = { ...c.form, code: 'NEW', name: 'New project', location: 'Cairo' };
+    await c.save();
+    expect(c.error()).toContain('developer');
+    c.form.developerId = 'd2';
+    c.pickDeveloper('d2');
+    await c.save();
+    const call = a.calls.find((x: any) => x.path === 'projects' && x.b);
+    expect(call.b).toMatchObject({ developerId: 'd2', developer: 'Nile Homes' });
+  });
+});
+
 describe('Catalog and inventory navigation boundaries', () => {
   it('opens private contract unit links through tenant inventory while old catalog detail links retain their UUID', async () => {
     const a = api();

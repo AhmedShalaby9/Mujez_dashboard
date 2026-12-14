@@ -240,22 +240,25 @@ describe('Real estate office workflow', () => {
   });
 });
 
-it('uses a fixed Egyptian prefix and one owner number with a managed city selection', async () => {
+it('takes one owner number from any country, with no length limit, and a managed city selection', async () => {
   const { c, f, request } = await setup('properties');
   c.begin('property');
   f.detectChanges();
   await f.whenStable();
   f.detectChanges();
-  const phone = f.nativeElement.querySelector('input[name="ownerPhone"]');
+  const phone = f.nativeElement.querySelector('app-phone-input[name="ownerPhone"] input');
   expect(phone.type).toBe('tel');
-  expect(phone.maxLength).toBe(10);
+  expect(phone.maxLength).toBe(-1);
+  expect(
+    f.nativeElement.querySelector('app-phone-input[name="ownerPhone"] select').textContent,
+  ).toContain('Qatar +974');
   expect(f.nativeElement.querySelector('textarea[name="ownerPhones"]')).toBeNull();
   expect(f.nativeElement.querySelector('select[name="cityId"]')).not.toBeNull();
   c.form = {
     ...c.form,
     title: 'Real apartment',
     ownerName: 'Real owner',
-    ownerPhone: '1001234567',
+    ownerPhone: '+97412345',
     cityId: 'city',
     areaName: 'Maadi',
     address: 'Street 1',
@@ -265,7 +268,7 @@ it('uses a fixed Egyptian prefix and one owner number with a managed city select
   await c.save();
   expect(
     request.mock.calls.find(([p, b]) => p.endsWith('/properties') && b)?.[1].data,
-  ).toMatchObject({ ownerPhones: ['+201001234567'], cityId: 'city' });
+  ).toMatchObject({ ownerPhones: ['+97412345'], cityId: 'city' });
 });
 
 it('shows compact filters and saves a clinic installment listing with unit details', async () => {

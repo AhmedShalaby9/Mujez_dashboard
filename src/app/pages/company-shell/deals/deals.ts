@@ -26,6 +26,7 @@ import {
 import { DealCommissionsApi, type CommissionEntry } from '../../../deal-commissions-api.service';
 import { CompanyUiState } from '../company-ui-state';
 import { salesMoney } from '../../../sales-api.service';
+import { compactNumber } from '../../../compact-numbers';
 
 type Upload = { kind: string; fileName: string; mimeType: string; data: string };
 const empty = () => ({
@@ -510,6 +511,15 @@ export class Deals {
     if (minor == null || minor === '' || !Number.isFinite(value)) return '—';
     const n = (value / 100).toLocaleString('en-US');
     return this.ar() ? `${n} ج.م` : `EGP ${n}`;
+  }
+  /** Rounded "EGP 8.34m" headline form; unlike salesMoney()/compactMoney(),
+   * which keep every minor-unit digit (so large amounts come out as long as
+   * the full number and overflow the stat tile), this always rounds to 2
+   * decimal places. */
+  roundedMoney(minor?: string | null) {
+    const value = Number(minor);
+    if (minor == null || minor === '' || !Number.isFinite(value)) return '—';
+    return (this.ar() ? '' : 'EGP ') + compactNumber(value / 100) + (this.ar() ? ' ج.م' : '');
   }
   downPaymentMinor(d: Deal) {
     const pct = Number(d.details['downPaymentPercent']) || 0;

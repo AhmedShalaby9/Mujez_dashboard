@@ -762,10 +762,13 @@ button {
   min-width: 0;
 }
 .dd-big {
+  display: block;
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dd-stages {
   list-style: none;

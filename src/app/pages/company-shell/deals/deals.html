@@ -34,12 +34,12 @@
             <div style="flex: 1 1 420px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
               <div class="dd-stat">
                 <span class="dd-lbl">{{ t('Unit value', 'قيمة الوحدة') }}</span>
-                <span class="dd-big">{{ salesMoney(d.unitValueMinor) }}</span>
+                <span class="dd-big">{{ roundedMoney(d.unitValueMinor) }}</span>
                 <span class="dd-lbl mono">{{ fullMoney(d.unitValueMinor) }}</span>
               </div>
               <div class="dd-stat">
                 <span class="dd-lbl">{{ t('Down payment', 'المقدم') }}</span>
-                <span class="dd-big">{{ salesMoney(downPaymentMinor(d).toString()) }}</span>
+                <span class="dd-big">{{ roundedMoney(downPaymentMinor(d).toString()) }}</span>
                 <span class="dd-lbl">{{ d.details['downPaymentPercent'] || 0 }}% · {{ d.details['paymentPlanYears'] || '—' }}{{ t('-year plan', ' سنوات') }}</span>
               </div>
               <div class="dd-stat">

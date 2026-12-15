@@ -677,6 +677,10 @@ export class Deals {
       if (this.step() === at) break;
     }
   }
+  /** Finance staff read deals but don't create or edit them. */
+  canWrite() {
+    return !!this.auth.user()?.permissions?.includes('leads.manage');
+  }
   canConvert(d: Deal) {
     return (
       (d.status === 'eoi' || d.status === 'reservation') &&

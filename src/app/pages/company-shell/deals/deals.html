@@ -242,7 +242,9 @@
                   </table>
                 </div>
                 <div class="dd-pad" style="border-top: 1px solid #f1f1ed">
-                  <button type="button" (click)="openFilesStep()" class="dd-drop">{{ t('Upload or replace a document →', 'رفع أو استبدال مستند ←') }}</button>
+                  @if (canWrite()) {
+                    <button type="button" (click)="openFilesStep()" class="dd-drop">{{ t('Upload or replace a document →', 'رفع أو استبدال مستند ←') }}</button>
+                  }
                 </div>
               </section>
             }
@@ -394,7 +396,9 @@
               </div>
             </section>
             <div style="display: flex; align-items: center; gap: 8px">
-              <button type="button" (click)="editDeal()" class="dd-ghost">{{ t('Edit deal', 'تعديل الصفقة') }}</button>
+              @if (canWrite()) {
+                <button type="button" (click)="editDeal()" class="dd-ghost">{{ t('Edit deal', 'تعديل الصفقة') }}</button>
+              }
               <p class="dd-lbl" style="margin: 0 4px">{{ t('Deal', 'صفقة') }} {{ d.id.slice(0, 8) }} · {{ t('updated', 'آخر تحديث') }} {{ fmtDateTime(d.updatedAt) }}</p>
             </div>
           </aside>
@@ -424,7 +428,9 @@
             }}
           </p>
         </div>
-        <button class="primary" (click)="newDeal()">＋ {{ t('New deal', 'صفقة جديدة') }}</button>
+        @if (canWrite()) {
+          <button class="primary" (click)="newDeal()">＋ {{ t('New deal', 'صفقة جديدة') }}</button>
+        }
       </header>
       <section class="panel toolbar">
         <div class="view-switch">

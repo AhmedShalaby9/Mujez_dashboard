@@ -430,7 +430,10 @@ export const companyGuard: CanActivateFn = async (route) => {
   if (route.data['ownerOnly'] && (!isOwner || isWorkspace))
     return router.parseUrl(companyHomePath(u));
   return isOwner || isWorkspace || isEmployee
-    ? !route.data['permission'] || u?.permissions.includes(route.data['permission'])
+    ? !route.data['permission'] ||
+      u?.permissions.includes(route.data['permission']) ||
+      // Deals and commissions: Finance reads them (read only) to book and pay.
+      (route.data['financeReadable'] && hasAccountingAccess(u))
       ? true
       : router.parseUrl(companyHomePath(u))
     : router.createUrlTree(['/']);

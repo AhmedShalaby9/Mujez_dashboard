@@ -542,17 +542,17 @@ export const routes: Routes = [
       },
       {
         path: 'deals',
-        data: { permission: 'leads.read' },
+        data: { permission: 'leads.read', financeReadable: true },
         loadComponent: () => import('./pages/company-shell/deals/deals').then((m) => m.Deals),
       },
       {
         path: 'deals/:id',
-        data: { permission: 'leads.read' },
+        data: { permission: 'leads.read', financeReadable: true },
         loadComponent: () => import('./pages/company-shell/deals/deals').then((m) => m.Deals),
       },
       {
         path: 'deal-commissions',
-        data: { permission: 'leads.read' },
+        data: { permission: 'leads.read', financeReadable: true },
         loadComponent: () =>
           import('./pages/company-shell/deal-commissions/deal-commissions').then(
             (m) => m.DealCommissions,

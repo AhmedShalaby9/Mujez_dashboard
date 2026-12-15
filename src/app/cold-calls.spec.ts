@@ -101,9 +101,96 @@ describe('Cold calls', () => {
     expect(request.mock.calls.some(([p]) => p === '/api/v1/leads')).toBe(false);
     const form = request.mock.calls.find(([p]) => p.endsWith('/import'))![1] as FormData;
     expect(form.get('requestId')).toBeTruthy();
-    expect(form.get('nameColumn')).toBe('1');
-    expect(form.get('phoneColumn')).toBe('2');
+    expect(JSON.parse(form.get('sheets') as string)).toEqual([
+      { sheet: 1, nameColumn: 1, phoneColumn: 2 },
+    ]);
     expect(form.get('source')).toBe('Exhibition 2026');
+  });
+  it('a workbook with several sheets: choose the sheets, map each one, within 6,000 rows', async () => {
+    const { f, c, request } = await setup();
+    const base = request.getMockImplementation()!;
+    request.mockImplementation(async (path: string, body?: any) =>
+      path.includes('/columns')
+        ? {
+            maxRows: 6000,
+            sheets: [
+              {
+                index: 1,
+                name: 'October',
+                columns: [
+                  { index: 1, label: 'name' },
+                  { index: 2, label: 'phone' },
+                  { index: 3, label: 'project' },
+                ],
+                sample: [['Mona', '01070000001', 'Mivida']],
+                totalRows: 2500,
+                usable: true,
+              },
+              {
+                index: 2,
+                name: 'November',
+                columns: [
+                  { index: 1, label: 'mobile' },
+                  { index: 2, label: 'client' },
+                ],
+                sample: [['01070000003', 'Nour']],
+                totalRows: 3000,
+                usable: true,
+              },
+              {
+                index: 3,
+                name: 'December',
+                columns: [
+                  { index: 1, label: 'a' },
+                  { index: 2, label: 'b' },
+                ],
+                sample: [['x', 'y']],
+                totalRows: 1000,
+                usable: true,
+              },
+              { index: 4, name: 'Notes', columns: [], sample: [], totalRows: 1, usable: false },
+            ],
+          }
+        : base(path, body),
+    );
+    await c.openImport();
+    await c.fileChanged({ target: { files: [new File(['x'], 'months.xlsx')] } } as any);
+    f.detectChanges();
+    expect(c.importStep()).toBe(2);
+    expect(f.nativeElement.textContent).toContain('Sheets to import');
+    expect(f.nativeElement.textContent).toContain('November');
+    // With several sheets nothing is chosen until the user picks.
+    expect(c.chosenSheets().length).toBe(0);
+    c.source = 'Months';
+    expect(c.canContinue()).toBe(false);
+
+    c.toggleSheet(1, true);
+    c.toggleSheet(2, true);
+    // Columns are guessed per sheet from its own headers.
+    c.sheetIndex.set(1);
+    expect([c.nameColumn, c.phoneColumn, c.projectColumn]).toEqual(['1', '2', '3']);
+    c.sheetIndex.set(2);
+    expect([c.nameColumn, c.phoneColumn]).toEqual(['2', '1']);
+    expect(c.chosenRows()).toBe(5500);
+    expect(c.canContinue()).toBe(true);
+
+    // A third sheet goes over 6,000 rows and has no recognisable headers.
+    c.toggleSheet(3, true);
+    f.detectChanges();
+    expect(c.chosenRows()).toBe(6500);
+    expect(c.canContinue()).toBe(false);
+    expect(f.nativeElement.textContent).toContain('more than 6,000 rows');
+    expect(c.unmappedSheets().map((s) => s.name)).toEqual(['December']);
+    c.toggleSheet(3, false);
+    expect(c.canContinue()).toBe(true);
+
+    c.confirmMapping();
+    await c.upload(true);
+    const form = request.mock.calls.find(([p]) => p.endsWith('/import'))![1] as FormData;
+    expect(JSON.parse(form.get('sheets') as string)).toEqual([
+      { sheet: 1, nameColumn: 1, phoneColumn: 2, projectColumn: 3 },
+      { sheet: 2, nameColumn: 2, phoneColumn: 1 },
+    ]);
   });
   it('marks a cold call as potential on the pipeline with a versioned request, never creating a lead', async () => {
     const { c, request } = await setup();

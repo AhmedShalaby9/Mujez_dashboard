@@ -29,6 +29,10 @@ export interface Deal {
   projectId: string;
   project: string;
   unitValueMinor: string;
+  /** The developer's commission in basis points (2.5% = 250). Approvers only. */
+  developerCommissionBps?: number | null;
+  /** Detail page, approvers: what to pre-fill (the developer's agreement or last rate). */
+  suggestedDeveloperCommissionBps?: number | null;
   details: Record<string, any>;
   version: number;
   /** The version last approved; null until first approved. Compare to `version`
@@ -107,11 +111,18 @@ export class BrokerageDealsApi {
       body,
     ) as Promise<Deal>;
   }
-  decide(id: string, version: number, decision: 'approved' | 'rejected', reason?: string) {
+  decide(
+    id: string,
+    version: number,
+    decision: 'approved' | 'rejected',
+    reason?: string,
+    developerCommissionBps?: number,
+  ) {
     return this.api.write(`brokerage/deals/${id}/decision`, {
       version,
       decision,
       reason,
+      developerCommissionBps,
     }) as Promise<Deal>;
   }
   createDeveloper(name: string) {
@@ -139,4 +150,16 @@ export class BrokerageDealsApi {
       code: string;
     }>;
   }
+}
+
+/** "2.5" (percent text) as basis points, or null when it is not between 0.01% and 100%. */
+export function percentToBps(v: string | number | null | undefined): number | null {
+  const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(',', '.'));
+  if (!Number.isFinite(n)) return null;
+  const bps = Math.round(n * 100);
+  return bps >= 1 && bps <= 10000 ? bps : null;
+}
+/** 250 → "2.5" */
+export function bpsToPercent(bps: number | null | undefined) {
+  return bps == null ? '' : String(bps / 100);
 }

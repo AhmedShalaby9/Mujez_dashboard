@@ -32,13 +32,18 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-async function setup(params: Record<string, string>, query: Record<string, string> = {}) {
+async function setup(
+  params: Record<string, string>,
+  query: Record<string, string> = {},
+  shown: any = deal,
+) {
   const list = vi.fn(async (_q?: Record<string, string>): Promise<any> => ({
     items: [deal],
     total: 1,
     summary: {},
   }));
-  const detail = vi.fn(async (): Promise<any> => deal);
+  const detail = vi.fn(async (): Promise<any> => shown);
+  const decide = vi.fn(async (): Promise<any> => ({ ...shown, approvalStatus: 'approved' }));
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => ({ ok: true, blob: async () => new Blob(['%PDF-']) })),
@@ -64,6 +69,7 @@ async function setup(params: Record<string, string>, query: Record<string, strin
           leads: async () => [],
           list,
           detail,
+          decide,
         },
       },
       { provide: DealCommissionsApi, useValue: { list: async () => ({ items: [] }) } },
@@ -80,7 +86,15 @@ async function setup(params: Record<string, string>, query: Record<string, strin
   await f.whenStable();
   await new Promise((r) => setTimeout(r));
   f.detectChanges();
-  return { f, c: f.componentInstance, el: f.nativeElement as HTMLElement, navigate, list, detail };
+  return {
+    f,
+    c: f.componentInstance,
+    el: f.nativeElement as HTMLElement,
+    navigate,
+    list,
+    detail,
+    decide,
+  };
 }
 
 describe('deal page', () => {
@@ -261,5 +275,54 @@ describe('document viewer', () => {
     await c.share();
     expect(writeText).toHaveBeenCalledWith('https://app.test/company/deals/d1?doc=doc1');
     expect(c.note()).toContain('sign-in');
+  });
+});
+
+describe('approving a contract', () => {
+  const contract = {
+    ...deal,
+    status: 'contracted',
+    approvalStatus: 'pending',
+    version: 3,
+    unitValueMinor: '500000000',
+    developerCommissionBps: null,
+    suggestedDeveloperCommissionBps: 250,
+  };
+  it('asks for the developer commission, pre-filled from the suggestion, and sends it', async () => {
+    const { c, f, el, decide } = await setup({ id: 'd1' }, {}, contract);
+    c.options.set({ leads: [], agents: [], projects: [], developers: [], canApprove: true } as any);
+    f.detectChanges();
+    expect(el.textContent).toContain('Developer commission (%)');
+    expect(c.devPct).toBe('2.5');
+    // 5,000,000 EGP at 2.5% = 125,000 EGP.
+    expect(el.textContent).toContain('125,000');
+    const approve = [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+      b.textContent?.includes('Approve deal'),
+    )!;
+    const input = el.querySelector<HTMLInputElement>('input[aria-describedby="dev-pct-hint"]')!;
+    const type = async (v: string) => {
+      input.value = v;
+      input.dispatchEvent(new Event('input'));
+      await f.whenStable();
+      f.detectChanges();
+    };
+    await type('');
+    expect(approve.disabled).toBe(true);
+    await c.decide('approved');
+    expect(decide).not.toHaveBeenCalled();
+    expect(c.error()).toContain('developer commission percentage');
+    await type('3.25');
+    expect(approve.disabled).toBe(false);
+    await c.decide('approved');
+    expect(decide).toHaveBeenCalledWith('d1', 3, 'approved', '', 325);
+  });
+  it('a reservation is approved without it', async () => {
+    const { c, f, el } = await setup({ id: 'd1' }, {}, {
+      ...contract,
+      status: 'reservation',
+    });
+    c.options.set({ leads: [], agents: [], projects: [], developers: [], canApprove: true } as any);
+    f.detectChanges();
+    expect(el.textContent).not.toContain('Developer commission (%)');
   });
 });

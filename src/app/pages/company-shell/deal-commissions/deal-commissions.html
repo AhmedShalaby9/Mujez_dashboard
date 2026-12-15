@@ -18,10 +18,15 @@
             "Pick a contracted deal, pick who worked on it, and enter each person's commission amount by hand.",
             'اختر صفقة متعاقد عليها، اختر من عمل عليها، وأدخل عمولة كل شخص يدويًا.'
           )
-        : t(
-            'Your commission entries, as entered by Sales Admin.',
-            'عمولاتك كما أدخلها مسؤول المبيعات.'
-          )
+        : financeView()
+          ? t(
+              'Every commission entry, as entered by Sales Admin. Read only.',
+              'كل العمولات كما أدخلها مسؤول المبيعات. للعرض فقط.'
+            )
+          : t(
+              'Your commission entries, as entered by Sales Admin.',
+              'عمولاتك كما أدخلها مسؤول المبيعات.'
+            )
     }}
   </p>
   @if (error()) {
@@ -32,7 +37,7 @@
       <thead>
         <tr>
           <th>{{ t('Deal', 'الصفقة') }}</th>
-          @if (canManage()) {
+          @if (canManage() || financeView()) {
             <th>{{ t('Person', 'الشخص') }}</th>
           }
           <th>{{ t('Amount', 'المبلغ') }}</th>
@@ -45,7 +50,7 @@
         @for (r of items(); track r.id) {
           <tr>
             <td>{{ r.clientName }}</td>
-            @if (canManage()) {
+            @if (canManage() || financeView()) {
               <td>{{ r.userName }}</td>
             }
             <td>{{ money(r.amountMinor) }}</td>
@@ -65,7 +70,7 @@
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="canManage() ? 6 : 5">
+            <td [attr.colspan]="canManage() || financeView() ? 6 : 5">
               {{
                 loading()
                   ? t('Loading…', 'جار التحميل…')

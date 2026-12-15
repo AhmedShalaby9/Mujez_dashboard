@@ -325,3 +325,29 @@ describe('Single office accounting', () => {
     expect(choices.some((x) => x.value === 'cost_centre')).toBe(true);
   });
 });
+
+describe('Finance reads deals and commissions', () => {
+  it('lets a finance manager open Deals, a deal and Commissions, read only, and keeps others out', async () => {
+    const { user } = await setup();
+    const finance = {
+      pool: 'company_user',
+      role: 'finance_manager',
+      roles: ['finance_manager'],
+      permissions: ['finance.read', 'finance.write'],
+      company: { type: 'brokerage' },
+    };
+    user.set(finance);
+    const open = (data: any) =>
+      TestBed.runInInjectionContext(() => companyGuard({ data } as any, {} as any));
+    for (const data of [
+      { permission: 'leads.read', financeReadable: true },
+      { permission: 'deal-commissions', financeReadable: true },
+    ])
+      expect(await open(data)).toBe(true);
+    // Other sales pages stay closed to them.
+    expect(await open({ permission: 'leads.read' })).toBeInstanceOf(UrlTree);
+    // Without finance.read, the deals stay closed too.
+    user.set({ ...finance, permissions: [] });
+    expect(await open({ permission: 'leads.read', financeReadable: true })).toBeInstanceOf(UrlTree);
+  });
+});

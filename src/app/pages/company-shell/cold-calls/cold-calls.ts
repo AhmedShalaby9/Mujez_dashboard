@@ -10,6 +10,20 @@ import { activityTone } from '../activity-tone';
 import { STAGE_NAMES } from '../../../sales-api.service';
 import { VoiceNote } from '../../../shared/voice-note';
 import { VoiceRecorder, clock } from '../../../shared/voice-recorder';
+/** One sheet of an uploaded import file: its columns, whether to import it, and its mapping. */
+type ImportSheet = {
+  index: number;
+  name: string;
+  columns: { index: number; label: string | null }[];
+  sample: string[][];
+  totalRows: number;
+  usable: boolean;
+  on: boolean;
+  nameColumn: string;
+  phoneColumn: string;
+  projectColumn: string;
+};
+
 @Component({
   selector: 'app-cold-calls',
   imports: [PersonPicker, FormsModule, RouterLink, VoiceNote],
@@ -578,12 +592,46 @@ export class ColdCalls {
   ownerId = '';
   file: File | null = null;
   readonly importStep = signal<1 | 2 | 3>(1);
-  readonly columns = signal<{ index: number; label: string | null }[]>([]);
-  readonly columnSample = signal<string[][]>([]);
-  nameColumn = '';
-  phoneColumn = '';
+  /** Every visible sheet of the uploaded file, which ones to import, and each one's columns. */
+  readonly sheets = signal<ImportSheet[]>([]);
+  /** The sheet whose columns are shown for mapping. */
+  readonly sheetIndex = signal(1);
+  /** Most rows one import takes (all chosen sheets together). */
+  readonly maxRows = signal(6000);
+  readonly sheet = computed(() => this.sheets().find((s) => s.index === this.sheetIndex()));
+  readonly columns = computed(() => this.sheet()?.columns ?? []);
+  readonly columnSample = computed(() => this.sheet()?.sample ?? []);
+  readonly chosenSheets = computed(() => this.sheets().filter((s) => s.on));
+  readonly chosenRows = computed(() => this.chosenSheets().reduce((n, s) => n + s.totalRows, 0));
+  get nameColumn() {
+    return this.sheet()?.nameColumn ?? '';
+  }
+  set nameColumn(v: string) {
+    this.setSheet({ nameColumn: v });
+  }
+  get phoneColumn() {
+    return this.sheet()?.phoneColumn ?? '';
+  }
+  set phoneColumn(v: string) {
+    this.setSheet({ phoneColumn: v });
+  }
   /** Optional column with the project the contact asked about. */
-  projectColumn = '';
+  get projectColumn() {
+    return this.sheet()?.projectColumn ?? '';
+  }
+  set projectColumn(v: string) {
+    this.setSheet({ projectColumn: v });
+  }
+  private setSheet(change: Partial<ImportSheet>, index = this.sheetIndex()) {
+    this.sheets.update((list) => list.map((s) => (s.index === index ? { ...s, ...change } : s)));
+    this.preview.set(null);
+  }
+  /** Turns a sheet on or off; the mapping shown follows the sheet just turned on. */
+  toggleSheet(index: number, on: boolean) {
+    this.setSheet({ on }, index);
+    if (on) this.sheetIndex.set(index);
+    else if (this.sheetIndex() === index) this.sheetIndex.set(this.chosenSheets()[0]?.index ?? index);
+  }
   private requestId = '';
   private serial = 0;
   /** Hosted by another page (the pipeline) for its details sidebar only. */
@@ -651,14 +699,11 @@ export class ColdCalls {
     this.importStep.set(1);
     this.preview.set(null);
     this.result.set(null);
-    this.columns.set([]);
-    this.columnSample.set([]);
+    this.sheets.set([]);
+    this.sheetIndex.set(1);
     this.file = null;
     this.ownerId = '';
     this.source = '';
-    this.nameColumn = '';
-    this.phoneColumn = '';
-    this.projectColumn = '';
   }
   backToFile() {
     this.resetImport();
@@ -669,8 +714,8 @@ export class ColdCalls {
     this.result.set(null);
   }
   /** Column index guessed from common header names; the user can always override it. */
-  private guessColumn(hints: string[]) {
-    const hit = this.columns().find((c) => c.label && hints.includes(c.label.trim().toLowerCase()));
+  private guessColumn(columns: { index: number; label: string | null }[], hints: string[]) {
+    const hit = columns.find((c) => c.label && hints.includes(c.label.trim().toLowerCase()));
     return hit ? String(hit.index) : '';
   }
   columnLabel(col: { index: number; label: string | null }) {
@@ -691,8 +736,19 @@ export class ColdCalls {
       (c) => String(c.index) !== this.nameColumn && String(c.index) !== this.phoneColumn,
     );
   }
+  private sheetReady(s: ImportSheet) {
+    return !!s.nameColumn && !!s.phoneColumn && s.nameColumn !== s.phoneColumn;
+  }
+  /** Chosen sheets still missing their name or phone column. */
+  unmappedSheets() {
+    return this.chosenSheets().filter((s) => !this.sheetReady(s));
+  }
   mappingReady() {
-    return !!this.nameColumn && !!this.phoneColumn && this.nameColumn !== this.phoneColumn;
+    return (
+      this.chosenSheets().length > 0 &&
+      !this.unmappedSheets().length &&
+      this.chosenRows() <= this.maxRows()
+    );
   }
   sourceChanged() {
     this.requestId = crypto.randomUUID();
@@ -704,11 +760,7 @@ export class ColdCalls {
     this.file = (event.target as HTMLInputElement).files?.[0] ?? null;
     this.preview.set(null);
     this.result.set(null);
-    this.columns.set([]);
-    this.columnSample.set([]);
-    this.nameColumn = '';
-    this.phoneColumn = '';
-    this.projectColumn = '';
+    this.sheets.set([]);
     this.requestId = crypto.randomUUID();
     if (!this.file) return;
     this.saving.set(true);
@@ -717,28 +769,45 @@ export class ColdCalls {
       const b = new FormData();
       b.append('file', this.file);
       const r = await this.auth.request('/api/v1/cold-calls/columns', b);
-      this.columns.set(r.columns);
-      this.columnSample.set(r.sample);
-      this.nameColumn = this.guessColumn(['name', 'full name', 'fullname', 'الاسم', 'اسم']);
-      this.phoneColumn = this.guessColumn([
-        'phone',
-        'mobile',
-        'phone number',
-        'mobile number',
-        'الهاتف',
-        'الموبايل',
-        'موبايل',
-        'رقم الهاتف',
-        'رقم الموبايل',
-      ]);
-      this.projectColumn = this.guessColumn([
-        'project',
-        'project name',
-        'compound',
-        'المشروع',
-        'مشروع',
-        'الكمبوند',
-      ]);
+      // Older APIs answer with one sheet at the top level.
+      const list: any[] = r.sheets ?? [
+        { index: 1, name: '', columns: r.columns, sample: r.sample, totalRows: r.totalRows, usable: true },
+      ];
+      this.maxRows.set(r.maxRows ?? 2000);
+      const usable = list.filter((s) => s.usable !== false);
+      this.sheets.set(
+        list.map((s) => ({
+          index: s.index,
+          name: s.name,
+          columns: s.columns,
+          sample: s.sample,
+          totalRows: s.totalRows,
+          usable: s.usable !== false,
+          // With one usable sheet it is chosen; with several the user picks.
+          on: usable.length === 1 && s.usable !== false,
+          nameColumn: this.guessColumn(s.columns, ['name', 'full name', 'fullname', 'client', 'الاسم', 'اسم', 'العميل']),
+          phoneColumn: this.guessColumn(s.columns, [
+            'phone',
+            'mobile',
+            'phone number',
+            'mobile number',
+            'الهاتف',
+            'الموبايل',
+            'موبايل',
+            'رقم الهاتف',
+            'رقم الموبايل',
+          ]),
+          projectColumn: this.guessColumn(s.columns, [
+            'project',
+            'project name',
+            'compound',
+            'المشروع',
+            'مشروع',
+            'الكمبوند',
+          ]),
+        })),
+      );
+      this.sheetIndex.set(usable[0]?.index ?? list[0]?.index ?? 1);
       this.importStep.set(2);
     } catch (e) {
       this.error.set((e as Error).message);
@@ -762,14 +831,21 @@ export class ColdCalls {
     try {
       const b = new FormData();
       b.append('file', this.file);
-      b.append('nameColumn', this.nameColumn);
-      b.append('phoneColumn', this.phoneColumn);
-      if (
-        this.projectColumn &&
-        this.projectColumn !== this.nameColumn &&
-        this.projectColumn !== this.phoneColumn
-      )
-        b.append('projectColumn', this.projectColumn);
+      b.append(
+        'sheets',
+        JSON.stringify(
+          this.chosenSheets().map((s) => ({
+            sheet: s.index,
+            nameColumn: Number(s.nameColumn),
+            phoneColumn: Number(s.phoneColumn),
+            ...(s.projectColumn &&
+            s.projectColumn !== s.nameColumn &&
+            s.projectColumn !== s.phoneColumn
+              ? { projectColumn: Number(s.projectColumn) }
+              : {}),
+          })),
+        ),
+      );
       if (this.ownerId === 'unassigned') b.append('unassigned', 'true');
       else if (this.ownerId) b.append('ownerId', this.ownerId);
       if (commit) {

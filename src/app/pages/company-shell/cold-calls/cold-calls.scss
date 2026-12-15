@@ -378,3 +378,48 @@ details {
   background: #fdf3dc;
   color: #8a5a14;
 }
+
+/* Import: choosing the sheets of a workbook. */
+.import-sheets {
+  margin: 18px 0 8px;
+  padding: 12px 14px;
+  border: 1px solid #e7e7e2;
+  border-radius: 14px;
+  legend {
+    padding: 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+.import-sheet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 0;
+  cursor: pointer;
+  b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &.off {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+.import-sheet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 4px;
+  .warning {
+    color: #b4442f;
+  }
+}
+.import-sheet-title {
+  margin: 14px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}

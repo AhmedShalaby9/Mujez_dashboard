@@ -48,7 +48,7 @@ export type AnswerPart = { kind: 'p'; text: string } | { kind: 'list'; items: st
 const AREA_LABELS: Record<string, [string, string]> = {
   leads: ['Leads', 'العملاء'],
   sales: ['Sales', 'المبيعات'],
-  cold_calls: ['Cold calls', 'المكالمات'],
+  cold_calls: ['Cold calls', 'كولد كولز'],
   team: ['Team', 'الفريق'],
 };
 const SUGGESTIONS: [string, string, string][] = [

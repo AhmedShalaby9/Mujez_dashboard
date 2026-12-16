@@ -2,7 +2,7 @@
   @if (!embedded) {
     <div class="head">
       <div class="head__text">
-        <h1>{{ t('Cold calls', 'المكالمات الباردة') }}</h1>
+        <h1>{{ t('Cold calls', 'كولد كولز') }}</h1>
       </div>
       @if (options().canImport) {
         <div class="head__actions">
@@ -233,7 +233,7 @@
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cold-distribute-title">
         <div class="dialog__head">
           <span class="dialog__title" id="cold-distribute-title">{{
-            t('Distribute cold calls', 'توزيع المكالمات الباردة')
+            t('Distribute cold calls', 'توزيع الكولد كولز')
           }}</span>
           <span class="dialog__body">{{
             t(
@@ -445,7 +445,7 @@
             {{
               t(
                 'It moves onto the pipeline as Potential and stays a cold call. The comment is saved on its history.',
-                'ينتقل للـPipeline كـ"محتمل" ويظل مكالمة باردة. التعليق بيتحفظ في السجل.'
+                'ينتقل للـPipeline كـ"محتمل" ويظل كولد كول. التعليق بيتحفظ في السجل.'
               )
             }}
           </p>
@@ -486,7 +486,7 @@
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cold-assign-title">
         <div class="dialog__head">
           <span class="dialog__title" id="cold-assign-title">{{
-            t('Assign cold calls', 'إسناد المكالمات الباردة')
+            t('Assign cold calls', 'إسناد الكولد كولز')
           }}</span>
           <span class="dialog__body">{{
             t(
@@ -580,7 +580,7 @@
                 'تم تحديده كمحتمل ونقله للـPipeline باعتباره '
               )
             }}<strong>{{ pipelineStatusLabel(d.item.pipelineStatus) }}</strong
-            >. {{ t('It stays a cold call.', 'ويظل مكالمة باردة.') }}
+            >. {{ t('It stays a cold call.', 'ويظل كولد كول.') }}
             <a routerLink="/company/pipeline">{{ t('Open pipeline', 'فتح الـPipeline') }}</a>
           </p>
         }
@@ -1176,7 +1176,7 @@
             {{
               t(
                 'Preview shows the first 10 valid contacts. Numbers already in Cold calls or Leads are skipped.',
-                'المعاينة تعرض أول 10 سجلات صالحة. يتم تجاهل الأرقام الموجودة في المكالمات الباردة أو العملاء.'
+                'المعاينة تعرض أول 10 سجلات صالحة. يتم تجاهل الأرقام الموجودة في الكولد كولز أو العملاء.'
               )
             }}
           </p>

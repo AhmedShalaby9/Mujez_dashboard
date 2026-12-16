@@ -1,4 +1,5 @@
 <div class="pg">
+  <app-reports-tabs />
   <div class="head">
     <div class="head__text">
       <span
@@ -196,7 +197,7 @@
       @if (data()?.coldCalls; as cc) {
         <section class="card content-panel content-panel--wide2">
           <div class="c-head">
-            <h2>{{ t('Cold calls', 'المكالمات الباردة') }}</h2>
+            <h2>{{ t('Cold calls', 'كولد كولز') }}</h2>
             <span class="muted small">{{
               t(
                 cc.total + ' contacts now · ' + cc.callsLogged + ' calls logged in the period',

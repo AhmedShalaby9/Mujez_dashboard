@@ -6,6 +6,7 @@ import {
   volumePercent,
 } from '../../../company-insights-api.service';
 import { AuthService } from '../../../auth.service';
+import { ReportsTabs } from './reports-tabs';
 import { SOURCE_NAMES, STAGE_COLORS, STAGE_NAMES } from '../../../sales-api.service';
 type Period = 'month' | 'quarter' | 'ytd';
 interface Copy {
@@ -71,6 +72,7 @@ const COPY: Record<Lang, Copy> = {
 
 @Component({
   selector: 'app-reports',
+  imports: [ReportsTabs],
   templateUrl: './reports.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

@@ -204,7 +204,7 @@ describe('Team lead workspace', () => {
       permissions: [...user().permissions, 'team.self.read'],
     });
     // My team stays in Sales; Tasks has its own "Tasks & calendar" section.
-    expect(paths()).toEqual(['dashboard', 'leads', 'cold-calls', 'my-team', 'tasks']);
+    expect(paths()).toEqual(['dashboard', 'leads', 'cold-calls', 'my-team', 'tasks', 'reports/daily']);
     expect(paths()).not.toContain('team');
   });
 });

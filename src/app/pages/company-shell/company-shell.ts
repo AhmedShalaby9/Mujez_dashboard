@@ -1,5 +1,5 @@
 import { officeWorkspace, inventoryAccess } from '../../auth.service';
-import { canCreateLead } from '../../auth.service';
+import { canCreateLead, dailyReportAccess } from '../../auth.service';
 import { attendanceEnabled, attendanceForEveryone, managesAttendance } from '../../auth.service';
 import {
   aiModuleEnabled,
@@ -138,6 +138,7 @@ const COMPANY_ICONS: Record<string, string> = {
   documents: 'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h6',
   marketing: 'M4 10v4h3l7 4V6l-7 4zM18 9a4 4 0 0 1 0 6',
   reports: 'M5 20V11M12 20V5M19 20v-6',
+  'reports/daily': 'M5 20V11M12 20V5M19 20v-6',
   'ai-analytics': 'M5 20V11M12 20V5M19 20v-6M3 3l2 2M18 3l2 2',
   ai: 'M12 2c.6 4.8 2.6 6.8 7.4 7.4-4.8.6-6.8 2.6-7.4 7.4-.6-4.8-2.6-6.8-7.4-7.4C9.4 8.8 11.4 6.8 12 2zM19 15c.3 2 1 2.7 3 3-2 .3-2.7 1-3 3-.3-2-1-2.7-3-3 2-.3 2.7-1 3-3z',
   'lead-routing': 'M4 4h5v5H4zM15 15h5v5h-5zM15 4h5v5h-5zM9 6.5h6M6.5 9v8.5H15',
@@ -230,7 +231,7 @@ const EN_NAV: NavEntry[] = [
   { kind: 'item', label: 'Documents', path: 'documents' },
   { kind: 'head', label: 'Growth' },
   { kind: 'item', label: 'Marketing', path: 'marketing' },
-  { kind: 'item', label: 'Reports', path: 'reports' },
+  { kind: 'item', label: 'Reports', path: 'reports/daily' },
   { kind: 'item', label: 'Ask Mujez AI', path: 'ai' },
   { kind: 'item', label: 'AI analytics', path: 'ai-analytics' },
   { kind: 'head', label: 'People' },
@@ -265,7 +266,7 @@ const AR_NAV: NavEntry[] = [
   { kind: 'item', label: 'مراحل الصفقات', path: 'pipeline' },
   { kind: 'item', label: 'العملاء المحتملون', path: 'leads' },
   { kind: 'item', label: 'الصفقات', path: 'deals' },
-  { kind: 'item', label: 'المكالمات الباردة', path: 'cold-calls' },
+  { kind: 'item', label: 'كولد كولز', path: 'cold-calls' },
   { kind: 'item', label: 'فريقي', path: 'my-team' },
   { kind: 'head', label: 'المهام والتقويم' },
   { kind: 'item', label: 'المهام', path: 'tasks' },
@@ -298,7 +299,7 @@ const AR_NAV: NavEntry[] = [
   { kind: 'item', label: 'المستندات', path: 'documents' },
   { kind: 'head', label: 'النمو' },
   { kind: 'item', label: 'التسويق', path: 'marketing' },
-  { kind: 'item', label: 'التقارير', path: 'reports' },
+  { kind: 'item', label: 'التقارير', path: 'reports/daily' },
   { kind: 'item', label: 'اسأل موجز AI', path: 'ai' },
   { kind: 'item', label: 'تحليلات الذكاء الاصطناعي', path: 'ai-analytics' },
   { kind: 'head', label: 'الموارد البشرية' },
@@ -473,6 +474,8 @@ export class CompanyShell {
         return hasAccountingAccess(u);
       if (item.path === 'payroll') return hasPayrollAccess(u);
       if (item.path === 'my-finance') return hasAccountingSelf(u);
+      // Reports opens on Daily activity, which Team Leaders can see too.
+      if (item.path === 'reports/daily') return dailyReportAccess(u);
       if (item.path === 'ai-analytics' && !aiModuleEnabled(u)) return false;
       if (item.path === 'ai') return aiChatAvailable(u);
       if (item.path === 'dashboard') return hasCrmWorkspace(u);
@@ -543,6 +546,7 @@ export class CompanyShell {
         documents: null,
         marketing: null,
         reports: null,
+        'reports/daily': null,
         'ai-analytics': null,
         'lead-routing': null,
       };

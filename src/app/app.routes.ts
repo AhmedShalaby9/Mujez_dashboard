@@ -615,10 +615,25 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/company-shell/reports/reports-daily').then((m) => m.ReportsDaily),
       },
+      // Reports tabs: company reports, or a Team Leader for their own team (the
+      // API decides; the page shows its message otherwise).
       {
         path: 'reports',
-        data: { permission: 'reports.read' },
-        loadComponent: () => import('./pages/company-shell/reports/reports').then((m) => m.Reports),
+        data: { crmView: true, tab: 'sales' },
+        loadComponent: () =>
+          import('./pages/company-shell/reports/reports-period').then((m) => m.ReportsPeriod),
+      },
+      {
+        path: 'reports/cold-calls',
+        data: { crmView: true, tab: 'cold' },
+        loadComponent: () =>
+          import('./pages/company-shell/reports/reports-period').then((m) => m.ReportsPeriod),
+      },
+      {
+        path: 'reports/team',
+        data: { crmView: true, tab: 'team' },
+        loadComponent: () =>
+          import('./pages/company-shell/reports/reports-period').then((m) => m.ReportsPeriod),
       },
       // Lead Routing is hidden for now (commented out, not deleted).
       // {

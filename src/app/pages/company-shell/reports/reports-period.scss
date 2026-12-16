@@ -1,0 +1,155 @@
+// Reports · Sales & pipeline, Cold calls, Team performance. Shares reports-daily.scss.
+.rp-custom input {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: #111113;
+}
+.rp-row2 {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  > section {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+  > .rp-wide {
+    flex: 2 1 520px;
+  }
+}
+.rp-titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+}
+.rp-legend {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: #45454a;
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+  .res {
+    background: #111113;
+  }
+  .com {
+    background: #c8f169;
+    border: 1px solid #9dc04a;
+  }
+}
+.rp-months {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  height: 220px;
+  padding-top: 10px;
+}
+.rp-month {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.rp-mono {
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  white-space: nowrap;
+}
+.rp-stack {
+  width: 100%;
+  max-width: 56px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 6px;
+  overflow: hidden;
+  .com {
+    background: #c8f169;
+  }
+  .res {
+    background: #111113;
+  }
+}
+.rp-bars,
+.rp-outs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rp-outs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 10px 28px;
+}
+.rp-bar-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) 48px;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+}
+.rp-bar-l {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+}
+.rd-bar.thin {
+  height: 10px;
+  border-radius: 5px;
+  > span {
+    border-radius: 5px;
+  }
+  .ink {
+    background: #111113;
+  }
+}
+.rd-funnel.wide {
+  grid-template-columns: 150px minmax(0, 1fr) 90px;
+}
+.rp-unas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid #f1f1ed;
+  a {
+    text-decoration: none;
+  }
+}
+.rp-unas__t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  b {
+    font-weight: 600;
+  }
+}
+.rp-link {
+  color: #2f4a0a;
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: none;
+}

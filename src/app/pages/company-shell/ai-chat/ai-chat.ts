@@ -179,6 +179,9 @@ export class AiChat implements OnDestroy {
       this.renaming.set(false);
       this.confirmDelete.set(false);
       this.error.set('');
+      // ?q= (e.g. from Reports · Ask Mujez AI) fills the box; the user sends it.
+      const asked = m.get('q');
+      if (asked && !id) this.draft = asked.slice(0, 2000);
       if (this.view() === 'chat') {
         if (id) {
           if (this.current()?.id !== id) void this.openChat(id);

@@ -741,22 +741,32 @@
           >
         </fieldset>
         <fieldset class="role-options" [disabled]="permSaving()">
-          <legend>
-            {{
-              t(
-                'Projects allowed to view (no selection = all projects)',
-                'المشاريع المسموح بمشاهدتها (بدون اختيار = كل المشاريع)'
-              )
-            }}
-          </legend>
-          @for (c of officeCities(); track c.id) {
-            <label class="role-option"
-              ><input
-                type="checkbox"
-                [checked]="perm.cityIds.includes(c.id)"
-                (change)="toggleCity(c.id, $any($event.target).checked)"
-              />{{ cityName(c) }}</label
-            >
+          <legend>{{ t('Projects allowed to view', 'المشاريع المسموح بمشاهدتها') }}</legend>
+          <label class="role-option"
+            ><input type="checkbox" [(ngModel)]="perm.allCities" name="allCities" />{{
+              t('All projects (including new ones)', 'كل المشاريع (وتشمل الجديدة)')
+            }}</label
+          >
+          @if (!perm.allCities) {
+            @for (c of officeCities(); track c.id) {
+              <label class="role-option"
+                ><input
+                  type="checkbox"
+                  [checked]="perm.cityIds.includes(c.id)"
+                  (change)="toggleCity(c.id, $any($event.target).checked)"
+                />{{ cityName(c) }}</label
+              >
+            }
+            @if (officeCities().length && !perm.cityIds.length) {
+              <p class="muted">
+                {{
+                  t(
+                    'No project ticked: this agent sees only their own clients and none of the office properties.',
+                    'بدون اختيار: هذا الموظف يرى عملاءه فقط ولا يرى أي عقارات للمكتب.'
+                  )
+                }}
+              </p>
+            }
           }
           @if (!officeCities().length) {
             <p class="muted">{{ t('No projects yet.', 'لا توجد مشاريع بعد.') }}</p>

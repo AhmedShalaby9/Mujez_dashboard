@@ -105,6 +105,9 @@ export class BrokerageDealsApi {
   detail(id: string) {
     return this.api.get(`brokerage/deals/${id}`) as Promise<Deal>;
   }
+  deleteDocument(id: string, documentId: string, version: number) {
+    return this.api.write(`brokerage/deals/${id}/documents/${documentId}/delete`, { version });
+  }
   save(body: Record<string, unknown>, id?: string) {
     return this.api.write(
       id ? `brokerage/deals/${id}/update` : 'brokerage/deals',

@@ -265,6 +265,23 @@ export class Deals {
     const value = x[s] ?? [s, s];
     return this.t(value[0], value[1]);
   }
+  readonly deletingDocument = signal(false);
+  async deleteDocument(doc: DealDocument) {
+    const deal = this.selected();
+    if (!deal || !this.options()?.canApprove || this.deletingDocument()) return;
+    if (!confirm(this.t(`Delete "${doc.fileName}" permanently?`, `حذف "${doc.fileName}" نهائيًا؟`))) return;
+    this.deletingDocument.set(true);
+    this.error.set('');
+    try {
+      await this.api.deleteDocument(deal.id, doc.id, deal.version);
+      if (this.viewing()?.id === doc.id) this.viewing.set(null);
+      this.selected.set(await this.api.detail(deal.id));
+    } catch (e) {
+      this.error.set(this.message(e));
+    } finally {
+      this.deletingDocument.set(false);
+    }
+  }
   async downloadDocument(dealId: string, doc: { id: string; fileName: string }) {
     this.error.set('');
     try {

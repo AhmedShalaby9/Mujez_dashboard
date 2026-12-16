@@ -70,6 +70,7 @@ async function setup(
           list,
           detail,
           decide,
+          deleteDocument: vi.fn(async () => ({ deleted: true, version: 1 })),
         },
       },
       { provide: DealCommissionsApi, useValue: { list: async () => ({ items: [] }) } },
@@ -98,6 +99,26 @@ async function setup(
 }
 
 describe('deal page', () => {
+  it('confirms file deletion, restricts it to approvers and reloads the deal', async () => {
+    const { c, f } = await setup({ id: 'd1' });
+    const api = TestBed.inject(BrokerageDealsApi);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const doc = deal.documents[0] as any;
+    await c.deleteDocument(doc);
+    expect(api.deleteDocument).not.toHaveBeenCalled();
+    c.options.set({ canApprove: true } as any);
+    confirm.mockReturnValue(false);
+    await c.deleteDocument(doc);
+    expect(api.deleteDocument).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    c.selected.set({ ...deal, version: 2 } as any);
+    c.tab.set('files');
+    await c.deleteDocument(doc);
+    expect(api.deleteDocument).toHaveBeenCalledWith('d1', 'doc1', 2);
+    expect(c.tab()).toBe('files');
+    expect(c.deletingDocument()).toBe(false);
+    f.detectChanges();
+  });
   it('opens a list row on its own page', async () => {
     const { el, navigate } = await setup({});
     el.querySelector<HTMLButtonElement>('.deal-row')!.click();

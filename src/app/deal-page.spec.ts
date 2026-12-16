@@ -102,15 +102,20 @@ describe('deal page', () => {
   it('confirms file deletion, restricts it to approvers and reloads the deal', async () => {
     const { c, f } = await setup({ id: 'd1' });
     const api = TestBed.inject(BrokerageDealsApi);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const showModal = vi.fn();
+    const dialog = c.deleteDialog()!.nativeElement;
+    dialog.showModal = showModal;
+    dialog.close = vi.fn();
     const doc = deal.documents[0] as any;
     await c.deleteDocument(doc);
     expect(api.deleteDocument).not.toHaveBeenCalled();
     c.options.set({ canApprove: true } as any);
-    confirm.mockReturnValue(false);
-    await c.deleteDocument(doc);
+    c.requestDeleteDocument(doc);
+    expect(showModal).toHaveBeenCalled();
+    expect(c.documentToDelete()?.fileName).toBe('form.pdf');
+    c.closeDeleteDialog();
+    expect(c.documentToDelete()).toBeNull();
     expect(api.deleteDocument).not.toHaveBeenCalled();
-    confirm.mockReturnValue(true);
     c.selected.set({ ...deal, version: 2 } as any);
     c.tab.set('files');
     await c.deleteDocument(doc);

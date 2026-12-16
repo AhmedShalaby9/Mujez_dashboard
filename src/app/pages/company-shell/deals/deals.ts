@@ -266,14 +266,27 @@ export class Deals {
     return this.t(value[0], value[1]);
   }
   readonly deletingDocument = signal(false);
+  readonly documentToDelete = signal<DealDocument | null>(null);
+  readonly deleteDialog = viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
+  requestDeleteDocument(doc: DealDocument) {
+    if (!this.options()?.canApprove || this.deletingDocument()) return;
+    this.documentToDelete.set(doc);
+    this.deleteDialog()?.nativeElement.showModal();
+  }
+  closeDeleteDialog() {
+    if (this.deletingDocument()) return;
+    this.deleteDialog()?.nativeElement.close();
+    this.documentToDelete.set(null);
+  }
   async deleteDocument(doc: DealDocument) {
     const deal = this.selected();
     if (!deal || !this.options()?.canApprove || this.deletingDocument()) return;
-    if (!confirm(this.t(`Delete "${doc.fileName}" permanently?`, `حذف "${doc.fileName}" نهائيًا؟`))) return;
     this.deletingDocument.set(true);
     this.error.set('');
     try {
       await this.api.deleteDocument(deal.id, doc.id, deal.version);
+      this.deleteDialog()?.nativeElement.close();
+      this.documentToDelete.set(null);
       if (this.viewing()?.id === doc.id) this.viewing.set(null);
       this.selected.set(await this.api.detail(deal.id));
     } catch (e) {

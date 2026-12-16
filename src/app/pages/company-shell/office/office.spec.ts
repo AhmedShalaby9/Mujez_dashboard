@@ -349,3 +349,37 @@ it('immediate delivery (استلام فوري) hides and clears the delivery yea
     request.mock.calls.find(([p, b]) => p.endsWith('/properties') && b)?.[1].data,
   ).toMatchObject({ immediateDelivery: true, deliveryYear: null });
 });
+
+it('a garden asks for its area, saves it, and shows it on the card and the property page', async () => {
+  const { c, f, request } = await setup('properties');
+  c.begin('property');
+  c.form = {
+    ...c.form,
+    title: 'Garden apartment',
+    ownerName: 'Owner',
+    ownerPhone: '1001234567',
+    cityId: 'city',
+    areaName: 'Maadi',
+    address: 'Street 9',
+    area: 150,
+    rentPrice: '20k',
+  };
+  f.detectChanges();
+  expect(f.nativeElement.querySelector('input[name="gardenArea"]')).toBeNull();
+  c.form = { ...c.form, garden: true, gardenArea: 60 };
+  f.detectChanges();
+  await f.whenStable();
+  f.detectChanges();
+  expect(f.nativeElement.querySelector('input[name="gardenArea"]')).not.toBeNull();
+  await c.save();
+  expect(
+    request.mock.calls.find(([p, b]) => p.endsWith('/properties') && b)?.[1].data,
+  ).toMatchObject({ garden: true, gardenArea: 60 });
+  // The property page lists it; without a garden it says so.
+  const spec = (data: any) =>
+    c.specs({ data, responsible: { name: 'A' }, createdBy: { name: 'B' }, createdAt: '2026-12-01' }).find(
+      ([k]) => k === 'Garden',
+    )?.[1];
+  expect(spec({ garden: true, gardenArea: 60 })).toBe('60 m²');
+  expect(spec({ garden: false, gardenArea: null })).toBe('No garden');
+});

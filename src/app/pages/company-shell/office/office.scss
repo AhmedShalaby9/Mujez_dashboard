@@ -78,20 +78,30 @@
   gap: 18px;
 }
 .office-property {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
+/* Every photo fills the same box, whatever its shape (a portrait photo or a
+   scanned page used to spill over the card's text). */
 .office-property__cover {
   position: relative;
   display: grid;
   place-items: center;
+  flex: none;
   width: 100%;
   height: 190px;
+  padding: 0;
+  overflow: hidden;
   background: var(--canvas, #f0f0ec);
   border: 0;
   cursor: pointer;
   color: var(--ink-secondary);
 }
 .office-property__cover img {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;

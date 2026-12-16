@@ -145,6 +145,8 @@ export const propertyFields: OfficeField[] = [
   num('bedrooms', 'Bedrooms', 'غرف النوم'),
   num('bathrooms', 'Bathrooms', 'الحمامات'),
   { ...num('area', 'Area · m²', 'المساحة · م²'), required: true, min: 0.01 },
+  { key: 'garden', en: 'Has a garden', ar: 'بها حديقة', type: 'checkbox' },
+  { ...num('gardenArea', 'Garden area · m²', 'مساحة الحديقة · م²'), required: true, min: 0.01 },
   { ...num('floor', 'Floor', 'الدور'), min: -10 },
   { key: 'finish', en: 'Finishing', ar: 'التشطيب' },
   {

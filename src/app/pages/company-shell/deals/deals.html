@@ -113,8 +113,9 @@
                   </div>
                   <dl class="dd-kv">
                     <div class="dd-kvr"><dt>{{ t('Unit value', 'قيمة الوحدة') }}</dt><dd class="mono">{{ fullMoney(d.unitValueMinor) }}</dd></div>
-                    @if (d.developerCommissionBps) {
-                      <div class="dd-kvr"><dt>{{ t('Developer commission', 'عمولة المطوّر') }}</dt><dd class="mono">{{ d.developerCommissionBps / 100 }}% · {{ fullMoney(((+d.unitValueMinor * d.developerCommissionBps) / 10000).toFixed(0)) }}</dd></div>
+                    <!-- Admins, Sales Admins and Finance: the server leaves it out for agents. -->
+                    @if (d.developerCommissionBps !== undefined) {
+                      <div class="dd-kvr"><dt>{{ t('Developer commission', 'عمولة المطوّر') }}</dt><dd [class.mono]="d.developerCommissionBps != null">{{ d.developerCommissionBps != null ? d.developerCommissionBps / 100 + '%' : t('Not set', 'غير محددة') }}</dd></div>
                     }
                     <div class="dd-kvr"><dt>{{ t('Down payment', 'المقدم') }}</dt><dd class="mono">{{ d.details['downPaymentPercent'] || 0 }}% · {{ fullMoney(downPaymentMinor(d).toString()) }}</dd></div>
                     <div class="dd-kvr"><dt>{{ t('Remaining', 'المتبقي') }}</dt><dd class="mono">{{ fullMoney((+d.unitValueMinor - downPaymentMinor(d)).toString()) }}</dd></div>

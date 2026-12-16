@@ -352,3 +352,20 @@ describe('approving a contract', () => {
     expect(el.textContent).not.toContain('Developer commission (%)');
   });
 });
+
+describe('developer commission in Money', () => {
+  it('shows only the percentage to approvers, "Not set" when missing, and nothing to agents', async () => {
+    const approved = { ...deal, status: 'contracted', unitValueMinor: '500000000', developerCommissionBps: 375 };
+    let { el } = await setup({ id: 'd1' }, {}, approved);
+    expect(el.textContent).toContain('Developer commission');
+    expect(el.textContent).toContain('3.75%');
+    // The percentage only, not the amount (5,000,000 × 3.75% = 187,500).
+    expect(el.textContent).not.toContain('187,500');
+    TestBed.resetTestingModule();
+    ({ el } = await setup({ id: 'd1' }, {}, { ...approved, developerCommissionBps: null }));
+    expect(el.textContent).toContain('Not set');
+    TestBed.resetTestingModule();
+    ({ el } = await setup({ id: 'd1' }, {}, { ...deal }));
+    expect(el.textContent).not.toContain('Developer commission');
+  });
+});

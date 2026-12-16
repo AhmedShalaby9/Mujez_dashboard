@@ -275,7 +275,8 @@ it('shows compact filters and saves a clinic installment listing with unit detai
   const { c, f, request } = await setup('properties');
   expect(f.nativeElement.querySelector('.office-filter-dialog')).toBeNull();
   [...f.nativeElement.querySelectorAll('button')]
-    .find((button: any) => button.textContent.trim() === 'Filters')
+    // "Filters", with the count of active ones (Available is on by default).
+    .find((button: any) => button.textContent.trim().startsWith('Filters'))
     ?.click();
   f.detectChanges();
   await f.whenStable();
@@ -382,4 +383,22 @@ it('a garden asks for its area, saves it, and shows it on the card and the prope
     )?.[1];
   expect(spec({ garden: true, gardenArea: 60 })).toBe('60 m²');
   expect(spec({ garden: false, gardenArea: null })).toBe('No garden');
+});
+
+it('properties start on available ones, and the status filter shows the rest', async () => {
+  const { c, request } = await setup('properties');
+  const listed = () =>
+    request.mock.calls.map(([p]) => String(p)).filter((p) => p.includes('/office/properties?'));
+  expect(listed().at(-1)).toContain('status=available');
+  c.removeFilter('status');
+  await Promise.resolve();
+  expect(listed().at(-1)).not.toContain('status=');
+  c.filters = { status: 'sold' };
+  c.apply();
+  await Promise.resolve();
+  expect(listed().at(-1)).toContain('status=sold');
+  // Reset goes back to available.
+  c.reset();
+  await Promise.resolve();
+  expect(listed().at(-1)).toContain('status=available');
 });

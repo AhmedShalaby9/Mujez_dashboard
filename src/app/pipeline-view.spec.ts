@@ -50,7 +50,7 @@ afterEach(() => {
   }
 });
 async function render() {
-  const get = vi.fn(async (path: string) => {
+  const get = vi.fn(async (path: string, _query?: Record<string, string>) => {
     if (path === 'pipeline')
       return {
         items: [leadDeal, coldDeal],
@@ -59,6 +59,15 @@ async function render() {
           { stage: 'new_lead', count: 1, saleMinor: '0' },
           { stage: 'eoi', count: 1, saleMinor: '0' },
         ],
+      };
+    if (path === 'pipeline/filter-options')
+      return {
+        owners: [{ id: 'u2', name: 'Sara Agent' }],
+        teams: [{ id: 't1', name: 'North' }],
+        projects: [{ id: 'p1', name: { en: 'Mountain View', ar: 'ماونتن فيو' } }],
+        sources: ['social', 'Saada'],
+        campaigns: [],
+        unitTypes: ['Apartment', 'Villa'],
       };
     return { items: [], total: 0, owners: [], teams: [] };
   });
@@ -144,5 +153,58 @@ describe('Pipeline list, filters and sidebars', () => {
     expect(f.nativeElement.querySelector('app-cold-calls')).not.toBeNull();
     expect(openCold).toHaveBeenCalledWith({ id: 'cc1' });
     expect(f.nativeElement.querySelector('app-cold-calls .toolbar')).toBeNull();
+  });
+});
+
+describe('Pipeline Filters panel', () => {
+  it('sends the chosen filters, shows them as chips, and clears them', async () => {
+    const { f, c, get } = await render();
+    await c.openFilters();
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('No activity for');
+    expect(f.nativeElement.textContent).toContain('Mountain View');
+    c.filterDraft = {
+      ownerId: 'u2',
+      projectId: 'p1',
+      source: 'Saada',
+      idleDays: '7',
+      followUp: 'due',
+      unitType: 'Villa',
+      budgetMin: '3m',
+      createdFrom: '2026-12-01',
+      hasDeal: 'false',
+    };
+    c.applyFilters();
+    await Promise.resolve();
+    const params = get.mock.calls.filter(([p]) => p === 'pipeline').at(-1)![1];
+    expect(params).toMatchObject({
+      ownerId: 'u2',
+      projectId: 'p1',
+      source: 'Saada',
+      idleDays: '7',
+      followUp: 'due',
+      unitType: 'Villa',
+      budgetMinMinor: '300000000',
+      createdFrom: '2026-12-01',
+      hasDeal: 'false',
+    });
+    f.detectChanges();
+    const text = f.nativeElement.textContent;
+    expect(text).toContain('Salesperson: Sara Agent');
+    expect(text).toContain('Project: Mountain View');
+    expect(text).toContain('Idle: no activity 7+ days');
+    // Removing one chip reloads without it; Clear all removes the rest.
+    c.removeFilter('source');
+    await Promise.resolve();
+    expect(get.mock.calls.filter(([p]) => p === 'pipeline').at(-1)![1]).not.toHaveProperty('source');
+    c.clearFilters();
+    await Promise.resolve();
+    f.detectChanges();
+    expect(c.chips()).toEqual([]);
+    // "Unassigned" is sent as unassigned=true.
+    c.filterDraft = { ownerId: 'unassigned' };
+    c.applyFilters();
+    await Promise.resolve();
+    expect(get.mock.calls.filter(([p]) => p === 'pipeline').at(-1)![1]).toMatchObject({ unassigned: 'true' });
   });
 });

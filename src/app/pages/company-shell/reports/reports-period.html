@@ -1,0 +1,448 @@
+<div class="pg rd" [attr.dir]="ar() ? 'rtl' : 'ltr'" (click)="tip.set('')">
+  <div class="rd-head">
+    <h1>{{ t('Reports', 'التقارير') }}</h1>
+    <button type="button" class="rd-ghost" (click)="glossary.set(true)">
+      <span class="rd-i" aria-hidden="true">i</span> {{ t('How we count', 'طريقة الحساب') }}
+    </button>
+  </div>
+  <app-reports-tabs />
+
+  <div class="rd-filters">
+    <div class="rd-dates" role="group" [attr.aria-label]="t('Date range', 'الفترة')">
+      @for (r of ranges; track r.key) {
+        <button type="button" [class.on]="range() === r.key" (click)="range.set(r.key)">
+          {{ t(r.en, r.ar) }}
+        </button>
+      }
+    </div>
+    @if (range() === 'custom') {
+      <span class="rd-sel rp-custom"
+        ><span>{{ t('From', 'من') }}</span
+        ><input
+          type="date"
+          [max]="today"
+          [ngModel]="customFrom()"
+          (ngModelChange)="customFrom.set($event)" /><span>{{ t('to', 'إلى') }}</span
+        ><input
+          type="date"
+          [max]="today"
+          [ngModel]="customTo()"
+          (ngModelChange)="customTo.set($event)"
+      /></span>
+    }
+    @if (data(); as d) {
+      @if (d.scope === 'company') {
+        <label class="rd-sel"
+          ><span>{{ t('Team', 'الفريق') }}</span
+          ><select [ngModel]="teamId()" (ngModelChange)="setTeam($event)">
+            <option value="">{{ t('All teams', 'كل الفرق') }}</option>
+            @for (g of d.filters.teams; track g.id) {
+              <option [value]="g.id">{{ g.name }}</option>
+            }
+          </select></label
+        >
+      } @else {
+        <span class="rd-sel rd-locked"
+          ><span>{{ t('Your team', 'فريقك') }}</span
+          ><strong>{{ d.teams[0]?.name }}</strong></span
+        >
+      }
+      <label class="rd-sel"
+        ><span>{{ t('Agent', 'الموظف') }}</span
+        ><select [ngModel]="agentId()" (ngModelChange)="agentId.set($event)">
+          <option value="">{{ t('All agents', 'كل الموظفين') }}</option>
+          @for (a of agentOptions(); track a.id) {
+            <option [value]="a.id">{{ a.name }}</option>
+          }
+        </select></label
+      >
+    }
+    @if (showSeg()) {
+      <div class="rd-dates" role="group" [attr.aria-label]="t('Segment', 'النوع')">
+        <button type="button" [class.on]="segment() === ''" (click)="segment.set('')">
+          {{ t('All', 'الكل') }}
+        </button>
+        <button type="button" [class.on]="segment() === 'res'" (click)="segment.set('res')">
+          {{ t('Residential', 'سكني') }}
+        </button>
+        <button type="button" [class.on]="segment() === 'com'" (click)="segment.set('com')">
+          {{ t('Commercial', 'تجاري') }}
+        </button>
+      </div>
+    }
+    <span class="rd-grow"></span>
+    <span class="rd-lbl">{{ rangeLabel() }} · {{ t('Updated', 'آخر تحديث') }} {{ updated() }}</span>
+    <button type="button" class="rd-ghost" (click)="load()" [disabled]="loading()">
+      ↻ {{ t('Refresh', 'تحديث') }}
+    </button>
+  </div>
+  @if (error()) {
+    <p class="rd-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading() && !data()) {
+    <div class="rd-kpis" aria-busy="true">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="rd-kpi">
+          <span class="sk" style="width: 60%"></span><span class="sk big"></span>
+        </div>
+      }
+    </div>
+    <div class="rd-card rd-pad">
+      <span class="sk" style="width: 180px; height: 16px"></span><span class="sk row"></span>
+    </div>
+  } @else if (data(); as d) {
+    @if (empty()) {
+      <section class="rd-card rd-empty">
+        <span class="rd-empty__icon" aria-hidden="true">◷</span>
+        <h2>
+          {{
+            tab() === 'cold'
+              ? t('No cold calls for these filters', 'مفيش كولد كولز بالفلاتر دي')
+              : tab() === 'sales'
+                ? t('No sales data for these dates', 'مفيش بيانات مبيعات للتواريخ دي')
+                : t('No activity in this period', 'مفيش نشاط في الفترة دي')
+          }}
+        </h2>
+        <p>{{ t('Try a longer period or another team.', 'جرّب فترة أطول أو فريق تاني.') }}</p>
+        @if (range() !== 'd90') {
+          <button type="button" class="rd-ghost" (click)="range.set('d90')">
+            {{ t('Show 90 days', 'اعرض 90 يوم') }}
+          </button>
+        }
+      </section>
+    } @else {
+      <div class="rd-kpis" [class.dim]="loading()">
+        @for (k of kpis(); track k.label) {
+          <div class="rd-kpi" [class.attention]="$any(k).attention">
+            <div class="rd-kpi__top">
+              <span class="rd-lbl">{{ k.label }}</span>
+              @if ($any(k).attention) {
+                <span class="rd-pill warn">{{ t('Attention', 'محتاج متابعة') }}</span>
+              }
+              <span class="rd-tipw">
+                <button
+                  type="button"
+                  class="rd-i"
+                  [attr.aria-label]="def(k.tip)[0]"
+                  (click)="showTip('k' + $index, $event)"
+                >
+                  i
+                </button>
+                @if (tip() === 'k' + $index) {
+                  <span class="rd-tip" role="tooltip"
+                    ><strong>{{ def(k.tip)[0] }}</strong
+                    ><span>{{ def(k.tip)[1] }}</span></span
+                  >
+                }
+              </span>
+            </div>
+            <strong class="rd-big">{{ k.value }}</strong>
+            <span class="rd-lbl">{{ k.sub }}</span>
+          </div>
+        }
+      </div>
+
+      @if (tab() === 'sales') {
+        <div class="rp-row2">
+          <section class="rd-card rd-pad rp-wide">
+            <div class="rd-card__head">
+              <div class="rp-titles">
+                <h2>{{ t('Signed volume by month', 'المبيعات الموقّعة شهريًا') }}</h2>
+                <span class="rd-lbl">{{
+                  t('Recorded contract values · last 6 months', 'قيم العقود المسجلة · آخر 6 شهور')
+                }}</span>
+              </div>
+              <span class="rd-tipw">
+                <button type="button" class="rd-i" (click)="showTip('months', $event)">i</button>
+                @if (tip() === 'months') {
+                  <span class="rd-tip" role="tooltip"
+                    ><strong>{{ def('signed')[0] }}</strong
+                    ><span>{{ def('signed')[1] }}</span></span
+                  >
+                }
+              </span>
+            </div>
+            <div class="rp-legend">
+              <span><i class="res"></i>{{ t('Residential', 'سكني') }}</span>
+              <span><i class="com"></i>{{ t('Commercial', 'تجاري') }}</span>
+            </div>
+            <div
+              class="rp-months"
+              role="img"
+              [attr.aria-label]="t('Signed volume by month', 'المبيعات الموقّعة شهريًا')"
+            >
+              @for (m of months(); track m.label) {
+                <span class="rp-month">
+                  <span class="rd-lbl rp-mono">{{ m.total }}</span>
+                  <span class="rp-stack"
+                    ><span class="com" [style.height]="m.com"></span
+                    ><span class="res" [style.height]="m.res"></span
+                  ></span>
+                  <span class="rd-lbl">{{ m.label }}</span>
+                </span>
+              }
+            </div>
+          </section>
+          <section class="rd-card rd-pad">
+            <div class="rd-card__head">
+              <h2>{{ t('Leads by status', 'العملاء حسب الحالة') }}{{ nowSfx() }}</h2>
+              <span class="rd-tipw">
+                <button type="button" class="rd-i" (click)="showTip('status', $event)">i</button>
+                @if (tip() === 'status') {
+                  <span class="rd-tip" role="tooltip"
+                    ><strong>{{ def('status')[0] }}</strong
+                    ><span>{{ def('status')[1] }}</span></span
+                  >
+                }
+              </span>
+            </div>
+            <div class="rp-bars">
+              @for (b of statuses(); track b.label) {
+                <div class="rp-bar-row">
+                  <span class="rp-bar-l"><i [style.background]="b.color"></i>{{ b.label }}</span>
+                  <span class="rd-bar thin"
+                    ><span [style.width]="b.width" [style.background]="b.color"></span
+                  ></span>
+                  <span class="rd-num">{{ b.n }}</span>
+                </div>
+              }
+            </div>
+          </section>
+        </div>
+        <div class="rp-row2">
+          <section class="rd-card rd-pad rp-wide">
+            <div class="rd-card__head">
+              <h2>{{ t('Conversion funnel', 'قمع التحويل') }} · {{ rangeLabel() }}</h2>
+              <span class="rd-tipw">
+                <button type="button" class="rd-i" (click)="showTip('funnel', $event)">i</button>
+                @if (tip() === 'funnel') {
+                  <span class="rd-tip" role="tooltip"
+                    ><strong>{{ def('conv')[0] }}</strong
+                    ><span>{{ def('conv')[1] }}</span></span
+                  >
+                }
+              </span>
+            </div>
+            @for (f of funnel(); track f.label) {
+              <div class="rd-funnel wide">
+                <span>{{ f.label }}</span>
+                <span class="rd-bar"><span [style.width]="f.width"></span></span>
+                <span class="rd-num"
+                  >{{ f.n }}
+                  @if (f.pct) {
+                    <small>{{ f.pct }}</small>
+                  }
+                </span>
+              </div>
+            }
+          </section>
+          <section class="rd-card rd-pad">
+            <div class="rd-card__head">
+              <h2>
+                {{ t('Unassigned leads', 'عملاء غير مسندين') }}
+                @if (!leaderView()) {
+                  · {{ d.sales.unassigned.total }}
+                }
+              </h2>
+            </div>
+            @if (leaderView()) {
+              <span class="rd-lbl">{{
+                t(
+                  'Unassigned leads are handled by Sales Admin.',
+                  'العملاء غير المسندين بيتولاهم السيلز أدمن.'
+                )
+              }}</span>
+            } @else {
+              @for (u of unassigned(); track u.id) {
+                <div class="rp-unas">
+                  <span class="rp-unas__t"
+                    ><b>{{ u.name }}</b
+                    ><span class="rd-lbl">{{ u.source }} · {{ u.age }}</span></span
+                  >
+                  <a
+                    class="rd-ghost"
+                    [routerLink]="'/company/leads'"
+                    [queryParams]="{ leadId: u.id }"
+                    >{{ t('Assign', 'إسناد') }}</a
+                  >
+                </div>
+              } @empty {
+                <span class="rd-lbl">{{
+                  t('Every open lead has an owner.', 'كل العملاء المفتوحين ليهم مسؤول.')
+                }}</span>
+              }
+              @if (d.sales.unassigned.total > unassigned().length) {
+                <a class="rp-link" routerLink="/company/leads">{{
+                  t(
+                    'See all ' + d.sales.unassigned.total + ' in Leads',
+                    'شوف الـ' + d.sales.unassigned.total + ' في العملاء'
+                  )
+                }}</a>
+              }
+            }
+          </section>
+        </div>
+      }
+
+      @if (tab() === 'cold') {
+        <section class="rd-card rd-pad">
+          <div class="rd-card__head">
+            <h2>{{ t('Call outcomes', 'نتايج المكالمات') }} · {{ rangeLabel() }}</h2>
+            <span class="rd-tipw">
+              <button type="button" class="rd-i" (click)="showTip('outs', $event)">i</button>
+              @if (tip() === 'outs') {
+                <span class="rd-tip" role="tooltip"
+                  ><strong>{{ def('out')[0] }}</strong
+                  ><span>{{ def('out')[1] }}</span></span
+                >
+              }
+            </span>
+          </div>
+          <div class="rp-outs">
+            @for (o of outcomes(); track o.label) {
+              <div class="rp-bar-row">
+                <span class="rp-bar-l">{{ o.label }}</span>
+                <span class="rd-bar thin"><span class="ink" [style.width]="o.width"></span></span>
+                <span class="rd-num">{{ o.n }}</span>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      @if (tab() !== 'sales') {
+        @for (tb of tables(); track tb.id) {
+          <section class="rd-card rd-table-card">
+            <div class="rd-table-head">
+              <div>
+                <h2>{{ tb.title }}</h2>
+                <span class="rd-lbl">{{ tb.sub }}</span>
+              </div>
+              <button type="button" class="rd-ghost" (click)="exportCsv(tb.id)">
+                ↓ {{ t('Export CSV', 'تصدير CSV') }}
+              </button>
+            </div>
+            <div class="rd-scroll">
+              <div role="table" class="rd-table" [attr.aria-label]="tb.title">
+                <div role="row" class="rd-head-row" [style.grid-template-columns]="gridCols()">
+                  <span role="columnheader">
+                    <button type="button" class="rd-sort" (click)="sortBy(tb.id, 'name')">
+                      {{ t('Name', 'الاسم') }} {{ arrow(tb.id, 'name') }}
+                    </button>
+                  </span>
+                  @for (c of cols(); track c.key) {
+                    <span role="columnheader" class="end">
+                      <button type="button" class="rd-sort" (click)="sortBy(tb.id, c.key)">
+                        {{ t(c.en, c.ar) }} {{ arrow(tb.id, c.key) }}
+                      </button>
+                      @if (c.tip) {
+                        <span class="rd-tipw">
+                          <button
+                            type="button"
+                            class="rd-i sm"
+                            (click)="showTip(tb.id + c.key, $event)"
+                          >
+                            i
+                          </button>
+                          @if (tip() === tb.id + c.key) {
+                            <span class="rd-tip" role="tooltip"
+                              ><strong>{{ def(c.tip)[0] }}</strong
+                              ><span>{{ def(c.tip)[1] }}</span></span
+                            >
+                          }
+                        </span>
+                      }
+                    </span>
+                  }
+                </div>
+                @for (r of tb.rows; track r.key) {
+                  <div
+                    role="row"
+                    class="rd-row"
+                    [class.team]="r.kind === 'team'"
+                    [class.sub]="r.kind === 'agent' && tb.id === 'tp' && grouped()"
+                    [style.grid-template-columns]="gridCols()"
+                  >
+                    <span role="rowheader" class="rd-name">
+                      @if (expandable(tb.id, r)) {
+                        <button
+                          type="button"
+                          class="rd-exp"
+                          [attr.aria-expanded]="isOpen(r)"
+                          [attr.aria-label]="
+                            (isOpen(r) ? t('Collapse ', 'اقفل ') : t('Expand ', 'افتح ')) +
+                            teamName(r)
+                          "
+                          (click)="toggle(r)"
+                        >
+                          {{ isOpen(r) ? '▾' : ar() ? '◂' : '▸' }}
+                        </button>
+                      } @else if (r.kind === 'agent') {
+                        <span class="rd-av">{{ initials(r.name) }}</span>
+                      }
+                      <span class="rd-name__text">
+                        <b>{{ r.kind === 'team' ? teamName(r) : r.name }}</b>
+                        @if (rowSub(r, tb.id)) {
+                          <small>{{ rowSub(r, tb.id) }}</small>
+                        }
+                      </span>
+                    </span>
+                    @for (c of cols(); track c.key) {
+                      @let v = c.cell(r);
+                      <span role="cell" class="end">
+                        @if (v.sm || v.u) {
+                          <span class="rd-held"
+                            ><b>{{ v.big }}</b
+                            ><small
+                              >{{ v.sm }}<em [class.warn]="v.warn">{{ v.u }}</em></small
+                            ></span
+                          >
+                        } @else {
+                          <span class="rd-num" [class.warn]="v.warn" [class.muted]="v.muted">{{
+                            v.big
+                          }}</span>
+                        }
+                      </span>
+                    }
+                  </div>
+                } @empty {
+                  <p class="rd-lbl rd-pad">
+                    {{ t('No agents match these filters.', 'مفيش موظفين بالفلاتر دي.') }}
+                  </p>
+                }
+              </div>
+            </div>
+          </section>
+        }
+      }
+    }
+  }
+
+  @if (glossary()) {
+    <button
+      type="button"
+      class="rd-scrim"
+      [attr.aria-label]="t('Close', 'إغلاق')"
+      (click)="glossary.set(false)"
+    ></button>
+    <aside class="rd-drawer" role="dialog" [attr.aria-label]="t('How we count', 'طريقة الحساب')">
+      <div class="rd-card__head">
+        <h2>{{ t('How we count', 'طريقة الحساب') }}</h2>
+        <button type="button" class="rd-ghost" (click)="glossary.set(false)">✕</button>
+      </div>
+      <p class="rd-lbl">
+        {{ t('One set of definitions for every report.', 'تعريفات واحدة لكل التقارير.') }}
+      </p>
+      <dl>
+        @for (k of glossaryKeys(); track k) {
+          <dt>{{ def(k)[0] }}</dt>
+          <dd>{{ def(k)[1] }}</dd>
+        }
+      </dl>
+    </aside>
+  }
+  @if (toast()) {
+    <div class="rd-toast" role="status">{{ toast() }}</div>
+  }
+</div>

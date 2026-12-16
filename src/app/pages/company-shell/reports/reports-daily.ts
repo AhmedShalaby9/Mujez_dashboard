@@ -2,7 +2,6 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { FormsModule } from '@angular/forms';
 import { SalesApi } from '../../../sales-api.service';
 import { CompanyUiState } from '../company-ui-state';
-import { ReportsTabs } from './reports-tabs';
 
 export interface DailyNumbers {
   pulls: number;
@@ -154,7 +153,7 @@ const cairoDay = (shift = 0) => {
 
 @Component({
   selector: 'app-reports-daily',
-  imports: [FormsModule, ReportsTabs],
+  imports: [FormsModule],
   templateUrl: './reports-daily.html',
   styleUrls: ['../company-ui.scss', './reports-daily.scss'],
 })

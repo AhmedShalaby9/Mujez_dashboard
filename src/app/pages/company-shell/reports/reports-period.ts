@@ -1,10 +1,9 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SalesApi, STAGE_COLORS, STAGE_NAMES, SOURCE_NAMES } from '../../../sales-api.service';
 import { compactMoney } from '../../../compact-numbers';
 import { CompanyUiState } from '../company-ui-state';
-import { ReportsTabs } from './reports-tabs';
 import { GLOSSARY } from './reports-daily';
 
 export interface PeriodNumbers {
@@ -280,18 +279,28 @@ const cairoDay = (shift = 0) =>
     new Date(Date.now() + shift * 86400000),
   );
 const big = (v: string | number) => BigInt(v || 0);
+const tabOf = (p: string | null | undefined): PeriodTab =>
+  p === 'cold-calls' ? 'cold' : p === 'team' ? 'team' : 'sales';
 
 @Component({
   selector: 'app-reports-period',
-  imports: [FormsModule, RouterLink, ReportsTabs],
+  imports: [FormsModule, RouterLink],
   templateUrl: './reports-period.html',
   styleUrls: ['../company-ui.scss', './reports-daily.scss', './reports-period.scss'],
 })
-export class ReportsPeriod {
+export class ReportsPeriod implements OnDestroy {
   private readonly api = inject(SalesApi);
   private readonly ui = inject(CompanyUiState);
   private readonly route = inject(ActivatedRoute, { optional: true });
-  readonly tab = signal<PeriodTab>((this.route?.snapshot.data['tab'] as PeriodTab) ?? 'sales');
+  /** Sales, Cold calls and Team share this page and one request: switching
+   * tabs only changes what is shown (the URL's tab), with no reload. */
+  readonly tab = signal<PeriodTab>(tabOf(this.route?.snapshot.paramMap.get('tab')));
+  private readonly tabSub = this.route?.paramMap?.subscribe((m) =>
+    this.tab.set(tabOf(m.get('tab'))),
+  );
+  ngOnDestroy() {
+    this.tabSub?.unsubscribe();
+  }
   readonly ar = computed(() => this.ui.lang() === 'ar');
   t(en: string, ar: string) {
     return this.ar() ? ar : en;

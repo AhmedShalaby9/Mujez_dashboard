@@ -599,41 +599,42 @@ export const routes: Routes = [
         data: { aiChat: true },
         loadComponent: () => import('./pages/company-shell/ai-chat/ai-chat').then((m) => m.AiChat),
       },
-      {
-        path: 'ai-analytics',
-        data: { permission: 'reports.read', ownerOnly: true, aiView: true },
-        loadComponent: () =>
-          import('./pages/company-shell/company-ai-analytics/company-ai-analytics').then(
-            (m) => m.CompanyAiAnalytics,
-          ),
-      },
-      {
-        // Reports · Daily activity: company reports, or a Team Leader for their team
-        // (the API decides; the page shows its message otherwise).
-        path: 'reports/daily',
-        data: { crmView: true },
-        loadComponent: () =>
-          import('./pages/company-shell/reports/reports-daily').then((m) => m.ReportsDaily),
-      },
-      // Reports tabs: company reports, or a Team Leader for their own team (the
-      // API decides; the page shows its message otherwise).
+      // AI analytics lives under Reports now; the old address still works.
+      { path: 'ai-analytics', redirectTo: 'reports/ai', pathMatch: 'full' },
+      // Reports: the title and tabs stay; only the tab below loads. Company
+      // reports, or a Team Leader for their own team (the API decides).
       {
         path: 'reports',
-        data: { crmView: true, tab: 'sales' },
+        data: { crmView: true },
         loadComponent: () =>
-          import('./pages/company-shell/reports/reports-period').then((m) => m.ReportsPeriod),
-      },
-      {
-        path: 'reports/cold-calls',
-        data: { crmView: true, tab: 'cold' },
-        loadComponent: () =>
-          import('./pages/company-shell/reports/reports-period').then((m) => m.ReportsPeriod),
-      },
-      {
-        path: 'reports/team',
-        data: { crmView: true, tab: 'team' },
-        loadComponent: () =>
-          import('./pages/company-shell/reports/reports-period').then((m) => m.ReportsPeriod),
+          import('./pages/company-shell/reports/reports-layout').then((m) => m.ReportsLayout),
+        children: [
+          {
+            path: 'daily',
+            loadComponent: () =>
+              import('./pages/company-shell/reports/reports-daily').then((m) => m.ReportsDaily),
+          },
+          {
+            path: 'ai',
+            data: { permission: 'reports.read', ownerOnly: true, aiView: true },
+            loadComponent: () =>
+              import('./pages/company-shell/company-ai-analytics/company-ai-analytics').then(
+                (m) => m.CompanyAiAnalytics,
+              ),
+          },
+          {
+            // Sales & pipeline (''), Cold calls and Team performance: one route,
+            // so the page and its data are kept when switching between them.
+            matcher: (segments) =>
+              segments.length === 0
+                ? { consumed: [] }
+                : segments.length === 1 && ['cold-calls', 'team'].includes(segments[0].path)
+                  ? { consumed: segments, posParams: { tab: segments[0] } }
+                  : null,
+            loadComponent: () =>
+              import('./pages/company-shell/reports/reports-period').then((m) => m.ReportsPeriod),
+          },
+        ],
       },
       // Lead Routing is hidden for now (commented out, not deleted).
       // {

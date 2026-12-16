@@ -143,6 +143,11 @@ export interface SalesDeal {
   leadVersion: number | null;
   /** Latest comment on the lead or cold call. */
   lastComment?: string | null;
+  /** When it was last worked on (activity, call or status change). */
+  lastActivityAt?: string | null;
+  /** The earliest open follow-up, YYYY-MM-DD (Cairo). */
+  followUpOn?: string | null;
+  archived?: boolean;
   sample: boolean;
 }
 export interface SalesActivity {

@@ -80,6 +80,8 @@ describe('Cold calls', () => {
   it('renders persisted contacts and keeps importing separate from CRM lead creation', async () => {
     const { f, c, request } = await setup();
     expect(f.nativeElement.textContent).toContain('Old contact');
+    // The list asks for 100 per request (the API's maximum).
+    expect(request.mock.calls.some(([p]) => p.startsWith('/api/v1/cold-calls?') && p.includes('limit=100'))).toBe(true);
     await c.openImport();
     await c.fileChanged({
       target: { files: [new File(['name,phone\nOld contact,+12025550199'], 'contacts.csv')] },

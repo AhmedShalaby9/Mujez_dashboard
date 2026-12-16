@@ -608,7 +608,7 @@
         <button
           type="button"
           class="btn btn--sm"
-          [disabled]="loading() || page() * 50 >= total()"
+          [disabled]="loading() || page() * pageSize >= total()"
           (click)="reload(page() + 1)"
         >
           {{ t('Next', 'التالي') }}

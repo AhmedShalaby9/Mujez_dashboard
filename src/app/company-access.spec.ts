@@ -163,7 +163,8 @@ describe('Company navigation redesign', () => {
           'catalog/units',
           'projects',
           'units',
-          ...(role === 'team_lead' ? ['my-team'] : []),
+          // A Team Leader also gets Reports (Daily activity for their team).
+          ...(role === 'team_lead' ? ['my-team', 'reports/daily'] : []),
         ]
           .map((p) => '/company/' + p)
           .sort(),

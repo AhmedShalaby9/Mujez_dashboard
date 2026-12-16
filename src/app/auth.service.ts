@@ -127,6 +127,26 @@ export const hrTeamRedirect: CanActivateFn = () => {
   const router = inject(Router);
   return hasHrAccess(auth.user()) ? router.createUrlTree(['/company/hr/team']) : true;
 };
+/** Reports · Daily activity: company reports, or a brokerage Team Leader for their team. */
+export function dailyReportAccess(u: User | null | undefined) {
+  if (!u || officeWorkspace(u) || !hasCrmWorkspace(u)) return false;
+  if (u.permissions.includes('reports.read')) return true;
+  return (
+    u.pool === 'company_user' &&
+    (u.roles ?? [u.role]).some((r) => r === 'team_lead' || r === 'team_leader')
+  );
+}
+/** The company AI analytics page: the owner, with the AI module on. */
+export function aiAnalyticsAccess(u: User | null | undefined) {
+  return (
+    !!u &&
+    aiModuleEnabled(u) &&
+    u.pool === 'company_admin' &&
+    u.role === 'company_owner' &&
+    !u.workspace &&
+    u.permissions.includes('reports.read')
+  );
+}
 export function aiModuleEnabled(u: User | null | undefined) {
   return !!u && u.company?.aiEnabled !== false;
 }

@@ -608,6 +608,14 @@ export const routes: Routes = [
           ),
       },
       {
+        // Reports · Daily activity: company reports, or a Team Leader for their team
+        // (the API decides; the page shows its message otherwise).
+        path: 'reports/daily',
+        data: { crmView: true },
+        loadComponent: () =>
+          import('./pages/company-shell/reports/reports-daily').then((m) => m.ReportsDaily),
+      },
+      {
         path: 'reports',
         data: { permission: 'reports.read' },
         loadComponent: () => import('./pages/company-shell/reports/reports').then((m) => m.Reports),

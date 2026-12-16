@@ -1,12 +1,4 @@
-<div class="pg rd" [attr.dir]="ar() ? 'rtl' : 'ltr'" (click)="tip.set('')">
-  <div class="rd-head">
-    <h1>{{ t('Reports', 'التقارير') }}</h1>
-    <button type="button" class="rd-ghost" (click)="glossary.set(true)">
-      <span class="rd-i" aria-hidden="true">i</span> {{ t('How we count', 'طريقة الحساب') }}
-    </button>
-  </div>
-  <app-reports-tabs />
-
+<div class="rd" [attr.dir]="ar() ? 'rtl' : 'ltr'" (click)="tip.set('')">
   <div class="rd-filters">
     <div class="rd-dates" role="group" [attr.aria-label]="t('Date range', 'الفترة')">
       @for (r of ranges; track r.key) {
@@ -74,6 +66,9 @@
     <span class="rd-lbl">{{ rangeLabel() }} · {{ t('Updated', 'آخر تحديث') }} {{ updated() }}</span>
     <button type="button" class="rd-ghost" (click)="load()" [disabled]="loading()">
       ↻ {{ t('Refresh', 'تحديث') }}
+    </button>
+    <button type="button" class="rd-ghost" (click)="glossary.set(true)">
+      <span class="rd-i" aria-hidden="true">i</span> {{ t('How we count', 'طريقة الحساب') }}
     </button>
   </div>
   @if (error()) {

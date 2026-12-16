@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ReportsPeriod,
@@ -126,13 +127,20 @@ afterEach(() => {
   TestBed.resetTestingModule();
   vi.restoreAllMocks();
 });
+let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 async function render(tab: PeriodTab, r = report()) {
+  params = new BehaviorSubject(
+    convertToParamMap(tab === 'sales' ? {} : { tab: tab === 'cold' ? 'cold-calls' : 'team' }),
+  );
   const get = vi.fn(async (_path: string, _query?: Record<string, string>) => r);
   await TestBed.configureTestingModule({
     imports: [ReportsPeriod],
     providers: [
       provideRouter([]),
-      { provide: ActivatedRoute, useValue: { snapshot: { data: { tab } } } },
+      {
+        provide: ActivatedRoute,
+        useValue: { snapshot: { paramMap: params.value }, paramMap: params },
+      },
       {
         provide: RUNTIME_CONFIG,
         useValue: { apiUrl: 'https://api.example.test', dashboardUrl: 'https://app.example.test' },
@@ -221,5 +229,15 @@ describe('Reports · Sales & pipeline, Cold calls, Team performance', () => {
     );
     expect(text(el)).toContain('Unassigned leads are handled by Sales Admin.');
     expect(el.querySelector('.rd-locked')).not.toBeNull();
+  });
+
+  it('switching tabs keeps the page and its data: no new request', async () => {
+    const { el, f, get } = await render('sales');
+    const calls = get.mock.calls.length;
+    params.next(convertToParamMap({ tab: 'cold-calls' }));
+    f.detectChanges();
+    expect(get.mock.calls.length).toBe(calls);
+    expect(text(el)).toContain('Call outcomes');
+    expect(el.querySelector('[aria-busy]')).toBeNull();
   });
 });

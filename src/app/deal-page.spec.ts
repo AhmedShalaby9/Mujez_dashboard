@@ -70,6 +70,7 @@ async function setup(
           list,
           detail,
           decide,
+          deleteDocument: vi.fn(async () => ({ deleted: true, version: 1 })),
         },
       },
       { provide: DealCommissionsApi, useValue: { list: async () => ({ items: [] }) } },
@@ -98,6 +99,31 @@ async function setup(
 }
 
 describe('deal page', () => {
+  it('confirms file deletion, restricts it to approvers and reloads the deal', async () => {
+    const { c, f } = await setup({ id: 'd1' });
+    const api = TestBed.inject(BrokerageDealsApi);
+    const showModal = vi.fn();
+    const dialog = c.deleteDialog()!.nativeElement;
+    dialog.showModal = showModal;
+    dialog.close = vi.fn();
+    const doc = deal.documents[0] as any;
+    await c.deleteDocument(doc);
+    expect(api.deleteDocument).not.toHaveBeenCalled();
+    c.options.set({ canApprove: true } as any);
+    c.requestDeleteDocument(doc);
+    expect(showModal).toHaveBeenCalled();
+    expect(c.documentToDelete()?.fileName).toBe('form.pdf');
+    c.closeDeleteDialog();
+    expect(c.documentToDelete()).toBeNull();
+    expect(api.deleteDocument).not.toHaveBeenCalled();
+    c.selected.set({ ...deal, version: 2 } as any);
+    c.tab.set('files');
+    await c.deleteDocument(doc);
+    expect(api.deleteDocument).toHaveBeenCalledWith('d1', 'doc1', 2);
+    expect(c.tab()).toBe('files');
+    expect(c.deletingDocument()).toBe(false);
+    f.detectChanges();
+  });
   it('opens a list row on its own page', async () => {
     const { el, navigate } = await setup({});
     el.querySelector<HTMLButtonElement>('.deal-row')!.click();
@@ -324,5 +350,22 @@ describe('approving a contract', () => {
     c.options.set({ leads: [], agents: [], projects: [], developers: [], canApprove: true } as any);
     f.detectChanges();
     expect(el.textContent).not.toContain('Developer commission (%)');
+  });
+});
+
+describe('developer commission in Money', () => {
+  it('shows only the percentage to approvers, "Not set" when missing, and nothing to agents', async () => {
+    const approved = { ...deal, status: 'contracted', unitValueMinor: '500000000', developerCommissionBps: 375 };
+    let { el } = await setup({ id: 'd1' }, {}, approved);
+    expect(el.textContent).toContain('Developer commission');
+    expect(el.textContent).toContain('3.75%');
+    // The percentage only, not the amount (5,000,000 × 3.75% = 187,500).
+    expect(el.textContent).not.toContain('187,500');
+    TestBed.resetTestingModule();
+    ({ el } = await setup({ id: 'd1' }, {}, { ...approved, developerCommissionBps: null }));
+    expect(el.textContent).toContain('Not set');
+    TestBed.resetTestingModule();
+    ({ el } = await setup({ id: 'd1' }, {}, { ...deal }));
+    expect(el.textContent).not.toContain('Developer commission');
   });
 });

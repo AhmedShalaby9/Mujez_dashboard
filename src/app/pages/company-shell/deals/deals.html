@@ -113,8 +113,9 @@
                   </div>
                   <dl class="dd-kv">
                     <div class="dd-kvr"><dt>{{ t('Unit value', 'قيمة الوحدة') }}</dt><dd class="mono">{{ fullMoney(d.unitValueMinor) }}</dd></div>
-                    @if (d.developerCommissionBps) {
-                      <div class="dd-kvr"><dt>{{ t('Developer commission', 'عمولة المطوّر') }}</dt><dd class="mono">{{ d.developerCommissionBps / 100 }}% · {{ fullMoney(((+d.unitValueMinor * d.developerCommissionBps) / 10000).toFixed(0)) }}</dd></div>
+                    <!-- Admins, Sales Admins and Finance: the server leaves it out for agents. -->
+                    @if (d.developerCommissionBps !== undefined) {
+                      <div class="dd-kvr"><dt>{{ t('Developer commission', 'عمولة المطوّر') }}</dt><dd [class.mono]="d.developerCommissionBps != null">{{ d.developerCommissionBps != null ? d.developerCommissionBps / 100 + '%' : t('Not set', 'غير محددة') }}</dd></div>
                     }
                     <div class="dd-kvr"><dt>{{ t('Down payment', 'المقدم') }}</dt><dd class="mono">{{ d.details['downPaymentPercent'] || 0 }}% · {{ fullMoney(downPaymentMinor(d).toString()) }}</dd></div>
                     <div class="dd-kvr"><dt>{{ t('Remaining', 'المتبقي') }}</dt><dd class="mono">{{ fullMoney((+d.unitValueMinor - downPaymentMinor(d)).toString()) }}</dd></div>
@@ -233,7 +234,11 @@
                           <td><button type="button" class="doc-link" (click)="viewing.set(doc)" dir="auto">{{ doc.fileName }}</button></td>
                           <td class="mono">{{ mimeLabel(doc.mimeType) }}</td>
                           <td style="white-space: nowrap; color: #45454a">{{ fmtDateTime(doc.createdAt) }}</td>
-                          <td style="text-align: end"><button type="button" (click)="downloadDocument(d.id, doc)" class="dd-ghost">{{ t('Download', 'تنزيل') }}</button></td>
+                          <td style="text-align: end"><button type="button" (click)="downloadDocument(d.id, doc)" class="dd-ghost">{{ t('Download', 'تنزيل') }}</button>
+                            @if (options()?.canApprove) {
+                              <button type="button" class="dd-ghost" style="color: #b42318" [disabled]="deletingDocument()" (click)="requestDeleteDocument(doc)">{{ t('Delete', 'حذف') }}</button>
+                            }
+                          </td>
                         </tr>
                       } @empty {
                         <tr><td colspan="5" class="dd-lbl" style="padding: 16px 20px">{{ t('No documents.', 'لا توجد مستندات.') }}</td></tr>
@@ -1091,3 +1096,14 @@
     }
   }
 </div>
+<dialog #deleteDialog class="delete-file-dialog" aria-labelledby="delete-file-title" aria-describedby="delete-file-description" [attr.dir]="ar() ? 'rtl' : 'ltr'" (cancel)="deletingDocument() ? $event.preventDefault() : documentToDelete.set(null)">
+  <div class="delete-file-dialog__icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg></div>
+  <h2 id="delete-file-title">{{ t('Delete this file?', 'حذف الملف ده؟') }}</h2>
+  <p id="delete-file-description">{{ t('This file will be permanently removed from the deal. You can’t undo this action.', 'الملف هيتحذف نهائيًا من الصفقة، ومش هتقدر تتراجع عن الحذف.') }}</p>
+  <div class="delete-file-dialog__file"><span aria-hidden="true">▤</span><strong dir="auto">{{ documentToDelete()?.fileName }}</strong></div>
+  @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+  <div class="delete-file-dialog__actions">
+    <button type="button" autofocus [disabled]="deletingDocument()" (click)="closeDeleteDialog()">{{ t('Keep file', 'الاحتفاظ بالملف') }}</button>
+    <button type="button" class="delete-file-dialog__danger" [disabled]="deletingDocument()" (click)="documentToDelete() && deleteDocument(documentToDelete()!)">{{ deletingDocument() ? t('Deleting…', 'جارٍ الحذف…') : t('Delete file', 'حذف الملف') }}</button>
+  </div>
+</dialog>

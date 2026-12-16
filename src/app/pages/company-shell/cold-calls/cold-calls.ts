@@ -48,6 +48,8 @@ export class ColdCalls {
   );
   readonly rows = signal<any[]>([]);
   readonly total = signal(0);
+  /** Cold calls per request (the API's maximum). */
+  readonly pageSize = 100;
   readonly page = signal(1);
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -656,7 +658,7 @@ export class ColdCalls {
     try {
       const p = new URLSearchParams({
         page: String(this.page()),
-        limit: '50',
+        limit: String(this.pageSize),
         status: this.status,
         q: this.search,
         callback: this.callback,

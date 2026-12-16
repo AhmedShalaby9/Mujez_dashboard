@@ -1472,7 +1472,7 @@
       ><button
         class="btn"
         type="button"
-        [disabled]="page() * 50 >= total() || loading()"
+        [disabled]="page() * pageSize >= total() || loading()"
         (click)="next(1)"
       >
         {{ t('Next', 'التالي') }}

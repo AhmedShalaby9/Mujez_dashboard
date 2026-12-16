@@ -364,7 +364,7 @@ describe('My team cold call performance', () => {
     expect(api.performance).toHaveBeenLastCalledWith(7);
     TestBed.inject(CompanyUiState).lang.set('ar');
     f.detectChanges();
-    expect(section.textContent).toContain('أداء المكالمات الباردة');
+    expect(section.textContent).toContain('أداء الكولد كولز');
     expect(section.textContent).toContain('المتابعات المتأخرة');
   });
   it('shows zero activity truthfully and clears performance on permission failure', async () => {

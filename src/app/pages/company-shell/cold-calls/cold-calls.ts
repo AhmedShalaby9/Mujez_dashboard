@@ -927,7 +927,7 @@ export class ColdCalls {
       this.notice.set(
         this.t(
           'Moved onto the pipeline as Potential. It stays a cold call and never becomes a lead.',
-          'تم نقله إلى الـPipeline كـ"محتمل". يظل مكالمة باردة ولا يتحول إلى عميل.',
+          'تم نقله إلى الـPipeline كـ"محتمل". يظل كولد كول ولا يتحول إلى عميل.',
         ),
       );
       await this.load();

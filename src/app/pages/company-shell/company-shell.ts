@@ -265,7 +265,7 @@ const AR_NAV: NavEntry[] = [
   { kind: 'item', label: 'مراحل الصفقات', path: 'pipeline' },
   { kind: 'item', label: 'العملاء المحتملون', path: 'leads' },
   { kind: 'item', label: 'الصفقات', path: 'deals' },
-  { kind: 'item', label: 'المكالمات الباردة', path: 'cold-calls' },
+  { kind: 'item', label: 'كولد كولز', path: 'cold-calls' },
   { kind: 'item', label: 'فريقي', path: 'my-team' },
   { kind: 'head', label: 'المهام والتقويم' },
   { kind: 'item', label: 'المهام', path: 'tasks' },

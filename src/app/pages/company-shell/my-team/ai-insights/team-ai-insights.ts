@@ -40,7 +40,35 @@ interface Member {
   winRate?: string;
   teamId?: string | null;
 }
+export interface ColdRow {
+  id: string | null;
+  key: string;
+  name: string;
+  teamId?: string | null;
+  assigned: number;
+  actioned: number;
+  untouched: number;
+  callbacksDue: number;
+  received: number;
+  pulled: number;
+  pulls: number;
+  calls: number;
+  reached: number;
+  interested: number;
+  converted: number;
+  actionRate: string;
+}
+export interface ColdCalls {
+  pullEnabled: boolean;
+  open: number;
+  waiting: number;
+  added: number;
+  summary: Omit<ColdRow, 'id' | 'key' | 'name'>;
+  members: ColdRow[];
+  teams: ColdRow[];
+}
 interface Snapshot {
+  coldCalls?: ColdCalls;
   team?: { id: string; name: string };
   teams?: Array<Member & { memberCount: number }>;
   focusTeams?: string[];
@@ -149,6 +177,36 @@ export class TeamAiInsights {
     ),
   );
   readonly companyTeams = computed(() => this.sorted(this.data()?.teams ?? []));
+  /** Cold calls come from the live numbers (older saved analyses have none). */
+  readonly cold = computed(() => this.snapshot()?.coldCalls ?? this.data()?.coldCalls ?? null);
+  readonly coldSort = signal<keyof ColdRow>('untouched');
+  readonly coldSorts: Array<[keyof ColdRow, string, string]> = [
+    ['untouched', 'Not worked on', 'لم يُعمل عليها'],
+    ['assigned', 'Assigned now', 'موزعة حاليًا'],
+    ['calls', 'Calls made', 'مكالمات تمت'],
+    ['converted', 'Turned into leads', 'تحولت لعملاء'],
+    ['pulled', 'Pulled', 'مسحوبة'],
+    ['callbacksDue', 'Callbacks due', 'متابعات مستحقة'],
+  ];
+  private coldSorted(rows: ColdRow[]) {
+    const k = this.coldSort();
+    return [...rows].sort(
+      (a, b) => Number(b[k] ?? 0) - Number(a[k] ?? 0) || a.name.localeCompare(b.name),
+    );
+  }
+  readonly coldMembers = computed(() => this.coldSorted(this.cold()?.members ?? []));
+  readonly coldTeams = computed(() =>
+    this.coldSorted(
+      (this.cold()?.teams ?? []).filter(
+        (t) => t.id !== null || t.assigned + t.calls + t.received > 0,
+      ),
+    ),
+  );
+  coldTeamName(m: ColdRow) {
+    if (m.teamId === undefined) return m.id === null ? this.teamName('T00') : m.name;
+    const t = this.cold()?.teams.find((x) => x.id === m.teamId);
+    return t && t.id !== null ? t.name : this.t('No team', 'دون فريق');
+  }
   private sorted<T>(rows: T[]) {
     const key = this.comparisonSort();
     return [...rows].sort((a: any, b: any) => {

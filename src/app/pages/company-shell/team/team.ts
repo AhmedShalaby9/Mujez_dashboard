@@ -649,7 +649,7 @@ export class Team {
     const confirmed = window.confirm(
       this.t(
         `Remove ${m.name} from the company? Their login is deleted and they disappear from the team. Their leads and cold calls go back to the unassigned queue; their history, deals, finance and HR records are kept.`,
-        `هل تريد إزالة ${m.name} من الشركة؟ سيتم حذف حساب الدخول ويختفي من الفريق. عملاؤه ومكالماته الباردة يرجعوا بدون إسناد، وسجلّه وصفقاته وبياناته المالية والموارد البشرية تفضل محفوظة.`,
+        `هل تريد إزالة ${m.name} من الشركة؟ سيتم حذف حساب الدخول ويختفي من الفريق. عملاؤه والكولد كولز بتاعته يرجعوا بدون إسناد، وسجلّه وصفقاته وبياناته المالية والموارد البشرية تفضل محفوظة.`,
       ),
     );
     if (!confirmed) return;

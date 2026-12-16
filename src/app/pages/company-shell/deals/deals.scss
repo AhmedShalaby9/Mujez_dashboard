@@ -948,3 +948,30 @@ button {
   &__file { display: flex; align-items: center; gap: 12px; padding: 14px; margin: 20px 0 24px; background: #f6f6f3; border: 1px solid #eaeae5; border-radius: 12px; font-size: 13px; strong { overflow-wrap: anywhere; min-width: 0; } }
   &__actions { display: flex; gap: 10px; button { flex: 1; min-height: 44px; padding: 10px; border: 1px solid #e2e2dc; border-radius: 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; background: #fff; color: #111113; } button:disabled { opacity: .6; cursor: wait; } button:focus-visible { outline: 3px solid #8cac4b; outline-offset: 3px; } button.delete-file-dialog__danger { background: #b42318; border-color: #b42318; color: #fff; } }
 }
+
+/* Deal files: one line per file name (cut with "…", full name on hover) and
+   Download / Delete side by side, so every row keeps the same height. */
+.dd-file {
+  width: 100%;
+  max-width: 0;
+}
+.dd-file .doc-link {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dd-file-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}

@@ -231,14 +231,14 @@
                       @for (doc of d.documents ?? []; track doc.id) {
                         <tr>
                           <td style="font-weight: 600; white-space: nowrap">{{ kindLabel(doc.kind) }}</td>
-                          <td><button type="button" class="doc-link" (click)="viewing.set(doc)" dir="auto">{{ doc.fileName }}</button></td>
+                          <td class="dd-file"><button type="button" class="doc-link" [title]="doc.fileName" (click)="viewing.set(doc)" dir="auto">{{ doc.fileName }}</button></td>
                           <td class="mono">{{ mimeLabel(doc.mimeType) }}</td>
                           <td style="white-space: nowrap; color: #45454a">{{ fmtDateTime(doc.createdAt) }}</td>
-                          <td style="text-align: end"><button type="button" (click)="downloadDocument(d.id, doc)" class="dd-ghost">{{ t('Download', 'تنزيل') }}</button>
+                          <td><div class="dd-file-actions"><button type="button" (click)="downloadDocument(d.id, doc)" class="dd-ghost">{{ t('Download', 'تنزيل') }}</button>
                             @if (options()?.canApprove) {
-                              <button type="button" class="dd-ghost" style="color: #b42318; margin-inline-start: 8px" [disabled]="deletingDocument()" (click)="requestDeleteDocument(doc)">{{ t('Delete', 'حذف') }}</button>
+                              <button type="button" class="dd-ghost" style="color: #b42318" [disabled]="deletingDocument()" (click)="requestDeleteDocument(doc)">{{ t('Delete', 'حذف') }}</button>
                             }
-                          </td>
+                          </div></td>
                         </tr>
                       } @empty {
                         <tr><td colspan="5" class="dd-lbl" style="padding: 16px 20px">{{ t('No documents.', 'لا توجد مستندات.') }}</td></tr>

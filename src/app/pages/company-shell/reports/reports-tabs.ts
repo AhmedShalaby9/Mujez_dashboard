@@ -56,14 +56,12 @@ export class ReportsTabs {
   readonly ar = computed(() => this.ui.lang() === 'ar');
   readonly tabs = computed(() => {
     const u = this.auth.user();
-    const reports = !!u?.permissions.includes('reports.read');
+    const reports = dailyReportAccess(u);
     return [
-      dailyReportAccess(u) && {
-        path: 'reports/daily',
-        en: 'Daily activity',
-        ar: 'النشاط اليومي',
-      },
+      reports && { path: 'reports/daily', en: 'Daily activity', ar: 'النشاط اليومي' },
       reports && { path: 'reports', en: 'Sales & pipeline', ar: 'المبيعات والصفقات' },
+      reports && { path: 'reports/cold-calls', en: 'Cold calls', ar: 'الكولد كولز' },
+      reports && { path: 'reports/team', en: 'Team performance', ar: 'أداء الفريق' },
       aiAnalyticsAccess(u) && {
         path: 'ai-analytics',
         en: 'AI analytics',

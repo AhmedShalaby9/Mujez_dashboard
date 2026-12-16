@@ -2,7 +2,11 @@
   <div class="head">
     <div class="head__text">
       <span
-        >{{ openCount() }} {{ t('open leads / deals', 'عميل / فرصة مفتوحة') }} ·
+        >{{ total() }} {{ t('shown', 'معروض') }}
+        @if (tabCounts()['all'] !== undefined && tabCounts()['all'] !== total()) {
+          {{ t('of', 'من') }} {{ tabCounts()['all'] }}
+        }
+        ·
         {{ openCount() > 0 && openUnsetCount() === openCount() ? notSet() : money(openValue()) }}
         {{ t('sale value', 'قيمة البيع') }}</span
       >
@@ -17,77 +21,124 @@
     </div>
   </div>
 
-  <div class="pipe-bar">
-    <div class="pipe-bar__filters">
-      <div class="search">
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#8A8A90"
-          stroke-width="1.8"
-          stroke-linecap="round"
-        >
-          <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
-        </svg>
-        <input
-          [placeholder]="t('Search deals', 'ابحث في الفرص')"
-          [value]="q()"
-          (input)="q.set($any($event.target).value)"
-          (keydown.enter)="reload()"
-        />
-      </div>
-      <select
-        class="pipe-filter"
-        [attr.aria-label]="isBrokerage() ? t('Lead status', 'حالة العميل') : t('Stage', 'المرحلة')"
-        [value]="stageFilter()"
-        (change)="stageFilter.set($any($event.target).value)"
-      >
-        <option value="">
-          {{ isBrokerage() ? t('All statuses', 'كل الحالات') : t('All stages', 'كل المراحل') }}
-        </option>
-        @for (s of stages(); track s) {
-          <option [value]="s">{{ stageNames()[s] }}</option>
+  @if (open()) {
+    <button type="button" class="pf-catch" [attr.aria-label]="t('Close', 'إغلاق')" (click)="open.set(null)"></button>
+  }
+  <nav class="pf-tabs" [attr.aria-label]="t('Saved views', 'العروض المحفوظة')">
+    @for (v of views(); track v.key) {
+      <button type="button" class="pf-tab" [class.on]="tab() === v.key" [attr.aria-current]="tab() === v.key ? 'page' : null" (click)="setTab(v.key)">
+        {{ v.label }}<span class="pf-n">{{ tabCounts()[v.key] ?? '' }}</span>
+      </button>
+    }
+    @if (canSave()) {
+      <button type="button" class="pf-tab pf-tab--save" [title]="t('Save these filters as a view', 'احفظ هذه الفلاتر كعرض')" (click)="saveView()">
+        {{ t('+ Save view', '+ حفظ العرض') }}
+      </button>
+    }
+  </nav>
+
+  <div class="pf-bar">
+    <label class="pf-search">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
+      <input
+        [value]="q()"
+        (input)="q.set($any($event.target).value)"
+        (keydown.enter)="reload()"
+        [placeholder]="t('Search name, phone or reference', 'ابحث بالاسم أو الهاتف أو المرجع')"
+        [attr.aria-label]="t('Search name, phone or reference', 'ابحث بالاسم أو الهاتف أو المرجع')"
+      />
+    </label>
+    @for (k of barKeys(); track k) {
+      <div class="pf-wrap">
+        <button type="button" class="pf-chip" [class.on]="isActive(k)" [class.open]="open() === k" [attr.aria-expanded]="open() === k" (click)="toggleOpen(k)">
+          {{ isActive(k) ? filterName(k) + ': ' + filterValue(k) : filterName(k) }}
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        @if (open() === k) {
+          <div class="pf-pop" role="dialog" [attr.aria-label]="filterName(k)">
+            <div class="pf-pop__head">
+              <span>{{ filterName(k) }}</span>
+              @if (isActive(k)) {
+                <button type="button" class="pf-link" (click)="clearKey(k)">{{ t('Clear', 'مسح') }}</button>
+              }
+            </div>
+            @if (k === 'owner') {
+              <input class="pf-in" [value]="pq()" (input)="pq.set($any($event.target).value)" [placeholder]="t('Find a person', 'ابحث عن شخص')" [attr.aria-label]="t('Find a person', 'ابحث عن شخص')" />
+            }
+            @if (filterKind(k) === 'budget') {
+              <div class="pf-budget">
+                <label><span class="dd-lbl">{{ t('From · million EGP', 'من · مليون ج.م') }}</span
+                  ><input class="pf-in" inputmode="decimal" placeholder="3" [value]="f().bmin" (change)="setBudget('bmin', $any($event.target).value)"
+                /></label>
+                <label><span class="dd-lbl">{{ t('To · million EGP', 'إلى · مليون ج.م') }}</span
+                  ><input class="pf-in" inputmode="decimal" placeholder="8" [value]="f().bmax" (change)="setBudget('bmax', $any($event.target).value)"
+                /></label>
+              </div>
+            }
+            <div class="pf-opts">
+              @for (o of options(k); track o.value) {
+                <button type="button" class="pf-opt" [attr.aria-pressed]="o.on" (click)="pick(k, o.value)">
+                  <span class="pf-box" [class.on]="o.on">{{ o.on ? (filterKind(k) === 'multi' ? '✓' : '●') : '' }}</span>
+                  @if (o.dot) {
+                    <span class="pf-dot" [style.background]="o.dot"></span>
+                  }
+                  <span class="pf-opt__label">{{ o.label }}</span>
+                </button>
+              } @empty {
+                @if (filterKind(k) !== 'budget') {
+                  <span class="dd-lbl pf-none">{{ t('Nothing to choose yet', 'لا توجد اختيارات بعد') }}</span>
+                }
+              }
+            </div>
+            @if (filterKind(k) !== 'single') {
+              <div class="pf-pop__foot"><button type="button" class="dd-ghost" (click)="open.set(null)">{{ t('Done', 'تم') }}</button></div>
+            }
+          </div>
         }
-      </select>
-      @if (isBrokerage()) {
-        <select
-          class="pipe-filter"
-          [attr.aria-label]="t('Type', 'النوع')"
-          [value]="kindFilter()"
-          (change)="kindFilter.set($any($event.target).value)"
-        >
-          <option value="all">{{ t('Leads and cold calls', 'العملاء والمكالمات الباردة') }}</option>
-          <option value="lead">{{ t('Leads only', 'العملاء فقط') }}</option>
-          <option value="cold_call">{{ t('Cold calls only', 'المكالمات الباردة فقط') }}</option>
-        </select>
+      </div>
+    }
+    @if (moreKeys().length) {
+      <div class="pf-wrap">
+        <button type="button" class="pf-chip pf-chip--more" [attr.aria-expanded]="open() === 'more'" (click)="toggleOpen('more')">
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18M6 12h12M10 19h4" /></svg>
+          {{ t('More filters', 'فلاتر أخرى') }}
+        </button>
+        @if (open() === 'more') {
+          <div class="pf-pop" role="menu" [attr.aria-label]="t('More filters', 'فلاتر أخرى')">
+            @for (m of moreKeys(); track m) {
+              <button type="button" role="menuitem" class="pf-opt" (click)="addFilter(m)"><span class="pf-plus">+</span><span class="pf-opt__label">{{ filterName(m) }}</span></button>
+            }
+          </div>
+        }
+      </div>
+    }
+    <span class="pf-grow"></span>
+    <div class="pf-seg" role="group" [attr.aria-label]="t('Segment', 'القطاع')">
+      @for (s of ['all', 'res', 'com']; track s) {
+        <button type="button" [class.on]="segmentFilter() === s" [attr.aria-pressed]="segmentFilter() === s" (click)="setSegment($any(s))">
+          {{ s === 'all' ? t('All', 'الكل') : s === 'res' ? t('Residential', 'سكني') : t('Commercial', 'تجاري') }}
+        </button>
       }
     </div>
-    <div class="pipe-bar__views">
-      <div class="toggle">
-        @for (s of ['all', 'res', 'com']; track s) {
-          <button type="button" [class.on]="segmentFilter() === s" (click)="setSegment($any(s))">
-            {{
-              s === 'all'
-                ? t('All', 'الكل')
-                : s === 'res'
-                  ? t('Residential', 'سكني')
-                  : t('Commercial', 'تجاري')
-            }}
-          </button>
-        }
-      </div>
-      <div class="toggle" role="group" [attr.aria-label]="t('View', 'العرض')">
-        <button type="button" [class.on]="view() === 'board'" (click)="setView('board')">
-          {{ t('Board', 'لوحة') }}
-        </button>
-        <button type="button" [class.on]="view() === 'list'" (click)="setView('list')">
-          {{ t('List', 'قائمة') }}
-        </button>
-      </div>
+    <div class="pf-seg" role="group" [attr.aria-label]="t('View', 'العرض')">
+      <button type="button" [class.on]="view() === 'board'" [attr.aria-pressed]="view() === 'board'" (click)="setView('board')">{{ t('Board', 'لوحة') }}</button>
+      <button type="button" [class.on]="view() === 'list'" [attr.aria-pressed]="view() === 'list'" (click)="setView('list')">{{ t('List', 'قائمة') }}</button>
     </div>
   </div>
+
+  @if (activeKeys().length) {
+    <div class="pf-tags">
+      <span class="dd-lbl">{{ t('Filtered by', 'مفلتر حسب') }}</span>
+      @for (k of activeKeys(); track k) {
+        <span class="pf-tag"
+          >{{ filterName(k) }}: {{ filterValue(k) }}
+          <button type="button" class="pf-x" [attr.aria-label]="t('Remove filter ', 'إزالة فلتر ') + filterName(k)" (click)="clearKey(k)">
+            <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button
+        ></span>
+      }
+      <button type="button" class="pf-link" (click)="clearAll()">{{ t('Clear all', 'مسح الكل') }}</button>
+    </div>
+  }
 
   @if (error()) {
     <p class="note note--bad" role="alert">{{ error() }}</p>
@@ -96,6 +147,13 @@
     <p class="muted" role="status">{{ t('Loading pipeline…', 'جار تحميل الصفقات…') }}</p>
   }
 
+  @if (!loading() && !rows().length && activeKeys().length) {
+    <div class="card pf-empty">
+      <span class="pf-empty__t">{{ t('Nothing matches these filters', 'لا توجد نتائج لهذه الفلاتر') }}</span>
+      <span class="dd-lbl">{{ t('Remove a filter or clear them all to see the whole pipeline.', 'أزل فلترًا أو امسح الكل لرؤية كل الصفقات.') }}</span>
+      <button type="button" class="dd-ghost" (click)="clearAll()">{{ t('Clear all', 'مسح الكل') }}</button>
+    </div>
+  }
   @if (view() === 'list') {
     <section class="card pipe-list">
       <div class="scroll">
@@ -108,6 +166,7 @@
               <th>{{ t('Last comment', 'آخر تعليق') }}</th>
               <th>{{ t('Sale value', 'قيمة البيع') }}</th>
               <th>{{ t('Owner', 'المسؤول') }}</th>
+              <th>{{ t('Follow-up', 'المتابعة') }}</th>
               <th>{{ t('Reference', 'المرجع') }}</th>
             </tr>
           </thead>
@@ -116,8 +175,14 @@
               <tr class="pipe-row" tabindex="0" (click)="openItem(d)" (keydown.enter)="openItem(d)">
                 <td>
                   <b>{{ d.title?.[lang()] || d.contact[lang()] }}</b>
+                  @if (d.archived) {
+                    <span class="pf-arch">{{ t('Archived', 'مؤرشف') }}</span>
+                  }
                   @if (d.title?.[lang()]) {
                     <small class="muted">{{ d.contact[lang()] }}</small>
+                  }
+                  @if (idle(d)) {
+                    <small class="muted pf-idle">{{ idle(d) }}</small>
                   }
                 </td>
                 <td>
@@ -136,12 +201,13 @@
                 </td>
                 <td class="mono">{{ displayMoney(d.valueMinor) }}</td>
                 <td>{{ d.owner?.name || t('Unassigned', 'دون مسؤول') }}</td>
-                <td class="mono muted">{{ d.reference }}</td>
+                <td class="pf-fu" [style.color]="followUp(d)[1]">{{ followUp(d)[0] }}</td>
+                <td class="mono muted" dir="ltr">{{ d.reference }}</td>
               </tr>
             } @empty {
-              @if (!loading()) {
+              @if (!loading() && !activeKeys().length) {
                 <tr>
-                  <td colspan="7" class="muted">{{ t('No opportunities', 'لا توجد فرص') }}</td>
+                  <td colspan="8" class="muted">{{ t('No opportunities', 'لا توجد فرص') }}</td>
                 </tr>
               }
             }

@@ -278,3 +278,69 @@
   text-overflow: ellipsis;
   color: #45454a;
 }
+
+/* Filters button, active-filter chips and the Filters panel. */
+.pipe-filters-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.pipe-filters-btn__count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #111113;
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+.pipe-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.pipe-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid #e2e2dc;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 12px;
+  button {
+    width: 20px;
+    height: 20px;
+    border: 0;
+    border-radius: 50%;
+    background: #f1f1ed;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+  }
+}
+.pipe-chips__clear {
+  border: 0;
+  background: none;
+  color: #6e6e73;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pipe-filters__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+@media (max-width: 560px) {
+  .pipe-filters__grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -29,6 +29,15 @@ import {
   type SalesDeal,
   type SalesStage,
 } from '../../../sales-api.service';
+/** What the pipeline Filters panel can choose from (GET pipeline/filter-options). */
+type PipelineFilterOptions = {
+  owners: { id: string; name: string }[];
+  teams: { id: string; name: string }[];
+  projects: { id: string; name: { en: string; ar: string } }[];
+  sources: string[];
+  campaigns: { id: string; name: { en: string; ar: string } | string }[];
+  unitTypes: string[];
+};
 @Component({
   selector: 'app-pipeline',
   imports: [CompactAmountDirective, FormsModule, Leads, ColdCalls],
@@ -155,7 +164,113 @@ export class Pipeline {
     );
   });
   /** Filters apply to the loaded cards, so the counts follow them. */
-  readonly filtering = computed(() => !!this.stageFilter() || this.kindFilter() !== 'all');
+  readonly filtering = computed(
+    () => !!this.stageFilter() || this.kindFilter() !== 'all' || this.chips().length > 0,
+  );
+
+  // ---- server filters (the Filters panel) ----
+  /** Applied filters, as sent to the API (budget already in minor units). */
+  readonly serverFilters = signal<Record<string, string>>({});
+  /** The panel's working copy; budget in EGP as typed. */
+  filterDraft: Record<string, string> = {};
+  readonly filtersOpen = signal(false);
+  readonly filterOptions = signal<PipelineFilterOptions | null>(null);
+  readonly idleChoices = [3, 7, 14, 30];
+  async openFilters() {
+    const f = this.serverFilters();
+    this.filterDraft = {
+      ...f,
+      ...(f['budgetMinMinor'] ? { budgetMin: majorAmount(f['budgetMinMinor']) } : {}),
+      ...(f['budgetMaxMinor'] ? { budgetMax: majorAmount(f['budgetMaxMinor']) } : {}),
+      ...(f['unassigned'] === 'true' ? { ownerId: 'unassigned' } : {}),
+    };
+    this.filtersOpen.set(true);
+    if (!this.filterOptions())
+      try {
+        this.filterOptions.set(await this.api.get('pipeline/filter-options'));
+      } catch (e) {
+        this.error.set((e as Error).message);
+      }
+  }
+  applyFilters() {
+    const d = this.filterDraft,
+      next: Record<string, string> = {};
+    for (const k of [
+      'teamId',
+      'projectId',
+      'source',
+      'campaignId',
+      'idleDays',
+      'followUp',
+      'createdFrom',
+      'createdTo',
+      'unitType',
+      'hasDeal',
+      'archived',
+    ])
+      if (d[k]) next[k] = String(d[k]);
+    if (d['ownerId'] === 'unassigned') next['unassigned'] = 'true';
+    else if (d['ownerId']) next['ownerId'] = d['ownerId'];
+    if (d['budgetMin']) next['budgetMinMinor'] = String(minorAmount(String(d['budgetMin'])) ?? '');
+    if (d['budgetMax']) next['budgetMaxMinor'] = String(minorAmount(String(d['budgetMax'])) ?? '');
+    this.serverFilters.set(next);
+    this.filtersOpen.set(false);
+    void this.reload();
+  }
+  removeFilter(key: string) {
+    const next = { ...this.serverFilters() };
+    delete next[key];
+    this.serverFilters.set(next);
+    void this.reload();
+  }
+  clearFilters() {
+    this.serverFilters.set({});
+    this.filterDraft = {};
+    void this.reload();
+  }
+  /** One chip per applied filter: [key, "Label: value"]. */
+  readonly chips = computed(() => {
+    const f = this.serverFilters(),
+      o = this.filterOptions(),
+      name = (list: { id: string; name: any }[] | undefined, id: string) => {
+        const n = list?.find((x) => x.id === id)?.name;
+        return typeof n === 'string' ? n : n ? this.t(n.en, n.ar || n.en) : id;
+      };
+    const value: Record<string, (v: string) => string> = {
+      ownerId: (v) => name(o?.owners, v),
+      unassigned: () => this.t('Unassigned', 'دون مسؤول'),
+      teamId: (v) => name(o?.teams, v),
+      projectId: (v) => name(o?.projects, v),
+      campaignId: (v) => name(o?.campaigns, v),
+      idleDays: (v) => this.t(`no activity ${v}+ days`, `بدون نشاط ${v}+ يوم`),
+      followUp: (v) =>
+        v === 'overdue' ? this.t('overdue', 'متأخرة') : this.t('due today or earlier', 'مستحقة اليوم أو قبل'),
+      budgetMinMinor: (v) => salesMoney(v),
+      budgetMaxMinor: (v) => salesMoney(v),
+      hasDeal: (v) => (v === 'true' ? this.t('with a deal', 'عليه صفقة') : this.t('no deal', 'بدون صفقة')),
+      archived: (v) => (v === 'archived' ? this.t('archived only', 'المؤرشف فقط') : this.t('incl. archived', 'مع المؤرشف')),
+    };
+    const label: Record<string, string> = {
+      ownerId: this.t('Salesperson', 'السيلز'),
+      unassigned: this.t('Salesperson', 'السيلز'),
+      teamId: this.t('Team', 'الفريق'),
+      projectId: this.t('Project', 'المشروع'),
+      source: this.t('Source', 'المصدر'),
+      campaignId: this.t('Campaign', 'الحملة'),
+      idleDays: this.t('Idle', 'راكد'),
+      followUp: this.t('Follow-up', 'المتابعة'),
+      createdFrom: this.t('Created from', 'من تاريخ'),
+      createdTo: this.t('Created to', 'إلى تاريخ'),
+      unitType: this.t('Unit type', 'نوع الوحدة'),
+      budgetMinMinor: this.t('Budget from', 'الميزانية من'),
+      budgetMaxMinor: this.t('Budget to', 'الميزانية إلى'),
+      hasDeal: this.t('Deal', 'الصفقة'),
+      archived: this.t('Archived', 'المؤرشف'),
+    };
+    return Object.entries(f).map(
+      ([k, v]) => [k, `${label[k] ?? k}: ${value[k] ? value[k](v) : v}`] as [string, string],
+    );
+  });
 
   // ---- details sidebar: the Leads / Cold calls page's own sidebar ----
   private readonly leadPanel = viewChild(Leads);
@@ -224,6 +339,7 @@ export class Pipeline {
         limit: '100',
         ...(this.segmentFilter() !== 'all' ? { segment: this.segmentFilter() } : {}),
         ...(this.q().trim() ? { q: this.q().trim() } : {}),
+        ...this.serverFilters(),
       });
       if (serial === this.serial) {
         this.deals.set(page === 1 ? r.items : [...this.deals(), ...r.items]);

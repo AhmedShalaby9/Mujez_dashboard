@@ -104,6 +104,8 @@ export class Office {
         return type === 'rent' || type === 'rent_furnished' || type === 'both';
       if (field.key === 'furnishing') return type !== 'rent_furnished';
       if (field.key === 'deliveryYear') return !this.form.immediateDelivery;
+      // Only a property with a garden asks for the garden's area.
+      if (field.key === 'gardenArea') return !!this.form.garden;
       return true;
     });
   }
@@ -115,6 +117,10 @@ export class Office {
       [this.t('Type', 'النوع'), this.label(x.type)],
       [this.t('Furnishing', 'الفرش'), this.label(x.furnishing)],
       [this.t('Area · m²', 'المساحة · م²'), dash(x.area)],
+      [
+        this.t('Garden', 'الحديقة'),
+        x.garden ? x.gardenArea + ' ' + this.t('m²', 'م²') : this.t('No garden', 'بدون حديقة'),
+      ],
       [this.t('Bedrooms', 'غرف النوم'), dash(x.bedrooms)],
       [this.t('Bathrooms', 'الحمامات'), dash(x.bathrooms)],
       [this.t('Floor', 'الدور'), dash(x.floor)],
@@ -614,6 +620,8 @@ export class Office {
         bedrooms: null,
         bathrooms: null,
         area: null,
+        garden: false,
+        gardenArea: null,
         floor: null,
         finish: '',
         additions: '',
@@ -1062,6 +1070,9 @@ export class Office {
         rentMinor: d.purpose !== 'sale' ? this.amount(f.rentPrice) : null,
         depositMinor: d.purpose !== 'sale' ? this.amount(f.deposit) : null,
         minLeaseMonths: d.purpose !== 'sale' ? Number(f.minLeaseMonths) : 1,
+        garden: !!f.garden,
+        gardenArea:
+          f.garden && f.gardenArea !== '' && f.gardenArea != null ? Number(f.gardenArea) : null,
         immediateDelivery: !!f.immediateDelivery,
         deliveryYear:
           f.immediateDelivery || f.deliveryYear === '' || f.deliveryYear == null

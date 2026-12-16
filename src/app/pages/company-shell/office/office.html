@@ -355,9 +355,12 @@
                 </p>
                 <p>{{ listingLabel(p.data) }}</p>
                 <p>
-                  {{ label(p.data.furnishing) }} · {{ p.data.area }} m² ·
+                  {{ label(p.data.furnishing) }} · {{ p.data.area }} {{ t('m²', 'م²') }} ·
                   {{ p.data.bedrooms ?? '—' }}
                   {{ t('bedrooms', 'غرف') }}
+                  @if (p.data.garden) {
+                    · {{ t('Garden', 'حديقة') }} {{ p.data.gardenArea }} {{ t('m²', 'م²') }}
+                  }
                 </p>
                 @if (p.data.purpose !== 'rent') {
                   <p class="office-price">{{ t('Sale', 'بيع') }} {{ money(p.data.saleMinor) }}</p>

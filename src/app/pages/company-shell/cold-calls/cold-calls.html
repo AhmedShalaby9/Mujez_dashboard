@@ -858,8 +858,8 @@
           <p>
             {{
               t(
-                'XLSX or UTF-8 CSV, up to 5 MB and 2,000 rows, one worksheet. Any column layout works — on the next step you choose which column is the name and which is the phone number, and keep phone cells as Text to preserve 0 and +.',
-                'ملف XLSX أو CSV بترميز UTF-8، بحد أقصى 5 ميجابايت و2,000 صف وورقة واحدة. أي ترتيب للأعمدة يعمل — في الخطوة التالية تحدد عمود الاسم وعمود رقم الهاتف، ونسّق خلايا الهاتف كنص للحفاظ على 0 و+.'
+                'XLSX or UTF-8 CSV, up to 5 MB and 6,000 rows. A workbook can have several sheets — on the next step you choose the sheets to import and, on each, which column is the name and which is the phone number.',
+                'ملف XLSX أو CSV بترميز UTF-8، بحد أقصى 5 ميجابايت و6,000 صف. يمكن أن يحتوي الملف على أكثر من ورقة — في الخطوة التالية تختار الأوراق المطلوب استيرادها، وفي كل ورقة تحدد عمود الاسم وعمود رقم الهاتف.'
               )
             }}
           </p>
@@ -886,16 +886,29 @@
         @if (importStep() === 2) {
           <h2 id="cold-import-title">{{ t('Map your columns', 'تحديد الأعمدة') }}</h2>
           <p>
-            {{
-              t(
-                'We read ' +
-                  columns().length +
-                  " columns from your file. Choose which one has the name and which has the phone number — we'll ignore the rest.",
-                'قرأنا ' +
-                  columns().length +
-                  ' أعمدة من ملفك. حدد العمود الذي يحتوي على الاسم والعمود الذي يحتوي على رقم الهاتف — سيتم تجاهل باقي الأعمدة.'
-              )
-            }}
+            @if (sheets().length > 1) {
+              {{
+                t(
+                  'Your file has ' +
+                    sheets().length +
+                    ' sheets. Choose the sheets to import, then on each one which column has the name and which has the phone number — we will ignore the rest. A number repeated across sheets is imported once.',
+                  'ملفك به ' +
+                    sheets().length +
+                    ' أوراق. اختر الأوراق المطلوب استيرادها، ثم حدد في كل ورقة عمود الاسم وعمود رقم الهاتف — سيتم تجاهل باقي الأعمدة. الرقم المكرر في أكثر من ورقة يُستورد مرة واحدة.'
+                )
+              }}
+            } @else {
+              {{
+                t(
+                  'We read ' +
+                    columns().length +
+                    " columns from your file. Choose which one has the name and which has the phone number — we'll ignore the rest.",
+                  'قرأنا ' +
+                    columns().length +
+                    ' أعمدة من ملفك. حدد العمود الذي يحتوي على الاسم والعمود الذي يحتوي على رقم الهاتف — سيتم تجاهل باقي الأعمدة.'
+                )
+              }}
+            }
           </p>
           <div class="import-fields">
             <label class="field"
@@ -925,6 +938,74 @@
                 "
             /></label>
           </div>
+          @if (sheets().length > 1) {
+            <fieldset class="import-sheets">
+              <legend>
+                {{ t('Sheets to import', 'الأوراق المطلوب استيرادها') }} <em>*</em>
+                <span class="muted"
+                  >· {{ chosenRows().toLocaleString('en-US') }} /
+                  {{ maxRows().toLocaleString('en-US') }} {{ t('rows', 'صف') }}</span
+                >
+              </legend>
+              @for (sh of sheets(); track sh.index) {
+                <label class="import-sheet" [class.off]="!sh.usable">
+                  <input
+                    type="checkbox"
+                    [checked]="sh.on"
+                    [disabled]="!sh.usable"
+                    (change)="toggleSheet(sh.index, $any($event.target).checked)"
+                  />
+                  <b>{{ sh.name }}</b>
+                  <span class="muted">
+                    @if (sh.usable) {
+                      {{ sh.totalRows.toLocaleString('en-US') }} {{ t('rows', 'صف') }}
+                    } @else {
+                      {{ t('No name and phone columns', 'لا يوجد عمودا الاسم والهاتف') }}
+                    }
+                  </span>
+                </label>
+              }
+            </fieldset>
+            @if (chosenRows() > maxRows()) {
+              <p class="note note--bad">
+                {{
+                  t(
+                    'The chosen sheets have more than ' +
+                      maxRows().toLocaleString('en-US') +
+                      ' rows. Choose fewer sheets, or split the file.',
+                    'الأوراق المختارة بها أكثر من ' +
+                      maxRows().toLocaleString('en-US') +
+                      ' صف. اختر أوراقًا أقل أو قسّم الملف.'
+                  )
+                }}
+              </p>
+            }
+            @if (chosenSheets().length > 1) {
+              <div class="import-sheet-tabs" role="tablist">
+                @for (sh of chosenSheets(); track sh.index) {
+                  <button
+                    type="button"
+                    role="tab"
+                    class="chip"
+                    [class.on]="sh.index === sheetIndex()"
+                    [attr.aria-selected]="sh.index === sheetIndex()"
+                    (click)="sheetIndex.set(sh.index)"
+                  >
+                    {{ sh.name }}
+                    @if (!sh.nameColumn || !sh.phoneColumn || sh.nameColumn === sh.phoneColumn) {
+                      <span class="warning">•</span>
+                    }
+                  </button>
+                }
+              </div>
+            }
+          }
+          @if (sheet()?.on) {
+          @if (sheets().length > 1) {
+            <h3 class="import-sheet-title">
+              {{ t('Columns on', 'الأعمدة في') }} “{{ sheet()?.name }}”
+            </h3>
+          }
           <div class="import-fields">
             <label class="field"
               ><span>{{ t('Name column', 'عمود الاسم') }} <em>*</em></span
@@ -989,13 +1070,29 @@
               </tbody>
             </table>
           </div>
-          @if (!mappingReady()) {
+          }
+          @if (!chosenSheets().length) {
+            <p class="note note--bad">
+              {{ t('Choose at least one sheet to import.', 'اختر ورقة واحدة على الأقل للاستيراد.') }}
+            </p>
+          } @else if (unmappedSheets().length) {
             <p class="note note--bad">
               {{
-                t(
-                  'Choose both the name and the phone number columns to continue.',
-                  'حدد عمود الاسم وعمود رقم الهاتف للمتابعة.'
-                )
+                sheets().length > 1
+                  ? t(
+                      'Choose the name and the phone number columns on: ' +
+                        unmappedSheets()
+                          .map((s) => s.name)
+                          .join(', '),
+                      'حدد عمود الاسم وعمود رقم الهاتف في: ' +
+                        unmappedSheets()
+                          .map((s) => s.name)
+                          .join('، ')
+                    )
+                  : t(
+                      'Choose both the name and the phone number columns to continue.',
+                      'حدد عمود الاسم وعمود رقم الهاتف للمتابعة.'
+                    )
               }}
             </p>
           }
@@ -1053,14 +1150,20 @@
             <table class="tbl">
               <thead>
                 <tr>
+                  @if (chosenSheets().length > 1) {
+                    <th>{{ t('Sheet', 'الورقة') }}</th>
+                  }
                   <th>{{ t('Name', 'الاسم') }}</th>
                   <th>{{ t('Phone', 'الهاتف') }}</th>
                   <th>{{ t('Project', 'المشروع') }}</th>
                 </tr>
               </thead>
               <tbody>
-                @for (r of p.sample; track r.row) {
+                @for (r of p.sample; track $index) {
                   <tr>
+                    @if (chosenSheets().length > 1) {
+                      <td>{{ r.sheet }}</td>
+                    }
                     <td>{{ r.name }}</td>
                     <td dir="ltr">{{ r.phone }}</td>
                     <td>{{ r.project || '—' }}</td>
@@ -1088,8 +1191,13 @@
           @if (p.errors.length) {
             <details>
               <summary>{{ t('Validation errors', 'أخطاء التحقق') }} ({{ p.rejected }})</summary>
-              @for (e of p.errors.slice(0, 50); track e.row) {
-                <p>{{ t('Row', 'صف') }} {{ e.row }}: {{ e.reason }}</p>
+              @for (e of p.errors.slice(0, 50); track $index) {
+                <p>
+                  @if (e.sheet) {
+                    {{ e.sheet }} ·
+                  }
+                  {{ t('Row', 'صف') }} {{ e.row }}: {{ e.reason }}
+                </p>
               }
             </details>
           }
@@ -1103,8 +1211,13 @@
           @if (r.errors.length) {
             <details>
               <summary>{{ t('Validation errors', 'أخطاء التحقق') }}</summary>
-              @for (e of r.errors.slice(0, 50); track e.row) {
-                <p>{{ t('Row', 'صف') }} {{ e.row }}: {{ e.reason }}</p>
+              @for (e of r.errors.slice(0, 50); track $index) {
+                <p>
+                  @if (e.sheet) {
+                    {{ e.sheet }} ·
+                  }
+                  {{ t('Row', 'صف') }} {{ e.row }}: {{ e.reason }}
+                </p>
               }
             </details>
           }

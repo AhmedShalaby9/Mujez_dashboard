@@ -12,6 +12,7 @@ import {
   type CommissionOptions,
 } from '../../../deal-commissions-api.service';
 import { financeNoteText } from '../../../brokerage-deals-api.service';
+import { AuthService, hasAccountingAccess } from '../../../auth.service';
 
 const LIMIT = 30;
 type EntryRow = { userId: string; amount: string; note: string };
@@ -31,6 +32,7 @@ export class DealCommissions {
   readonly ui = inject(CompanyUiState);
   private readonly api = inject(DealCommissionsApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly auth = inject(AuthService);
   readonly lang = this.ui.lang;
   readonly ar = computed(() => this.lang() === 'ar');
   readonly financeNoteText = financeNoteText;
@@ -43,6 +45,11 @@ export class DealCommissions {
   readonly total = signal(0);
   readonly page = signal(1);
   readonly canManage = signal(false);
+  /** Finance staff (no sales permissions) read everyone's entries. */
+  readonly financeView = computed(() => {
+    const u = this.auth.user();
+    return !this.canManage() && hasAccountingAccess(u) && !u?.permissions.includes('leads.read');
+  });
   readonly loading = signal(false);
   readonly error = signal('');
 

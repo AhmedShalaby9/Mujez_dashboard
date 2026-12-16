@@ -113,6 +113,9 @@
                   </div>
                   <dl class="dd-kv">
                     <div class="dd-kvr"><dt>{{ t('Unit value', 'قيمة الوحدة') }}</dt><dd class="mono">{{ fullMoney(d.unitValueMinor) }}</dd></div>
+                    @if (d.developerCommissionBps) {
+                      <div class="dd-kvr"><dt>{{ t('Developer commission', 'عمولة المطوّر') }}</dt><dd class="mono">{{ d.developerCommissionBps / 100 }}% · {{ fullMoney(((+d.unitValueMinor * d.developerCommissionBps) / 10000).toFixed(0)) }}</dd></div>
+                    }
                     <div class="dd-kvr"><dt>{{ t('Down payment', 'المقدم') }}</dt><dd class="mono">{{ d.details['downPaymentPercent'] || 0 }}% · {{ fullMoney(downPaymentMinor(d).toString()) }}</dd></div>
                     <div class="dd-kvr"><dt>{{ t('Remaining', 'المتبقي') }}</dt><dd class="mono">{{ fullMoney((+d.unitValueMinor - downPaymentMinor(d)).toString()) }}</dd></div>
                     <div class="dd-kvr"><dt>{{ t('Payment plan', 'خطة السداد') }}</dt><dd>{{ d.details['paymentPlanYears'] ? d.details['paymentPlanYears'] + ' ' + t('years', 'سنوات') : '—' }}</dd></div>
@@ -239,7 +242,9 @@
                   </table>
                 </div>
                 <div class="dd-pad" style="border-top: 1px solid #f1f1ed">
-                  <button type="button" (click)="openFilesStep()" class="dd-drop">{{ t('Upload or replace a document →', 'رفع أو استبدال مستند ←') }}</button>
+                  @if (canWrite()) {
+                    <button type="button" (click)="openFilesStep()" class="dd-drop">{{ t('Upload or replace a document →', 'رفع أو استبدال مستند ←') }}</button>
+                  }
                 </div>
               </section>
             }
@@ -294,8 +299,21 @@
                     <button type="button" (click)="rejOpen.set(false); rejectReason = ''" class="dd-btn" style="background: #fff; color: #111113; border: 1px solid #e2e2dc">{{ t('Cancel', 'إلغاء') }}</button>
                   </div>
                 } @else {
+                @if (d.status === 'contracted') {
+                  <label style="display: flex; flex-direction: column; gap: 6px">
+                    <span style="font-weight: 500">{{ t('Developer commission (%)', 'نسبة عمولة المطوّر (%)') }} <em style="color: #b4442f">*</em></span>
+                    <input type="number" min="0.01" max="100" step="0.01" inputmode="decimal" [(ngModel)]="devPct" class="dd-input" [placeholder]="t('e.g. 2.5', 'مثال: 2.5')" aria-describedby="dev-pct-hint" />
+                    <span id="dev-pct-hint" class="dd-lbl">
+                      @if (devClaimMinor(d.unitValueMinor); as claim) {
+                        {{ t('Developer owes', 'المستحق على المطوّر') }} <b class="mono">{{ fullMoney(claim) }}</b> · {{ t('booked in Finance on approval', 'يُسجَّل في الحسابات عند الاعتماد') }}
+                      } @else {
+                        {{ t('Required to approve the contract, so Finance can book the developer’s commission.', 'مطلوبة لاعتماد العقد حتى تُسجِّل الحسابات عمولة المطوّر.') }}
+                      }
+                    </span>
+                  </label>
+                }
                   <div style="display: flex; gap: 8px">
-                    <button type="button" [disabled]="saving()" (click)="decide('approved')" class="dd-btn" style="flex: 1; background: #111113; color: #fff">{{ t('Approve deal', 'اعتماد الصفقة') }}</button>
+                    <button type="button" [disabled]="saving() || (d.status === 'contracted' && !devBps())" (click)="decide('approved')" class="dd-btn" style="flex: 1; background: #111113; color: #fff">{{ t('Approve deal', 'اعتماد الصفقة') }}</button>
                     <button type="button" (click)="rejOpen.set(true)" class="dd-btn" style="background: #fff; color: #b4442f; border: 1px solid #f0c8be">{{ t('Reject…', 'رفض…') }}</button>
                   </div>
                 }
@@ -378,7 +396,9 @@
               </div>
             </section>
             <div style="display: flex; align-items: center; gap: 8px">
-              <button type="button" (click)="editDeal()" class="dd-ghost">{{ t('Edit deal', 'تعديل الصفقة') }}</button>
+              @if (canWrite()) {
+                <button type="button" (click)="editDeal()" class="dd-ghost">{{ t('Edit deal', 'تعديل الصفقة') }}</button>
+              }
               <p class="dd-lbl" style="margin: 0 4px">{{ t('Deal', 'صفقة') }} {{ d.id.slice(0, 8) }} · {{ t('updated', 'آخر تحديث') }} {{ fmtDateTime(d.updatedAt) }}</p>
             </div>
           </aside>
@@ -408,7 +428,9 @@
             }}
           </p>
         </div>
-        <button class="primary" (click)="newDeal()">＋ {{ t('New deal', 'صفقة جديدة') }}</button>
+        @if (canWrite()) {
+          <button class="primary" (click)="newDeal()">＋ {{ t('New deal', 'صفقة جديدة') }}</button>
+        }
       </header>
       <section class="panel toolbar">
         <div class="view-switch">
@@ -786,6 +808,19 @@
                     [(ngModel)]="unitValueEgp"
                     [placeholder]="t('e.g. 5000000', 'مثال: 5000000')"
                 /></label>
+                @if (needsDevPct()) {
+                  <label
+                    >{{ t('Developer commission (%) *', 'نسبة عمولة المطوّر (%) *')
+                    }}<input
+                      type="number"
+                      min="0.01"
+                      max="100"
+                      step="0.01"
+                      inputmode="decimal"
+                      [(ngModel)]="devPct"
+                      [placeholder]="t('e.g. 2.5', 'مثال: 2.5')"
+                  /></label>
+                }
                 <label
                   >{{ t('Area (m²) *', 'المساحة (م²) *')
                   }}<input

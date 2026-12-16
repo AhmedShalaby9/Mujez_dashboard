@@ -22,6 +22,8 @@ import {
   type DealOptions,
   type DealStatus,
   financeNoteText,
+  percentToBps,
+  bpsToPercent,
 } from '../../../brokerage-deals-api.service';
 import { DealCommissionsApi, type CommissionEntry } from '../../../deal-commissions-api.service';
 import { CompanyUiState } from '../company-ui-state';
@@ -140,6 +142,21 @@ export class Deals {
   editing = signal<string | null>(null);
   form = empty();
   rejectReason = '';
+  /** The developer's commission (percent text) entered to approve or save a contract. */
+  devPct = '';
+  devBps() {
+    return percentToBps(this.devPct);
+  }
+  /** What the developer owes at the entered percentage, in minor units. */
+  devClaimMinor(unitValueMinor: string | number | null | undefined) {
+    const bps = this.devBps();
+    const v = Number(unitValueMinor ?? 0);
+    return bps && v ? String(Math.round((v * bps) / 10000)) : '';
+  }
+  /** Saving this form approves a contract: the developer's commission is required. */
+  needsDevPct() {
+    return !!this.options()?.canApprove && this.form.status === 'contracted';
+  }
   inventoryOpen = signal<'developer' | 'project' | null>(null);
   inventoryForm = { name: '', code: '', location: '', segment: 'res', developerId: '' };
   readonly statuses: DealStatus[] = ['eoi', 'reservation', 'contracted', 'cancelled'];
@@ -419,6 +436,7 @@ export class Deals {
   }
   newDeal() {
     this.form = empty();
+    this.devPct = '';
     this.leadSearch = '';
     void this.loadLeads('');
     this.selected.set(null);
@@ -453,7 +471,9 @@ export class Deals {
     this.rejOpen.set(false);
     this.nidShown.set(false);
     try {
-      this.selected.set(await this.api.detail(id));
+      const d = await this.api.detail(id);
+      this.selected.set(d);
+      this.devPct = bpsToPercent(d.developerCommissionBps ?? d.suggestedDeveloperCommissionBps);
       this.error.set('');
     } catch (e) {
       this.error.set(this.message(e));
@@ -656,6 +676,10 @@ export class Deals {
       this.next();
       if (this.step() === at) break;
     }
+  }
+  /** Finance staff read deals but don't create or edit them. */
+  canWrite() {
+    return !!this.auth.user()?.permissions?.includes('leads.manage');
   }
   canConvert(d: Deal) {
     return (
@@ -866,6 +890,19 @@ export class Deals {
         details: this.form.details,
         documents: this.form.documents,
       };
+      if (this.needsDevPct()) {
+        const bps = this.devBps();
+        if (!bps) {
+          this.error.set(
+            this.t(
+              'Enter the developer commission percentage to save this contract.',
+              'أدخل نسبة عمولة المطوّر لحفظ هذا العقد.',
+            ),
+          );
+          return;
+        }
+        body['developerCommissionBps'] = bps;
+      }
       if (id) {
         body['version'] = this.selected()!.version;
       }
@@ -889,7 +926,23 @@ export class Deals {
         this.error.set(this.t('Enter a rejection reason.', 'اكتب سبب الرفض.'));
         return;
       }
-      await this.api.decide(d.id, d.version, decision, this.rejectReason);
+      const bps = this.devBps();
+      if (decision === 'approved' && d.status === 'contracted' && !bps) {
+        this.error.set(
+          this.t(
+            'Enter the developer commission percentage to approve this contract.',
+            'أدخل نسبة عمولة المطوّر لاعتماد هذا العقد.',
+          ),
+        );
+        return;
+      }
+      await this.api.decide(
+        d.id,
+        d.version,
+        decision,
+        this.rejectReason,
+        decision === 'approved' ? (bps ?? undefined) : undefined,
+      );
       this.rejectReason = '';
       await this.open(d.id);
       await this.reload();

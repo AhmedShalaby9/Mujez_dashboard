@@ -93,6 +93,8 @@ export class Leads {
   }
   readonly leads = signal<SalesLead[]>([]);
   readonly total = signal(0);
+  /** Leads per request (the API's maximum). */
+  readonly pageSize = 100;
   readonly page = signal(1);
   readonly search = signal('');
   readonly stageFilter = signal('all');
@@ -399,7 +401,7 @@ export class Leads {
     try {
       const q: Record<string, string> = {
         page: String(page),
-        limit: '50',
+        limit: String(this.pageSize),
         archived: this.archived() ? 'all' : 'active',
       };
       if (this.segmentFilter() !== 'all') q['segment'] = this.segmentFilter();

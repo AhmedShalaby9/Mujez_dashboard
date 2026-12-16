@@ -264,3 +264,23 @@ summary:focus-visible {
     padding: 16px;
   }
 }
+
+.cold {
+  .metric.attention strong {
+    color: var(--danger, #c0392b);
+  }
+  .metric small,
+  small.muted {
+    font-size: 0.75em;
+    font-weight: 500;
+    opacity: 0.6;
+    margin-inline-start: 4px;
+  }
+  td.warn {
+    color: var(--danger, #c0392b);
+    font-weight: 600;
+  }
+  td.muted {
+    opacity: 0.6;
+  }
+}

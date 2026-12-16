@@ -287,6 +287,145 @@
         </p>
       </section>
     }
+    @if (company() && cold(); as k) {
+      <section class="panel cold">
+        <h3>{{ t('Cold calls', 'المكالمات الباردة') }}</h3>
+        <div class="metric-grid">
+          <article class="metric">
+            <span>{{ t('Open cold calls', 'مكالمات باردة مفتوحة') }}</span
+            ><strong dir="ltr">{{ number(k.open) }}</strong>
+          </article>
+          <article class="metric">
+            <span>{{ t('Assigned now', 'موزعة حاليًا') }}</span
+            ><strong dir="ltr">{{ number(k.summary.assigned) }}</strong>
+          </article>
+          <article class="metric">
+            <span>{{ t('Worked on', 'تم العمل عليها') }}</span
+            ><strong dir="ltr"
+              >{{ number(k.summary.actioned) }} <small>{{ k.summary.actionRate }}%</small></strong
+            >
+          </article>
+          <article class="metric attention">
+            <span>{{ t('Not worked on yet', 'لم يُعمل عليها بعد') }}</span
+            ><strong dir="ltr">{{ number(k.summary.untouched) }}</strong>
+          </article>
+          <article class="metric">
+            <span>{{ t('Not assigned or returned', 'غير موزعة أو مرتجعة') }}</span
+            ><strong dir="ltr">{{ number(k.waiting) }}</strong>
+          </article>
+          <article class="metric">
+            <span>{{ t('Callbacks due', 'متابعات مستحقة') }}</span
+            ><strong dir="ltr">{{ number(k.summary.callbacksDue) }}</strong>
+          </article>
+          <article class="metric">
+            <span>{{ t('Calls made in period', 'مكالمات خلال الفترة') }}</span
+            ><strong dir="ltr">{{ number(k.summary.calls) }}</strong>
+          </article>
+          <article class="metric">
+            <span>{{ t('Turned into leads', 'تحولت لعملاء') }}</span
+            ><strong dir="ltr">{{ number(k.summary.converted) }}</strong>
+          </article>
+          @if (k.pullEnabled) {
+            <article class="metric">
+              <span>{{ t('Pulled in period', 'مسحوبة خلال الفترة') }}</span
+              ><strong dir="ltr"
+                >{{ number(k.summary.pulled) }}
+                <small>{{ number(k.summary.pulls) }} {{ t('pulls', 'مرة سحب') }}</small></strong
+              >
+            </article>
+          }
+        </div>
+        <label
+          >{{ t('Sort by', 'ترتيب حسب')
+          }}<select [ngModel]="coldSort()" (ngModelChange)="coldSort.set($event)">
+            @for (o of coldSorts; track o[0]) {
+              <option [value]="o[0]">{{ t(o[1], o[2]) }}</option>
+            }
+          </select></label
+        >
+        @for (
+          block of [
+            { title: t('Teams', 'الفرق'), rows: coldTeams(), team: true },
+            { title: t('Salespeople', 'مندوبو المبيعات'), rows: coldMembers(), team: false },
+          ];
+          track block.team
+        ) {
+          <h4>{{ block.title }}</h4>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>
+                    {{ block.team ? t('Team', 'الفريق') : t('Salesperson', 'مندوب المبيعات') }}
+                  </th>
+                  @if (!block.team) {
+                    <th>{{ t('Team', 'الفريق') }}</th>
+                  }
+                  <th>{{ t('Assigned now', 'موزعة حاليًا') }}</th>
+                  <th>{{ t('Worked on', 'تم العمل عليها') }}</th>
+                  <th>{{ t('Not worked on', 'لم يُعمل عليها') }}</th>
+                  <th>{{ t('Callbacks due', 'متابعات مستحقة') }}</th>
+                  <th>{{ t('Received', 'استلم') }}</th>
+                  @if (k.pullEnabled) {
+                    <th>{{ t('Pulled', 'سحب') }}</th>
+                  }
+                  <th>{{ t('Calls', 'مكالمات') }}</th>
+                  <th>{{ t('Reached', 'تم الرد') }}</th>
+                  <th>{{ t('Interested', 'مهتم') }}</th>
+                  <th>{{ t('Into leads', 'لعملاء') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of block.rows; track r.key + (r.id ?? '')) {
+                  <tr>
+                    <td>{{ block.team ? coldTeamName(r) : r.name }}</td>
+                    @if (!block.team) {
+                      <td>{{ coldTeamName(r) }}</td>
+                    }
+                    <td>{{ number(r.assigned) }}</td>
+                    <td>
+                      {{ number(r.actioned) }}
+                      @if (r.assigned) {
+                        <small class="muted">{{ r.actionRate }}%</small>
+                      }
+                    </td>
+                    <td [class.warn]="r.untouched > 0">{{ number(r.untouched) }}</td>
+                    <td [class.warn]="r.callbacksDue > 0">{{ number(r.callbacksDue) }}</td>
+                    <td>{{ number(r.received) }}</td>
+                    @if (k.pullEnabled) {
+                      <td>
+                        {{ number(r.pulled) }}
+                        @if (r.pulls) {
+                          <small class="muted">({{ number(r.pulls) }}×)</small>
+                        }
+                      </td>
+                    }
+                    <td>{{ number(r.calls) }}</td>
+                    <td>{{ number(r.reached) }}</td>
+                    <td>{{ number(r.interested) }}</td>
+                    <td>{{ number(r.converted) }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="12" class="muted">
+                      {{ t('No cold calls yet.', 'لا توجد مكالمات باردة بعد.') }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <p class="meta">
+          {{
+            t(
+              '“Assigned now”, “not worked on” and callbacks are each person’s current open queue. Received, pulled, calls, reached and “into leads” count what happened in the selected period. “Worked on” means called, given a status or a follow-up.',
+              '«موزعة حاليًا» و«لم يُعمل عليها» والمتابعات هي القائمة المفتوحة الحالية لكل شخص. أما المستلَم والمسحوب والمكالمات ومن ردّ والمتحولة لعملاء فهي ما حدث خلال الفترة المحددة. «تم العمل عليها» يعني تم الاتصال أو تحديد حالة أو متابعة.'
+            )
+          }}
+        </p>
+      </section>
+    }
     <div class="detail-grid">
       <section class="panel">
         <h3>{{ t('Pipeline by stage', 'المسار حسب المرحلة') }}</h3>

@@ -332,7 +332,8 @@ export class Team {
     addProperty: true,
     editData: true,
     deleteProperties: false,
-    allCities: true,
+    // Nothing until granted: no projects unless the admin ticks some (or All projects).
+    allCities: false,
     cityIds: [],
   };
   private permVersion = 0;
@@ -389,7 +390,7 @@ export class Team {
       const r = await this.api.saveAgentPermissions(m.userId, {
         requestId: crypto.randomUUID(),
         version: this.permVersion,
-        data: { ...this.perm, allCities: this.perm.cityIds.length === 0 },
+        data: { ...this.perm, cityIds: this.perm.allCities ? [] : this.perm.cityIds },
       });
       this.permVersion = r.version;
       this.permOpen.set(false);

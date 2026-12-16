@@ -263,8 +263,16 @@ export class Office {
     this.choiceGeneration++;
     if (this.choiceSearchTimer) clearTimeout(this.choiceSearchTimer);
   }
+  /** Where each list starts: bookings on open bookings, properties on what's still available. */
+  private defaultFilters(): Record<string, any> {
+    return this.view === 'bookings'
+      ? { status: 'booked' }
+      : this.view === 'properties'
+        ? { status: 'available' }
+        : {};
+  }
   constructor() {
-    if (this.view === 'bookings') this.filters['status'] = 'booked';
+    this.filters = this.defaultFilters();
     void this.start();
   }
   async api(path: string, body?: any) {
@@ -346,7 +354,7 @@ export class Office {
     void this.load();
   }
   reset() {
-    this.filters = this.view === 'bookings' ? { status: 'booked' } : {};
+    this.filters = this.defaultFilters();
     this.savedId = '';
     this.apply();
   }
@@ -685,13 +693,17 @@ export class Office {
                 }
               : f,
         ),
-        ...(row && ['available', 'withdrawn'].includes(row.status)
+        // Booked and rented follow their deal; available, withdrawn and sold
+        // (e.g. sold outside the system) can be set by hand.
+        ...(row && ['available', 'withdrawn', 'sold'].includes(row.status)
           ? [
               {
                 key: 'status',
                 en: 'Availability',
                 ar: 'التوافر',
-                options: propertyStatuses.filter((x) => ['available', 'withdrawn'].includes(x[0])),
+                options: propertyStatuses.filter((x) =>
+                  ['available', 'withdrawn', 'sold'].includes(x[0]),
+                ),
               },
             ]
           : []),
@@ -1083,7 +1095,7 @@ export class Office {
         negotiable: !!f.negotiable,
       });
       for (const key of ['responsibleId', 'duplicateReason']) if (f[key]) d[key] = f[key];
-      if (['available', 'withdrawn'].includes(f.status)) d.status = f.status;
+      if (['available', 'withdrawn', 'sold'].includes(f.status)) d.status = f.status;
       return d;
     }
     if (mode === 'activity')

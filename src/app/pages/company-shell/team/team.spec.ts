@@ -263,3 +263,28 @@ it('keeps tasks and calendar (contacts hidden) in office navigation for sales, t
     expect(paths).not.toContain('office/my-team');
   }
 });
+
+it('agent projects: nothing until granted, an explicit All projects, and exactly the ticked ones otherwise', async () => {
+  const { c, api } = await setup();
+  const saved: any[] = [];
+  (api as any).saveAgentPermissions = vi.fn(async (_id: string, b: any) => {
+    saved.push(b.data);
+    return { version: 2 };
+  });
+  // A fresh form grants no projects.
+  expect(c.perm.allCities).toBe(false);
+  expect(c.perm.cityIds).toEqual([]);
+  c.permMember.set(members[1] as any);
+  c.toggleCity('north', true);
+  await c.savePermissions();
+  expect(saved.at(-1)).toMatchObject({ allCities: false, cityIds: ['north'] });
+  // Nothing ticked stays nothing (it no longer means "all").
+  c.toggleCity('north', false);
+  await c.savePermissions();
+  expect(saved.at(-1)).toMatchObject({ allCities: false, cityIds: [] });
+  // All projects sends no list.
+  c.toggleCity('north', true);
+  c.perm.allCities = true;
+  await c.savePermissions();
+  expect(saved.at(-1)).toMatchObject({ allCities: true, cityIds: [] });
+});

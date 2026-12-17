@@ -63,7 +63,7 @@ export class ReportsTabs {
       reports && { path: 'reports/cold-calls', en: 'Cold calls', ar: 'الكولد كولز' },
       reports && { path: 'reports/team', en: 'Team performance', ar: 'أداء الفريق' },
       aiAnalyticsAccess(u) && {
-        path: 'ai-analytics',
+        path: 'reports/ai',
         en: 'AI analytics',
         ar: 'تحليلات الذكاء الاصطناعي',
       },

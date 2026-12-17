@@ -3,13 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService, aiChatAvailable } from '../../../auth.service';
 import { TeamAiInsights } from '../my-team/ai-insights/team-ai-insights';
-import { ReportsTabs } from '../reports/reports-tabs';
 import { CompanyUiState } from '../company-ui-state';
 @Component({
   selector: 'app-company-ai-analytics',
-  imports: [FormsModule, TeamAiInsights, ReportsTabs],
-  template: `<div class="pg" [attr.dir]="ar() ? 'rtl' : 'ltr'">
-    <app-reports-tabs />
+  imports: [FormsModule, TeamAiInsights],
+  template: `<div [attr.dir]="ar() ? 'rtl' : 'ltr'">
     <app-team-ai-insights scope="company" [days]="days()" (daysChange)="days.set(+$event)" />
     @if (canAsk()) {
       <section class="ask">

@@ -970,7 +970,7 @@ export class Deals {
         d.id,
         d.version,
         decision,
-        this.rejectReason,
+        decision === 'rejected' ? this.rejectReason.trim() : undefined,
         decision === 'approved' ? (bps ?? undefined) : undefined,
       );
       this.rejectReason = '';

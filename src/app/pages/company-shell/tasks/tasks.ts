@@ -48,6 +48,23 @@ export class Tasks {
   readonly statusFilter = signal('open');
   readonly ownerFilter = signal('');
   readonly leadFilter = signal('');
+  /** Tasks about one cold call (from its drawer). */
+  readonly coldFilter = signal('');
+  readonly contextCold = signal<{ id: string; name: string } | null>(null);
+  /** The assignee's leads and cold calls for "Related to" (brokerage). */
+  readonly linkOptions = signal<
+    Array<{
+      kind: 'lead' | 'cold_call';
+      id: string;
+      name: { en: string; ar: string };
+      reference: string | null;
+      phone: string;
+    }>
+  >([]);
+  readonly linkSearch = signal('');
+  readonly linksLoading = signal(false);
+  private linksSerial = 0;
+  private linkTimer?: ReturnType<typeof setTimeout>;
   readonly contextLead = signal<{
     id: string;
     name: { en: string; ar: string };
@@ -90,6 +107,8 @@ export class Tasks {
     titleAr: '',
     description: '',
     leadId: '',
+    /** "lead:<id>" or "cold:<id>" (brokerage). */
+    link: '',
     assigneeId: '',
     dueDate: '',
     priority: 'med',
@@ -111,8 +130,19 @@ export class Tasks {
     const subscription = this.route.queryParamMap.subscribe(async (params) => {
       const serial = ++this.routeSerial;
       const id = params.get('leadId') ?? '';
+      const cold = this.isOffice() ? '' : (params.get('coldCallId') ?? '');
       this.leadFilter.set(id);
+      this.coldFilter.set(id ? '' : cold);
       this.contextLead.set(null);
+      this.contextCold.set(null);
+      if (!id && cold && this.canReadLeads()) {
+        try {
+          const r = await this.api.sales.get('cold-calls/' + cold + '/history', { page: '1' });
+          if (serial === this.routeSerial) this.contextCold.set({ id: cold, name: r.item.name });
+        } catch (e) {
+          if (serial === this.routeSerial) this.error.set((e as Error).message);
+        }
+      }
       if (id && this.canReadLeads()) {
         try {
           const l = await this.api.sales.get((this.isOffice() ? 'office/clients/' : 'leads/') + id);
@@ -142,6 +172,8 @@ export class Tasks {
       this.optionsSerial++;
       this.routeSerial++;
       clearTimeout(this.timer);
+      clearTimeout(this.linkTimer);
+      this.linksSerial++;
     });
   }
   groupName(g: string) {
@@ -204,6 +236,7 @@ export class Tasks {
       if (this.groupFilter() !== 'all') q['group'] = this.groupFilter();
       if (this.ownerFilter()) q['assigneeId'] = this.ownerFilter();
       if (this.leadFilter()) q['leadId'] = this.leadFilter();
+      if (this.coldFilter()) q['coldCallId'] = this.coldFilter();
       if (this.search().trim()) q['q'] = this.search().trim();
       const r = await this.api.list(q);
       if (serial === this.serial) {
@@ -243,6 +276,7 @@ export class Tasks {
         title: this.quickAdd().trim(),
         priority: 'med',
         ...(this.leadFilter() ? { leadId: this.leadFilter() } : {}),
+        ...(this.coldFilter() ? { coldCallId: this.coldFilter() } : {}),
       });
       this.quickAdd.set('');
       this.quickId = crypto.randomUUID();
@@ -263,6 +297,11 @@ export class Tasks {
           titleAr: task.title.ar,
           description: task.description,
           leadId: task.lead?.id ?? '',
+          link: task.lead
+            ? 'lead:' + task.lead.id
+            : task.coldCall
+              ? 'cold:' + task.coldCall.id
+              : '',
           assigneeId: task.assignee?.id ?? '',
           dueDate: task.dueDate,
           priority: task.priority,
@@ -272,13 +311,80 @@ export class Tasks {
           titleAr: '',
           description: '',
           leadId: this.leadFilter(),
+          link: this.leadFilter()
+            ? 'lead:' + this.leadFilter()
+            : this.coldFilter()
+              ? 'cold:' + this.coldFilter()
+              : '',
           assigneeId: this.auth.user()?.id ?? '',
           dueDate: this.today(),
           priority: 'med',
         };
     this.dialog.set(true);
     this.leadSearch.set('');
-    if (this.canReadLeads()) await this.loadLeads();
+    this.linkSearch.set('');
+    if (!this.canReadLeads()) return;
+    if (this.isOffice()) await this.loadLeads();
+    else await this.loadLinks();
+  }
+  /** A new assignee: their own leads and cold calls, and the old pick is cleared. */
+  assigneeChanged(id: string) {
+    this.draft.assigneeId = id;
+    this.draft.link = '';
+    if (this.canReadLeads() && !this.isOffice()) void this.loadLinks();
+  }
+  linkSearchChanged(s: string) {
+    this.linkSearch.set(s);
+    clearTimeout(this.linkTimer);
+    this.linkTimer = setTimeout(() => void this.loadLinks(), 250);
+  }
+  linkLeads() {
+    return this.linkOptions().filter((o) => o.kind === 'lead');
+  }
+  linkColdCalls() {
+    return this.linkOptions().filter((o) => o.kind === 'cold_call');
+  }
+  async loadLinks() {
+    const serial = ++this.linksSerial;
+    this.linksLoading.set(true);
+    try {
+      const r = await this.api.sales.get('tasks/link-options', {
+        limit: '50',
+        ...(this.draft.assigneeId ? { assigneeId: this.draft.assigneeId } : {}),
+        ...(this.linkSearch().trim() ? { q: this.linkSearch().trim() } : {}),
+      });
+      if (serial !== this.linksSerial) return;
+      const list = [...r.items];
+      // Keep the current pick listed even when the search hides it.
+      const [kind, id] = this.draft.link.split(':');
+      if (id && !list.some((o: any) => o.id === id)) {
+        const task = this.editing();
+        const cur =
+          kind === 'lead'
+            ? (task?.lead ?? this.contextLead())
+            : task?.coldCall
+              ? { id: task.coldCall.id, name: { en: task.coldCall.name, ar: task.coldCall.name } }
+              : this.contextCold()
+                ? {
+                    id: this.contextCold()!.id,
+                    name: { en: this.contextCold()!.name, ar: this.contextCold()!.name },
+                  }
+                : null;
+        if (cur && cur.id === id)
+          list.unshift({
+            kind: kind === 'lead' ? 'lead' : 'cold_call',
+            id,
+            name: cur.name,
+            reference: (cur as any).reference ?? null,
+            phone: '',
+          });
+      }
+      this.linkOptions.set(list);
+    } catch (e) {
+      if (serial === this.linksSerial) this.formError.set((e as Error).message);
+    } finally {
+      if (serial === this.linksSerial) this.linksLoading.set(false);
+    }
   }
   async loadLeads(page = 1) {
     const serial = ++this.optionsSerial;
@@ -314,7 +420,12 @@ export class Tasks {
         title: this.draft.title.trim(),
         ...(this.draft.titleAr.trim() ? { titleAr: this.draft.titleAr.trim() } : {}),
         description: this.draft.description.trim(),
-        leadId: this.draft.leadId || null,
+        ...(this.isOffice()
+          ? { leadId: this.draft.leadId || null }
+          : {
+              leadId: this.draft.link.startsWith('lead:') ? this.draft.link.slice(5) : null,
+              coldCallId: this.draft.link.startsWith('cold:') ? this.draft.link.slice(5) : null,
+            }),
         assigneeId: this.draft.assigneeId || null,
         dueDate: this.draft.dueDate,
         priority: this.draft.priority,

@@ -7,7 +7,7 @@ import { AuthService } from './auth.service';
 import { CompanyUiState } from './pages/company-shell/company-ui-state';
 import { RUNTIME_CONFIG } from './runtime-config';
 afterEach(() => TestBed.resetTestingModule());
-async function setup(manage = true) {
+async function setup(manage = true, tasks = false) {
   const request = vi.fn(async (path: string, body?: any): Promise<any> => {
     if (path.includes('/columns'))
       return {
@@ -41,6 +41,26 @@ async function setup(manage = true) {
         history: [],
         total: 0,
       };
+    if (path.startsWith('/api/v1/tasks?'))
+      return {
+        items: [
+          {
+            id: 't2',
+            title: { en: 'Send the brochure', ar: 'إرسال الكتيب' },
+            dueDate: '2026-12-22',
+            status: 'open',
+            assignee: { id: 'self', name: 'Sales' },
+          },
+          {
+            id: 't1',
+            title: { en: 'Call back after 5', ar: 'معاودة بعد 5' },
+            dueDate: '2026-12-20',
+            status: 'open',
+            assignee: { id: 'self', name: 'Sales' },
+          },
+        ],
+        total: 2,
+      };
     if (/\/(calls|notes|follow-up|assign|distribute|revoke)$/.test(path)) return { version: 3 };
     return {
       items: [
@@ -64,7 +84,12 @@ async function setup(manage = true) {
         provide: AuthService,
         useValue: {
           request,
-          user: () => ({ permissions: manage ? ['leads.read', 'leads.manage'] : ['leads.read'] }),
+          user: () => ({
+            permissions: [
+              ...(manage ? ['leads.read', 'leads.manage'] : ['leads.read']),
+              ...(tasks ? ['tasks.read', 'tasks.manage'] : []),
+            ],
+          }),
         },
       },
       { provide: CompanyUiState, useValue: { lang: signal('en') } },
@@ -377,6 +402,28 @@ describe('Cold call follow-ups and team assignment', () => {
     c.closeOnEscape();
     f.detectChanges();
     expect(panel()).toBeNull();
+  });
+  it('shows the next step and links to its tasks, like a lead', async () => {
+    const { f, c, request } = await setup(true, true);
+    await c.openDetail(c.rows()[0]);
+    await vi.waitFor(() => expect(c.coldTaskTotal()).toBe(2));
+    expect(request.mock.calls.some(([p]) => p.includes('/api/v1/tasks?coldCallId=cold-1'))).toBe(true);
+    f.detectChanges();
+    const box = f.nativeElement.querySelector('.next-step');
+    expect(box.textContent).toContain('Call back after 5');
+    expect(box.textContent).toContain('Linked tasks (2)');
+    const links = [...box.querySelectorAll('a')].map((a: any) => a.getAttribute('href'));
+    expect(links).toEqual([
+      '/company/tasks?coldCallId=cold-1',
+      '/company/tasks?coldCallId=cold-1&new=1',
+    ]);
+  });
+  it('hides the next step without task access', async () => {
+    const { f, c, request } = await setup();
+    await c.openDetail(c.rows()[0]);
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.next-step')).toBeNull();
+    expect(request.mock.calls.some(([p]) => p.includes('/api/v1/tasks?'))).toBe(false);
   });
   it('adds comments from the panel like Leads and shows the latest one', async () => {
     const { f, c, request } = await setup();

@@ -340,7 +340,7 @@ describe('approving a contract', () => {
     await type('3.25');
     expect(approve.disabled).toBe(false);
     await c.decide('approved');
-    expect(decide).toHaveBeenCalledWith('d1', 3, 'approved', '', 325);
+    expect(decide).toHaveBeenCalledWith('d1', 3, 'approved', undefined, 325);
   });
   it('a reservation is approved without it', async () => {
     const { c, f, el } = await setup({ id: 'd1' }, {}, {
@@ -367,5 +367,44 @@ describe('developer commission in Money', () => {
     TestBed.resetTestingModule();
     ({ el } = await setup({ id: 'd1' }, {}, { ...deal }));
     expect(el.textContent).not.toContain('Developer commission');
+  });
+});
+
+describe('deal from a cold call', () => {
+  it('lists Pipeline cold calls in the client picker and saves with coldCallId', async () => {
+    const { c, f, el } = await setup({});
+    const api = TestBed.inject(BrokerageDealsApi) as any;
+    api.leads = async () => [
+      {
+        id: 'cc1',
+        name: 'Cold Client',
+        phone: '+201000000009',
+        ownerId: 'u',
+        kind: 'cold_call',
+        pipelineStatus: 'potential',
+      },
+      { id: 'l1', name: 'Lead Client', phone: '+201000000008', ownerId: 'u', kind: 'lead' },
+    ];
+    api.save = vi.fn(async () => ({ id: 'new' }));
+    api.detail = vi.fn(async () => deal);
+    c.newDeal();
+    await new Promise((r) => setTimeout(r));
+    c.toggleLeadPicker();
+    f.detectChanges();
+    const tags = [...el.querySelectorAll('.cold-tag')].map((x) =>
+      x.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(tags).toEqual(['Cold call · Potential']);
+    c.pickLead('cc1');
+    expect(c.pickedColdCall()).toBe(true);
+    await c.save();
+    const body = api.save.mock.calls[0][0];
+    expect(body.coldCallId).toBe('cc1');
+    expect('leadId' in body).toBe(false);
+    c.pickLead('l1');
+    expect(c.pickedColdCall()).toBe(false);
+    await c.save();
+    expect(api.save.mock.calls[1][0].leadId).toBe('l1');
+    expect(api.save.mock.calls[1][0].coldCallId).toBeUndefined();
   });
 });

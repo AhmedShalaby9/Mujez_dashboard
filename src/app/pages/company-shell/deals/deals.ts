@@ -27,7 +27,7 @@ import {
 } from '../../../brokerage-deals-api.service';
 import { DealCommissionsApi, type CommissionEntry } from '../../../deal-commissions-api.service';
 import { CompanyUiState } from '../company-ui-state';
-import { salesMoney } from '../../../sales-api.service';
+import { STAGE_NAMES, salesMoney } from '../../../sales-api.service';
 import { compactNumber } from '../../../compact-numbers';
 
 type Upload = { kind: string; fileName: string; mimeType: string; data: string };
@@ -456,6 +456,14 @@ export class Deals {
     this.form.leadId = id;
     this.chooseLead();
     this.leadOpen.set(false);
+  }
+  /** The picked client is a cold call on the Pipeline, not a lead yet. */
+  pickedColdCall() {
+    return this.leadOptions().find((x) => x.id === this.form.leadId)?.kind === 'cold_call';
+  }
+  pipelineLabel(status?: string) {
+    const names = STAGE_NAMES[this.ar() ? 'ar' : 'en'] as Record<string, string>;
+    return (status && names[status]) || (status ?? '');
   }
   copyLead() {
     const l = this.leadOptions().find((x) => x.id === this.form.leadId);
@@ -935,6 +943,10 @@ export class Deals {
       }
       if (id) {
         body['version'] = this.selected()!.version;
+      }
+      if (this.pickedColdCall()) {
+        body['coldCallId'] = this.form.leadId;
+        delete body['leadId'];
       }
       const r = await this.api.save(body, id ?? undefined);
       this.closeWizard();

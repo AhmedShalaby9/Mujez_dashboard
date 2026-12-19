@@ -76,7 +76,16 @@ export function financeNoteText(note: string, t: (en: string, ar: string) => str
   );
 }
 export interface DealOptions {
-  leads: { id: string; name: string; phone: string; ownerId: string | null }[];
+  /** Leads, and cold calls on the Pipeline (`kind: 'cold_call'`): a deal
+   * saved on one sends `coldCallId`, and the server turns it into a lead. */
+  leads: {
+    id: string;
+    name: string;
+    phone: string;
+    ownerId: string | null;
+    kind?: 'lead' | 'cold_call';
+    pipelineStatus?: string;
+  }[];
   agents: { id: string; name: string }[];
   developers: { id: string; name: string; version: number }[];
   projects: { id: string; code: string; name: string; developerId: string }[];

@@ -304,7 +304,6 @@ export class Leads {
     source: 'manual',
     campaignId: '',
     ownerId: '',
-    score: '',
     projectId: '',
     firstComment: '',
   };
@@ -628,7 +627,6 @@ export class Leads {
           source: l.source,
           campaignId: l.campaign?.id ?? '',
           ownerId: l.owner?.id ?? '',
-          score: l.score === null ? '' : String(l.score),
           projectId: l.project?.id ?? '',
           firstComment: '',
         }
@@ -644,7 +642,6 @@ export class Leads {
           source: 'manual',
           campaignId: '',
           ownerId: 'auto',
-          score: '',
           projectId: '',
           firstComment: '',
         };
@@ -684,8 +681,6 @@ export class Leads {
         ...(!current && this.draft.firstComment.trim()
           ? { firstComment: this.draft.firstComment.trim() }
           : {}),
-        score:
-          this.draft.score === '' || this.draft.score === null ? null : Number(this.draft.score),
         ...(current ? { version: current.version } : {}),
         ...(mode
           ? {

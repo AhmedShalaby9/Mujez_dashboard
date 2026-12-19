@@ -283,40 +283,6 @@
   border-radius: 2px;
 }
 
-.scroll-x {
-  overflow-x: auto;
-}
-.lgrid {
-  min-width: 600px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.4fr) 120px minmax(0, 0.9fr);
-  gap: 10px;
-  align-items: center;
-  padding: 8px 14px;
-}
-.lhead {
-  font-size: 11px;
-  color: #8a8a90;
-  border-bottom: 1px solid #f1f1ed;
-}
-.lrow {
-  border-bottom: 1px solid #f4f4f1;
-  color: inherit;
-  text-decoration: none;
-  &:hover {
-    background: #fafaf8;
-  }
-  &:last-child {
-    border-bottom: 0;
-  }
-}
-.who {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
 .rank {
   display: flex;
   align-items: center;

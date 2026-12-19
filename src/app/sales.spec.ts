@@ -23,7 +23,6 @@ const lead: SalesLead = {
   source: 'manual',
   owner: { id: 'owner', name: 'Actual Owner' },
   stage: 'new',
-  score: null,
   version: 1,
   archivedAt: null,
   createdAt: '2026-10-29T10:00:00Z',

@@ -683,7 +683,7 @@
               <h3>{{ t('Lead & assignment', 'العميل المحتمل والإسناد') }}</h3>
               <div class="grid two">
                 <label
-                  >{{ t('Lead *', 'العميل المحتمل *') }}
+                  >{{ t('Lead or cold call *', 'العميل المحتمل أو الكولد كول *') }}
                   <div class="search-pick" #leadPicker>
                     <button type="button" (click)="toggleLeadPicker()">
                       {{
@@ -717,7 +717,15 @@
                         <div class="pf-list">
                           @for (l of leadOptions(); track l.id) {
                             <button type="button" class="pf-item" (click)="pickLead(l.id)">
-                              <span>{{ l.name }}</span>
+                              <span
+                                >{{ l.name }}
+                                @if (l.kind === 'cold_call') {
+                                  <small class="cold-tag"
+                                    >{{ t('Cold call', 'كولد كول') }} ·
+                                    {{ pipelineLabel(l.pipelineStatus) }}</small
+                                  >
+                                }</span
+                              >
                               @if (l.phone) {
                                 <span class="pf-item__end"
                                   ><span class="pf-count">{{ l.phone }}</span></span

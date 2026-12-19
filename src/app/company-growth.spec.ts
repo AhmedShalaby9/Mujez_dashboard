@@ -153,7 +153,6 @@ const lead: any = {
   source: 'website',
   owner: { id: 'owner', name: 'Actual owner' },
   stage: 'new',
-  score: null,
   version: 0,
   archivedAt: null,
   campaign: null,

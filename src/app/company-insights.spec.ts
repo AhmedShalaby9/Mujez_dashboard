@@ -157,7 +157,6 @@ describe('Company insights', () => {
         newLeads7d: 2,
       },
       todayTasks: [],
-      scoredLeads: [],
       keyDates: [],
       inventory: { available: 3, hold: 0, reserved: 0, under_contract: 0, sold: 0 },
       chart: report.volume,

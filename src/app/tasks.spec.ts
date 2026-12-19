@@ -42,10 +42,50 @@ function mockApi() {
   return {
     calls,
     sales: {
-      get: async (path: string) =>
-        path === 'tasks/options'
-          ? { assignees: [{ id: 'owner', name: 'Actual Owner' }] }
-          : { items: [{ id: 'lead-id', name: task.lead!.name, reference: 'L-REAL' }], total: 1 },
+      get: async (path: string, q: any = {}) => {
+        calls.push({ kind: 'get', path, q });
+        if (path === 'tasks/options')
+          return {
+            assignees: [
+              { id: 'owner', name: 'Actual Owner' },
+              { id: 'agent', name: 'Agent Sara' },
+            ],
+          };
+        if (path === 'tasks/link-options')
+          return q.assigneeId === 'agent'
+            ? {
+                items: [
+                  {
+                    kind: 'lead',
+                    id: 'sara-lead',
+                    name: { en: 'Sara Lead', ar: 'Sara Lead' },
+                    reference: 'L-S',
+                    phone: '+20100',
+                  },
+                  {
+                    kind: 'cold_call',
+                    id: 'sara-cold',
+                    name: { en: 'Sara Cold', ar: 'Sara Cold' },
+                    reference: null,
+                    phone: '+20111',
+                  },
+                ],
+              }
+            : {
+                items: [
+                  {
+                    kind: 'lead',
+                    id: 'lead-id',
+                    name: task.lead!.name,
+                    reference: 'L-REAL',
+                    phone: '+20',
+                  },
+                ],
+              };
+        if (path.startsWith('cold-calls/'))
+          return { item: { id: 'cold-id', name: 'Cold Contact' } };
+        return { items: [{ id: 'lead-id', name: task.lead!.name, reference: 'L-REAL' }], total: 1 };
+      },
     },
     list: async (q: any) => {
       calls.push({ kind: 'list', q });
@@ -141,18 +181,83 @@ describe('Connected company tasks', () => {
     await c.openForm();
     expect(c.draft.dueDate).toBe('2026-10-30');
     c.draft.title = 'New linked follow-up';
-    c.draft.leadId = 'lead-id';
+    c.draft.link = 'lead:lead-id';
     await c.save();
     const call = api.calls.find((x) => x.kind === 'write');
     expect(call.b).toMatchObject({
       title: 'New linked follow-up',
       leadId: 'lead-id',
+      coldCallId: null,
       assigneeId: 'owner',
       dueDate: '2026-10-30',
     });
     expect(call.b.requestId).toBeTruthy();
     await f.whenStable();
     expect(c.dialog()).toBe(false);
+  });
+  it("picking an assignee lists that person's leads and cold calls; a cold call is saved as coldCallId", async () => {
+    const api = mockApi();
+    await TestBed.configureTestingModule({
+      imports: [Tasks],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: route },
+        { provide: AuthService, useValue: { user: user() } },
+        { provide: TasksApi, useValue: api },
+      ],
+    }).compileComponents();
+    const f = TestBed.createComponent(Tasks);
+    await f.whenStable();
+    const c = f.componentInstance;
+    await c.openForm();
+    c.draft.link = 'lead:lead-id';
+    c.assigneeChanged('agent');
+    expect(c.draft.link).toBe('');
+    await f.whenStable();
+    expect(api.calls.filter((x) => x.path === 'tasks/link-options').at(-1).q).toMatchObject({
+      assigneeId: 'agent',
+    });
+    expect(c.linkLeads().map((o) => o.id)).toEqual(['sara-lead']);
+    expect(c.linkColdCalls().map((o) => o.id)).toEqual(['sara-cold']);
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Sara Cold');
+    c.draft.title = 'Call Sara cold';
+    c.draft.link = 'cold:sara-cold';
+    await c.save();
+    expect(api.calls.find((x) => x.kind === 'write').b).toMatchObject({
+      title: 'Call Sara cold',
+      leadId: null,
+      coldCallId: 'sara-cold',
+      assigneeId: 'agent',
+    });
+  });
+  it('opened from a cold call: filters by it, names it, and new tasks start linked to it', async () => {
+    const api = mockApi();
+    const coldRoute = {
+      queryParamMap: of(convertToParamMap({ coldCallId: 'cold-id' })),
+      snapshot: { queryParamMap: convertToParamMap({ coldCallId: 'cold-id' }) },
+    };
+    await TestBed.configureTestingModule({
+      imports: [Tasks],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: coldRoute },
+        { provide: AuthService, useValue: { user: user() } },
+        { provide: TasksApi, useValue: api },
+      ],
+    }).compileComponents();
+    const f = TestBed.createComponent(Tasks);
+    await f.whenStable();
+    const c = f.componentInstance;
+    expect(api.calls.filter((x) => x.kind === 'list').at(-1).q).toMatchObject({
+      coldCallId: 'cold-id',
+    });
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Cold Contact');
+    await c.openForm();
+    expect(c.draft.link).toBe('cold:cold-id');
+    // Kept in the list even though the owner's options don't include it.
+    expect(c.linkColdCalls().map((o) => o.id)).toContain('cold-id');
   });
   it('does not fabricate records on an API failure or show write controls without permission', async () => {
     const api = mockApi();

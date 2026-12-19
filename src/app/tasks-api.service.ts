@@ -12,6 +12,8 @@ export interface CompanyTask {
     name: { en: string; ar: string };
     archivedAt: string | null;
   } | null;
+  /** A task about a cold call instead of a lead. */
+  coldCall?: { id: string; name: string; phone: string } | null;
   assignee: { id: string; name: string } | null;
   dueDate: string;
   group: (typeof TASK_GROUPS)[number];

@@ -85,17 +85,6 @@ export interface Overview {
         assignee: string | null;
       }[]
     | null;
-  scoredLeads:
-    | {
-        id: string;
-        reference: string;
-        name: { en: string; ar: string };
-        want: { en: string; ar: string };
-        budgetMinor: string | null;
-        score: number;
-        owner: string | null;
-      }[]
-    | null;
   keyDates:
     | {
         id: string;

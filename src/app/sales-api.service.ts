@@ -98,7 +98,6 @@ export interface SalesLead {
   owner: { id: string; name: string } | null;
   stage: SalesStage;
   brokerageStatus?: BrokerageLeadStatus | null;
-  score: number | null;
   tags: string[];
   lastComment?: string | null;
   project?: { id: string; name: { en: string; ar: string } } | null;

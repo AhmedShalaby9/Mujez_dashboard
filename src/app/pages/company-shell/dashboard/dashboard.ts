@@ -147,15 +147,6 @@ export class Dashboard {
       minute: '2-digit',
     }).format(new Date(iso));
   }
-  initials(v: { en: string; ar: string } | string | null) {
-    const s = typeof v === 'string' ? v : this.local(v);
-    return (s || '—')
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0].toUpperCase())
-      .join('');
-  }
   priorityColor(p: string) {
     return p === 'high' ? '#E2553B' : p === 'med' ? '#D99A28' : '#C4C4BE';
   }

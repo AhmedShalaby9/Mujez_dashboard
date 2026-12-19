@@ -268,46 +268,6 @@
         </div>
 
         <div class="row">
-          @if (d.scoredLeads !== null) {
-            <section class="card content-panel content-panel--wide">
-              <div class="c-head">
-                <h2>{{ text('Top leads', 'أهم العملاء') }}</h2>
-                <a class="c-link" routerLink="/company/leads">{{
-                  text('All leads', 'كل العملاء')
-                }}</a>
-              </div>
-              <div class="scroll-x">
-                <div class="lgrid lhead">
-                  <span>{{ text('Contact', 'العميل') }}</span>
-                  <span>{{ text('Looking for', 'يبحث عن') }}</span>
-                  <span class="end">{{ text('Budget', 'الميزانية') }}</span>
-                  <span>{{ text('Owner', 'المسؤول') }}</span>
-                </div>
-                @for (l of d.scoredLeads; track l.id) {
-                  <a
-                    class="lgrid lrow"
-                    routerLink="/company/leads"
-                    [queryParams]="{ leadId: l.id }"
-                  >
-                    <span class="who">
-                      <span class="avatar">{{ initials(l.name) }}</span>
-                      <span class="strong ell">{{ local(l.name) }}</span>
-                    </span>
-                    <span class="ell muted2">{{ local(l.want) }}</span>
-                    <span class="mono small end">{{ api.money(l.budgetMinor) }}</span>
-                    <span class="small muted ell">{{
-                      l.owner ?? text('Unassigned', 'غير مسند')
-                    }}</span>
-                  </a>
-                } @empty {
-                  <p class="muted empty">
-                    {{ text('No open leads.', 'لا يوجد عملاء مفتوحون.') }}
-                  </p>
-                }
-              </div>
-            </section>
-          }
-
           <div class="content-panel stack">
             @if (team().length) {
               <section class="card">

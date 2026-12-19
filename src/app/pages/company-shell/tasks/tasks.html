@@ -28,10 +28,14 @@
   @if (error()) {
     <p class="note note--bad" role="alert">{{ error() }}</p>
   }
-  @if (leadFilter()) {
+  @if (leadFilter() || coldFilter()) {
     <p class="note">
       {{ t('Showing tasks for', 'عرض مهام') }}
-      <b>{{ contextLead()?.name?.[lang()] ?? leadFilter() }}</b>
+      <b>{{
+        leadFilter()
+          ? (contextLead()?.name?.[lang()] ?? leadFilter())
+          : (contextCold()?.name ?? t('this cold call', 'هذه المكالمة'))
+      }}</b>
       <button type="button" class="link" (click)="clearLead()">
         {{ t('Show all tasks', 'عرض كل المهام') }}
       </button>
@@ -190,6 +194,10 @@
                   (click)="$event.stopPropagation()"
                   >{{ task.lead.name[lang()] }}</a
                 >
+              } @else if (task.coldCall) {
+                <span class="rel rel--cold"
+                  >{{ t('Cold call', 'كولد كول') }} · {{ task.coldCall.name }}</span
+                >
               }
               <div class="cardx__foot">
                 <span class="due" [class.late]="task.overdue && task.status === 'open'">{{
@@ -251,6 +259,10 @@
                       [queryParams]="clientQuery(task.lead.id)"
                       (click)="$event.stopPropagation()"
                       >{{ task.lead.name[lang()] }}</a
+                    >
+                  } @else if (task.coldCall) {
+                    <span class="rel rel--cold"
+                      >{{ t('Cold call', 'كولد كول') }} · {{ task.coldCall.name }}</span
                     >
                   }
                 </div>
@@ -374,6 +386,11 @@
             @if (task.lead) {
               <a class="rel" [routerLink]="[clientPath()]" [queryParams]="clientQuery(task.lead.id)"
                 >{{ task.lead.name[lang()] }} · {{ task.lead.reference }}</a
+              >
+            } @else if (task.coldCall) {
+              <span class="rel rel--cold"
+                >{{ t('Cold call', 'كولد كول') }} · {{ task.coldCall.name }} ·
+                <bdi>{{ task.coldCall.phone }}</bdi></span
               >
             } @else {
               —
@@ -516,12 +533,54 @@
             ><span>{{ t('Assignee', 'المسؤول') }}</span
             ><app-person-picker
               name="assigneeId"
-              [(ngModel)]="draft.assigneeId"
+              [ngModel]="draft.assigneeId"
+              (ngModelChange)="assigneeChanged($event)"
               [people]="assignees()"
               [choices]="[{ id: '', name: t('Unassigned', 'دون مسؤول') }]"
           /></label>
         }
-        @if (canReadLeads()) {
+        @if (canReadLeads() && !isOffice()) {
+          <div class="field">
+            <span>{{ t('Related to (optional)', 'مرتبطة بـ (اختياري)') }}</span>
+            <input
+              class="link-search"
+              name="linkSearch"
+              [ngModel]="linkSearch()"
+              (ngModelChange)="linkSearchChanged($event)"
+              [placeholder]="t('Search leads and cold calls', 'ابحث في العملاء والكولد كولز')"
+            />
+            <select name="link" [(ngModel)]="draft.link" [attr.aria-busy]="linksLoading()">
+              <option value="">—</option>
+              @if (linkLeads().length) {
+                <optgroup [label]="t('Leads', 'العملاء')">
+                  @for (l of linkLeads(); track l.id) {
+                    <option [value]="'lead:' + l.id">
+                      {{ l.name[lang()] || l.name.en }}{{ l.reference ? ' · ' + l.reference : '' }}
+                    </option>
+                  }
+                </optgroup>
+              }
+              @if (linkColdCalls().length) {
+                <optgroup [label]="t('Cold calls', 'الكولد كولز')">
+                  @for (c of linkColdCalls(); track c.id) {
+                    <option [value]="'cold:' + c.id">
+                      {{ c.name.en }}{{ c.phone ? ' · ' + c.phone : '' }}
+                    </option>
+                  }
+                </optgroup>
+              }
+            </select>
+            @if (!linksLoading() && !linkOptions().length) {
+              <small class="muted">{{
+                t(
+                  'No leads or cold calls for this person.',
+                  'لا يوجد عملاء أو كولد كولز لهذا الشخص.'
+                )
+              }}</small>
+            }
+          </div>
+        }
+        @if (canReadLeads() && isOffice()) {
           <label class="field"
             ><span>{{
               t(isOffice() ? 'Client (optional)' : 'Lead (optional)', 'العميل (اختياري)')
@@ -544,7 +603,7 @@
           ></textarea>
         </label>
       </div>
-      @if (canReadLeads() && leadOptions().length < leadTotal()) {
+      @if (canReadLeads() && isOffice() && leadOptions().length < leadTotal()) {
         <button
           type="button"
           class="link"

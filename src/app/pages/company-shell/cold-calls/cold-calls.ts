@@ -43,6 +43,21 @@ export class ColdCalls {
   t(en: string, ar: string) {
     return this.ui.lang() === 'ar' ? ar : en;
   }
+  readonly canReadTasks = computed(
+    () => this.auth.user()?.permissions.includes('tasks.read') ?? false,
+  );
+  readonly canManageTasks = computed(
+    () => this.auth.user()?.permissions.includes('tasks.manage') ?? false,
+  );
+  /** Tasks about the open cold call; the "Next step" is the earliest open one. */
+  readonly coldTasks = signal<any[]>([]);
+  readonly coldTaskTotal = signal(0);
+  readonly nextColdTask = computed(
+    () =>
+      [...this.coldTasks()]
+        .filter((t) => t.status === 'open')
+        .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)))[0] ?? null,
+  );
   readonly canManage = computed(
     () => this.auth.user()?.permissions.includes('leads.manage') ?? false,
   );
@@ -382,6 +397,9 @@ export class ColdCalls {
       const r = await this.auth.request('/api/v1/cold-calls/' + row.id + '/history?page=1');
       if (n === this.detailSerial) {
         this.detail.set(r);
+        this.coldTasks.set([]);
+        this.coldTaskTotal.set(0);
+        if (this.canReadTasks() && !r.item.leadId) void this.loadColdTasks(row.id, n);
         // A contact on the pipeline (or a converted one) only takes comments.
         this.setActivityMode(r.item.leadId || r.item.pipelineStatus ? 'comment' : mode);
       }
@@ -390,6 +408,28 @@ export class ColdCalls {
     } finally {
       if (n === this.detailSerial) this.historyLoading.set(false);
     }
+  }
+  async loadColdTasks(id: string, n = this.detailSerial) {
+    try {
+      const r = await this.auth.request(
+        '/api/v1/tasks?' + new URLSearchParams({ coldCallId: id, status: 'all', limit: '10' }),
+      );
+      if (n === this.detailSerial) {
+        this.coldTasks.set(r.items);
+        this.coldTaskTotal.set(r.total);
+      }
+    } catch {
+      // The box stays empty; the rest of the drawer still works.
+    }
+  }
+  taskDay(s: string) {
+    return new Intl.DateTimeFormat(this.ui.lang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', {
+      timeZone: 'Africa/Cairo',
+      dateStyle: 'medium',
+    }).format(new Date(s + 'T12:00:00Z'));
+  }
+  taskTitle(t: any) {
+    return t.title?.[this.ui.lang() === 'ar' ? 'ar' : 'en'] || t.title?.en || '';
   }
   openRow(row: any) {
     if (!this.saving() && !this.historyLoading()) void this.openDetail(row);

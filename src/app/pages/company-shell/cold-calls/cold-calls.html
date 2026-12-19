@@ -738,6 +738,37 @@
             </div>
           }
         }
+        @if (canReadTasks() && !d.item.leadId) {
+          <div class="latest-comment next-step">
+            <span class="sect__label">{{ t('NEXT STEP', 'الخطوة التالية') }}</span>
+            @if (nextColdTask(); as nt) {
+              <span class="note-text"
+                >{{ taskTitle(nt) }} · {{ taskDay(nt.dueDate) }} ·
+                {{ nt.assignee?.name || t('Unassigned', 'دون مسؤول') }}</span
+              >
+            } @else {
+              <span class="sub">{{
+                t('No open task for this cold call.', 'لا توجد مهمة مفتوحة لهذه المكالمة.')
+              }}</span>
+            }
+            <div class="next-step__btns">
+              <a
+                class="link"
+                [routerLink]="['/company/tasks']"
+                [queryParams]="{ coldCallId: d.item.id }"
+                >{{ t('Linked tasks', 'المهام المرتبطة') }} ({{ coldTaskTotal() }})</a
+              >
+              @if (canManageTasks()) {
+                <a
+                  class="link"
+                  [routerLink]="['/company/tasks']"
+                  [queryParams]="{ coldCallId: d.item.id, new: '1' }"
+                  >{{ t('Add task', 'إضافة مهمة') }}</a
+                >
+              }
+            </div>
+          </div>
+        }
         @if (latestComment(); as latest) {
           <div class="latest-comment">
             <span class="sect__label">{{ t('LATEST COMMENT', 'آخر تعليق') }}</span>

@@ -204,6 +204,8 @@ export class Dashboard {
       sub: string;
       route: string;
       bar: number | null;
+      /** Two figures side by side in one card (brokerage EOI | reserved). */
+      split?: Array<{ label: string; value: string; sub: string }>;
     }> = [];
     if (m.pipeline)
       out.push({
@@ -225,7 +227,29 @@ export class Dashboard {
         route: '/company/leads',
         bar: null,
       });
-    if (m.todayTasks !== undefined)
+    const pl = m.pipeline;
+    // Brokerages: EOI and reserved deal amounts replace the tasks card.
+    if (pl?.eoiValueMinor !== undefined && pl.reservedValueMinor !== undefined)
+      out.push({
+        label: this.text('EOI · Reserved', 'EOI · محجوز'),
+        value: '',
+        sub: '',
+        route: '/company/deals',
+        bar: null,
+        split: [
+          {
+            label: this.text('EOI', 'EOI'),
+            value: this.api.money(pl.eoiValueMinor),
+            sub: (pl.eoiCount ?? 0) + this.text(' deals', ' صفقة'),
+          },
+          {
+            label: this.text('Reserved', 'محجوز'),
+            value: this.api.money(pl.reservedValueMinor),
+            sub: (pl.reservedCount ?? 0) + this.text(' deals', ' صفقة'),
+          },
+        ],
+      });
+    else if (m.todayTasks !== undefined)
       out.push({
         label: this.text('Tasks due today', 'مهام اليوم'),
         value: compactNumber(m.todayTasks),

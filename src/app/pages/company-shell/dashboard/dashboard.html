@@ -89,7 +89,7 @@
     @if (data(); as d) {
       <div class="body" [class.body--busy]="busy()">
         @if (kpis().length) {
-          <section class="kpis" [style.--n]="kpis().length">
+          <section class="kpis" [style.--n]="kpiCols()">
             @for (k of kpis(); track k.label) {
               @if (k.split) {
                 <a class="kpi kpi--split" [routerLink]="k.route">

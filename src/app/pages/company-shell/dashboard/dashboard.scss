@@ -41,6 +41,25 @@
     background: #fafaf8;
   }
 }
+.kpi--split {
+  flex-direction: row;
+  gap: 12px;
+}
+.kpi__half {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  & + & {
+    padding-inline-start: 12px;
+    border-inline-start: 1px solid #eeeee9;
+  }
+  .kpi__value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 .kpi__label {
   font-size: 12px;
   color: #6e6e73;

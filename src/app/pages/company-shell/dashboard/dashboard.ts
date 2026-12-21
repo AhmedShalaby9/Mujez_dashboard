@@ -204,6 +204,8 @@ export class Dashboard {
       sub: string;
       route: string;
       bar: number | null;
+      /** Two figures side by side in one card (brokerage EOI | reserved). */
+      split?: Array<{ label: string; value: string; sub: string }>;
     }> = [];
     if (m.pipeline)
       out.push({
@@ -225,7 +227,29 @@ export class Dashboard {
         route: '/company/leads',
         bar: null,
       });
-    if (m.todayTasks !== undefined)
+    const pl = m.pipeline;
+    // Brokerages: EOI and reserved deal amounts replace the tasks card.
+    if (pl?.eoiValueMinor !== undefined && pl.reservedValueMinor !== undefined)
+      out.push({
+        label: this.text('EOI · Reserved', 'EOI · محجوز'),
+        value: '',
+        sub: '',
+        route: '/company/deals',
+        bar: null,
+        split: [
+          {
+            label: this.text('EOI', 'EOI'),
+            value: this.api.money(pl.eoiValueMinor),
+            sub: (pl.eoiCount ?? 0) + this.text(' deals', ' صفقة'),
+          },
+          {
+            label: this.text('Reserved', 'محجوز'),
+            value: this.api.money(pl.reservedValueMinor),
+            sub: (pl.reservedCount ?? 0) + this.text(' deals', ' صفقة'),
+          },
+        ],
+      });
+    else if (m.todayTasks !== undefined)
       out.push({
         label: this.text('Tasks due today', 'مهام اليوم'),
         value: compactNumber(m.todayTasks),
@@ -259,8 +283,13 @@ export class Dashboard {
         route: '/company/projects',
         bar: null,
       });
+    // The EOI · Reserved card sits right after Open pipeline.
+    const si = out.findIndex((k) => k.split);
+    if (si > 1) out.splice(1, 0, ...out.splice(si, 1));
     return out.slice(0, 4);
   });
+  /** Grid columns: the split card takes two. */
+  readonly kpiCols = computed(() => this.kpis().reduce((n, k) => n + (k.split ? 2 : 1), 0));
   /** Team leaderboard (company admins with reports access): this quarter's signed volume. */
   readonly team = computed(() => {
     const owners = (this.report()?.owners ?? []).filter((o) => o.id);

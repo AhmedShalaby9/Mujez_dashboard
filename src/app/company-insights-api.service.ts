@@ -70,7 +70,16 @@ export interface Overview {
   timeZone: string;
   segment: string;
   metrics: {
-    pipeline?: { saleValueMinor: string; saleCount: number; leaseCount: number };
+    pipeline?: {
+      saleValueMinor: string;
+      saleCount: number;
+      leaseCount: number;
+      /** Brokerage only: the open pipeline split into EOIs and reservations. */
+      eoiCount?: number;
+      eoiValueMinor?: string;
+      reservedCount?: number;
+      reservedValueMinor?: string;
+    };
     newLeads7d?: number;
     todayTasks?: number;
     paidCommissionMtd?: string;

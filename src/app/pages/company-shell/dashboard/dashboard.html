@@ -89,16 +89,28 @@
     @if (data(); as d) {
       <div class="body" [class.body--busy]="busy()">
         @if (kpis().length) {
-          <section class="kpis" [style.--n]="kpis().length">
+          <section class="kpis" [style.--n]="kpiCols()">
             @for (k of kpis(); track k.label) {
-              <a class="kpi" [routerLink]="k.route">
-                <span class="kpi__label">{{ k.label }}</span>
-                <span class="kpi__value mono">{{ k.value }}</span>
-                @if (k.bar !== null) {
-                  <span class="kpi__bar"><span [style.width.%]="k.bar"></span></span>
-                }
-                <span class="kpi__sub">{{ k.sub }}</span>
-              </a>
+              @if (k.split) {
+                <a class="kpi kpi--split" [routerLink]="k.route">
+                  @for (x of k.split; track x.label) {
+                    <span class="kpi__half">
+                      <span class="kpi__label">{{ x.label }}</span>
+                      <span class="kpi__value mono">{{ x.value }}</span>
+                      <span class="kpi__sub">{{ x.sub }}</span>
+                    </span>
+                  }
+                </a>
+              } @else {
+                <a class="kpi" [routerLink]="k.route">
+                  <span class="kpi__label">{{ k.label }}</span>
+                  <span class="kpi__value mono">{{ k.value }}</span>
+                  @if (k.bar !== null) {
+                    <span class="kpi__bar"><span [style.width.%]="k.bar"></span></span>
+                  }
+                  <span class="kpi__sub">{{ k.sub }}</span>
+                </a>
+              }
             }
           </section>
         }

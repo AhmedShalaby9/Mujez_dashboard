@@ -42,8 +42,14 @@
   }
 }
 .kpi--split {
+  grid-column: span 2;
   flex-direction: row;
   gap: 12px;
+}
+@media (max-width: 560px) {
+  .kpi--split {
+    grid-column: auto;
+  }
 }
 .kpi__half {
   display: flex;

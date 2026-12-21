@@ -283,8 +283,13 @@ export class Dashboard {
         route: '/company/projects',
         bar: null,
       });
+    // The EOI · Reserved card sits right after Open pipeline.
+    const si = out.findIndex((k) => k.split);
+    if (si > 1) out.splice(1, 0, ...out.splice(si, 1));
     return out.slice(0, 4);
   });
+  /** Grid columns: the split card takes two. */
+  readonly kpiCols = computed(() => this.kpis().reduce((n, k) => n + (k.split ? 2 : 1), 0));
   /** Team leaderboard (company admins with reports access): this quarter's signed volume. */
   readonly team = computed(() => {
     const owners = (this.report()?.owners ?? []).filter((o) => o.id);

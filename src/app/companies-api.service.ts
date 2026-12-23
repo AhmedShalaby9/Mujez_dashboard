@@ -35,6 +35,22 @@ export class CompaniesApi {
   create(body: unknown) {
     return this.auth.request('/admin/api/v1/companies', body);
   }
+  /** The company logo shown on its business cards; null when none is set. */
+  async logo(id: string): Promise<Blob | null> {
+    try {
+      return await this.auth.requestBlob('/admin/api/v1/companies/' + encodeURIComponent(id) + '/logo');
+    } catch {
+      return null;
+    }
+  }
+  setLogo(id: string, file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    return this.auth.request('/admin/api/v1/companies/' + encodeURIComponent(id) + '/logo', form);
+  }
+  removeLogo(id: string) {
+    return this.auth.request('/admin/api/v1/companies/' + encodeURIComponent(id) + '/logo/remove', {});
+  }
   change(id: string, action: string, body: unknown) {
     return this.auth.request(
       '/admin/api/v1/companies/' + encodeURIComponent(id) + '/' + action,

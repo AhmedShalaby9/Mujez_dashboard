@@ -405,7 +405,7 @@ export class Leads {
         archived: this.archived() ? 'all' : 'active',
       };
       if (this.segmentFilter() !== 'all') q['segment'] = this.segmentFilter();
-      if (this.ownerFilter()) q['ownerId'] = this.ownerFilter();
+      if (this.ownerFilter()) q['ownerIds'] = this.ownerFilter(); // a leader or manager brings their team
       if (this.teamFilter()) q['teamId'] = this.teamFilter();
       if (this.budgetMinFilter()) q['budgetMinMinor'] = this.budgetMinFilter();
       if (this.budgetMaxFilter()) q['budgetMaxMinor'] = this.budgetMaxFilter();

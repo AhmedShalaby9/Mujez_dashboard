@@ -1083,7 +1083,53 @@ export class Companies {
       this.error.set((e as Error).message);
     }
   }
+  /** The open company's logo (an object URL), and whether it is saving. */
+  readonly logoUrl = signal<string | null>(null);
+  readonly logoBusy = signal(false);
+  private logoRequest = 0;
+  private async loadLogo(c: Company) {
+    const n = ++this.logoRequest;
+    const blob = await this.api.logo(c.id);
+    if (n !== this.logoRequest) return;
+    this.setLogoUrl(blob && blob.size ? URL.createObjectURL(blob) : null);
+  }
+  private setLogoUrl(url: string | null) {
+    const old = this.logoUrl();
+    if (old) URL.revokeObjectURL(old);
+    this.logoUrl.set(url);
+  }
+  async uploadLogo(c: Company, input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      this.error.set(this.lang() === 'ar' ? 'حجم اللوجو حتى 2 ميجا.' : 'Logos can be up to 2 MB.');
+      return;
+    }
+    this.logoBusy.set(true);
+    try {
+      await this.api.setLogo(c.id, file);
+      await this.loadLogo(c);
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.logoBusy.set(false);
+    }
+  }
+  async removeLogo(c: Company) {
+    this.logoBusy.set(true);
+    try {
+      await this.api.removeLogo(c.id);
+      this.logoRequest++;
+      this.setLogoUrl(null);
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.logoBusy.set(false);
+    }
+  }
   openView(c: Company): void {
+    void this.loadLogo(c);
     if (this.auth.user()?.permissions.includes('co.create'))
       void this.auth
         .request('/admin/api/v1/companies/success-managers')
@@ -1096,6 +1142,8 @@ export class Companies {
 
   closeView(): void {
     this.ownerRequest++;
+    this.logoRequest++;
+    this.setLogoUrl(null);
     this.viewing.set(null);
   }
 

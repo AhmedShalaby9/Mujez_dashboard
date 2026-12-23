@@ -25,6 +25,7 @@ import {
   BROKERAGE_LEAD_STATUSES,
   STAGE_NAMES,
   SOURCE_NAMES,
+  PICKABLE_SOURCES,
   salesMoney,
   minorAmount,
   majorAmount,
@@ -246,7 +247,7 @@ export class Leads {
   });
   readonly stages = computed(() => (this.isBrokerage() ? BROKERAGE_LEAD_STATUSES : SALES_STAGES));
   readonly stageNames = computed(() => STAGE_NAMES[this.lang()]);
-  readonly sources = Object.keys(SOURCE_NAMES);
+  readonly sources = PICKABLE_SOURCES;
   readonly money = salesMoney;
   readonly canCreate = computed(() => canCreateLead(this.auth.user()));
   readonly canManage = computed(

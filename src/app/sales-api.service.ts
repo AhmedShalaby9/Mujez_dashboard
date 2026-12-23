@@ -228,7 +228,12 @@ export const SOURCE_NAMES: Record<string, [string, string]> = {
   walk_in: ['Walk-in', 'زيارة'],
   social: ['Social media', 'التواصل الاجتماعي'],
   other: ['Other', 'أخرى'],
+  business_card: ['Business card', 'كارت العمل'],
+  qr_scan: ['QR scan', 'مسح QR'],
 };
+/** Sources set by the system (card page, app scanner), never picked by hand. */
+export const AUTO_SOURCES = ['business_card', 'qr_scan'];
+export const PICKABLE_SOURCES = Object.keys(SOURCE_NAMES).filter((k) => !AUTO_SOURCES.includes(k));
 export function salesMoney(value: string | null) {
   return compactMoney(value);
 }

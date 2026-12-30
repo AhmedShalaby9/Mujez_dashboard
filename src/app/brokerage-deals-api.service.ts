@@ -85,9 +85,19 @@ export interface DealOptions {
     ownerId: string | null;
     kind?: 'lead' | 'cold_call';
     pipelineStatus?: string;
+    /** Cold calls only: the lead with this phone that a deal will go on, when you can see it. */
+    existingLead?: { id: string; name: string } | null;
   }[];
   agents: { id: string; name: string }[];
-  developers: { id: string; name: string; version: number }[];
+  /** `suggestedCommission*` reach owners and Sales Admins only: Finance's active
+   * agreement first, else the rate on this developer's last deal. */
+  developers: {
+    id: string;
+    name: string;
+    version: number;
+    suggestedCommissionBps?: number | null;
+    suggestedCommissionSource?: 'agreement' | 'last_deal' | null;
+  }[];
   projects: { id: string; code: string; name: string; developerId: string }[];
   unitTypes: string[];
   finishingTypes: string[];

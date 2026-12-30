@@ -347,6 +347,7 @@ export const ADMIN_HOMES: [string, string][] = [
   ['dashboard', 'co.view'],
   ['sales-leads', 'sales.leads'],
   ['sales-calendar', 'sales.calendar'],
+  ['sales-tasks', 'sales.tasks'],
   ['billing', 'billing'],
   ['support-tickets', 'support'],
   ['platform-users', 'admins'],

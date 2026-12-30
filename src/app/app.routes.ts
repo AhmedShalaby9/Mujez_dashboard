@@ -95,6 +95,12 @@ export const routes: Routes = [
           import('./pages/admin-shell/internal-sales/internal-sales').then((m) => m.InternalSales),
       },
       {
+        path: 'sales-tasks',
+        data: { permission: 'sales.tasks' },
+        loadComponent: () =>
+          import('./pages/admin-shell/internal-sales/sales-tasks').then((m) => m.SalesTasks),
+      },
+      {
         path: 'sales-calendar',
         data: { permission: 'sales.calendar' },
         loadComponent: () =>

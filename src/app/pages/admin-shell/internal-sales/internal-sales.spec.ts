@@ -17,6 +17,7 @@ describe('internal sales', () => {
     expect(adminHome(['co.view', 'sales.leads'])).toBe('dashboard');
     expect(adminHome(['sales.leads', 'sales.pipeline', 'sales.calendar'])).toBe('sales-leads');
     expect(adminHome(['sales.calendar'])).toBe('sales-calendar');
+    expect(adminHome(['sales.tasks'])).toBe('sales-tasks');
     expect(adminHome([])).toBe('notifications');
   });
 });

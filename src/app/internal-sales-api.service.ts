@@ -41,6 +41,37 @@ export interface SalesLead {
   lastCommentAt: string | null;
   activities?: SalesActivity[];
   timeline?: LeadEvent[];
+  tasks?: {
+    id: string;
+    reference: string;
+    title: string;
+    dueDate: string;
+    priority: 'high' | 'med' | 'low';
+    status: string;
+    assignee: string | null;
+  }[];
+}
+export const SALES_TASK_GROUPS = ['overdue', 'today', 'tomorrow', 'week', 'later'] as const;
+export interface SalesTask {
+  id: string;
+  reference: string;
+  title: string;
+  description: string;
+  lead: { id: string; name: string; company: string | null; archivedAt: string | null } | null;
+  assignee: { id: string; name: string } | null;
+  dueDate: string;
+  group: (typeof SALES_TASK_GROUPS)[number];
+  overdue: boolean;
+  priority: 'high' | 'med' | 'low';
+  status: 'open' | 'done' | 'cancelled';
+  cancelReason: string | null;
+  version: number;
+  completedAt: string | null;
+  completedBy: { id: string; name: string } | null;
+  createdBy: { id: string; name: string } | null;
+  createdAt: string;
+  updatedAt: string;
+  history?: { id: string; kind: string; note: string | null; actor: string | null; at: string }[];
 }
 export interface LeadEvent {
   id: string;
@@ -74,7 +105,7 @@ export interface SalesOptions {
   owners: { id: string; name: string; email: string }[];
   me: string;
   canSeeAll: boolean;
-  can: { leads: boolean; pipeline: boolean; calendar: boolean };
+  can: { leads: boolean; pipeline: boolean; calendar: boolean; tasks?: boolean };
 }
 export interface LeadPage {
   items: SalesLead[];
@@ -105,6 +136,34 @@ export class InternalSalesApi {
   }
   update(id: string, body: Record<string, unknown>): Promise<SalesLead> {
     return this.auth.request(this.base + '/leads/' + id, body);
+  }
+  taskOptions(): Promise<{
+    me: string;
+    canAssign: boolean;
+    assignees: { id: string; name: string }[];
+    today: string;
+  }> {
+    return this.auth.request(this.base + '/tasks/options');
+  }
+  tasks(q: Record<string, string>): Promise<{
+    items: SalesTask[];
+    total: number;
+    summary: Record<string, any>;
+    today: string;
+  }> {
+    return this.auth.request(this.base + '/tasks?' + new URLSearchParams(q).toString());
+  }
+  task(id: string): Promise<SalesTask> {
+    return this.auth.request(this.base + '/tasks/' + id);
+  }
+  saveTask(id: string | null, body: Record<string, unknown>): Promise<SalesTask> {
+    return this.auth.request(this.base + '/tasks' + (id ? '/' + id + '/update' : ''), body);
+  }
+  taskStatus(
+    id: string,
+    body: { version: number; action: string; reason?: string },
+  ): Promise<SalesTask> {
+    return this.auth.request(this.base + '/tasks/' + id + '/status', body);
   }
   feedback(id: string, body: { kind: string; note: string; outcome?: string }): Promise<SalesLead> {
     return this.auth.request(this.base + '/leads/' + id + '/feedback', body);

@@ -322,6 +322,29 @@
             }
           </div>
         }
+        @if (can().tasks) {
+          <div class="content-panel">
+            <span class="sect__label">{{ t('OPEN TASKS', 'المهام المفتوحة') }}</span>
+            @for (task of l.tasks ?? []; track task.id) {
+              <span
+                >{{ task.title }} · {{ date(task.dueDate) }} ·
+                {{ task.assignee || t('Unassigned', 'دون مسؤول') }}</span
+              >
+            } @empty {
+              <span class="muted">{{
+                t('No open task for this lead.', 'لا توجد مهمة مفتوحة لهذا العميل.')
+              }}</span>
+            }
+            <div class="box__btns">
+              <button type="button" class="link" (click)="goTasks(l)">
+                {{ t('Linked tasks', 'المهام المرتبطة') }}
+              </button>
+              <button type="button" class="link" (click)="goTasks(l, true)">
+                {{ t('Add task', 'إضافة مهمة') }}
+              </button>
+            </div>
+          </div>
+        }
         @if (latestNote(l); as n) {
           <div class="content-panel content-panel--note">
             <span class="sect__label">{{ t('LATEST COMMENT', 'آخر تعليق') }}</span>

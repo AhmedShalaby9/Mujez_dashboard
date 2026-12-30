@@ -1,0 +1,36 @@
+// Lead search picker (same as the sales calendar's New event form).
+.picker {
+  position: relative;
+}
+.picker__list {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+  border: 1px solid #e7e7e2;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+.picker__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  b {
+    font-weight: 500;
+  }
+  &:hover {
+    background: #f4f4f0;
+  }
+}

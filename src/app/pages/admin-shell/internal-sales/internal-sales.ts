@@ -2,6 +2,7 @@ import { Component, HostListener, computed, inject, signal } from '@angular/core
 import { FormsModule } from '@angular/forms';
 import { PhoneInput } from '../../../phone-input';
 import { PersonPicker } from '../../../shared/person-picker';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AdminUiState } from '../admin-ui-state';
 import {
   InternalSalesApi,
@@ -97,6 +98,8 @@ const emptyLead = () => ({
 })
 export class InternalSales {
   readonly ui = inject(AdminUiState);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly api = inject(InternalSalesApi);
   readonly ar = computed(() => this.ui.lang() === 'ar');
   readonly options = signal<SalesOptions | null>(null);
@@ -133,6 +136,16 @@ export class InternalSales {
       return;
     }
     await this.load();
+    // Opened from a task (or a link): ?leadId= opens that lead's drawer.
+    const id = this.route.snapshot.queryParamMap.get('leadId');
+    if (id) {
+      try {
+        const l = await this.api.lead(id);
+        this.selected.set(l);
+      } catch (e) {
+        this.fail(e);
+      }
+    }
   }
   t(en: string, ar: string) {
     return this.ar() ? ar : en;
@@ -436,6 +449,11 @@ export class InternalSales {
         return k ? (this.ar() ? k[2] : k[1]) : e.kind;
       }
     }
+  }
+  goTasks(l: SalesLead, add = false) {
+    void this.router.navigate(['/admin/sales-tasks'], {
+      queryParams: { leadId: l.id, ...(add ? { new: '1' } : {}) },
+    });
   }
   nextActivity(l: SalesLead) {
     const now = Date.now();

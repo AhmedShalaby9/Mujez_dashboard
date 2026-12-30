@@ -37,7 +37,19 @@ export interface SalesLead {
   createdAt: string;
   updatedAt: string;
   version: number;
+  lastComment: string | null;
+  lastCommentAt: string | null;
   activities?: SalesActivity[];
+  timeline?: LeadEvent[];
+}
+export interface LeadEvent {
+  id: string;
+  kind: 'created' | 'comment' | 'call' | 'whatsapp' | 'meeting' | 'stage' | 'assign' | 'scheduled';
+  note: string | null;
+  details: Record<string, any>;
+  actorId: string | null;
+  actor: string | null;
+  at: string;
 }
 export interface SalesActivity {
   id: string;
@@ -93,6 +105,9 @@ export class InternalSalesApi {
   }
   update(id: string, body: Record<string, unknown>): Promise<SalesLead> {
     return this.auth.request(this.base + '/leads/' + id, body);
+  }
+  feedback(id: string, body: { kind: string; note: string; outcome?: string }): Promise<SalesLead> {
+    return this.auth.request(this.base + '/leads/' + id + '/feedback', body);
   }
   archive(id: string, version: number) {
     return this.auth.request(this.base + '/leads/' + id + '/archive', { version });

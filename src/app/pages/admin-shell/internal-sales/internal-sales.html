@@ -121,6 +121,7 @@
             <th class="nosort">{{ t('Stage', 'المرحلة') }}</th>
             <th class="nosort">{{ t('Owner', 'المسؤول') }}</th>
             <th class="nosort">{{ t('Source', 'المصدر') }}</th>
+            <th class="nosort">{{ t('Last comment', 'آخر تعليق') }}</th>
             <th class="nosort">{{ t('Next', 'الموعد القادم') }}</th>
             <th class="nosort">{{ t('Updated', 'آخر تحديث') }}</th>
           </tr>
@@ -144,12 +145,15 @@
                 <span class="strong">{{ sourceName(l.source) }}</span
                 ><span class="sub">{{ l.campaign || '' }}</span>
               </td>
+              <td class="muted comment" [attr.title]="l.lastComment || ''">
+                {{ l.lastComment || '—' }}
+              </td>
               <td class="muted">{{ date(l.nextActivityAt) }}</td>
               <td class="muted">{{ date(l.updatedAt) }}</td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="7" class="empty">
+              <td colspan="8" class="empty">
                 {{
                   loading()
                     ? t('Loading…', 'جارٍ التحميل…')
@@ -201,11 +205,12 @@
     [attr.dir]="ui.dir()"
   >
     <div class="drawer__head">
+      <span class="avatar avatar--lg">{{ initials(l) }}</span>
       <div class="drawer__title">
+        <span id="sales-lead-title" class="drawer__name">{{ l.fullName }}</span>
         <span class="muted"
-          >{{ sourceName(l.source) }}{{ l.campaign ? ' · ' + l.campaign : '' }}</span
-        ><span id="sales-lead-title" class="drawer__name">{{ l.fullName }}</span
-        ><span>{{ l.companyName }}</span>
+          >{{ stageName(l.stage) }}{{ l.companyName ? ' · ' + l.companyName : '' }}</span
+        >
       </div>
       <button
         type="button"
@@ -222,21 +227,49 @@
         <p class="note note--bad" role="alert">{{ error() }}</p>
       }
       @if (!editing()) {
-        <div class="row2">
-          <label class="field"
-            ><span>{{ t('Stage', 'المرحلة') }}</span
-            ><select
-              [disabled]="(!can().pipeline && !can().leads) || saving()"
-              [ngModel]="l.stage"
-              (ngModelChange)="moveStage(l, $event)"
-            >
-              @for (s of stages(); track s) {
-                <option [value]="s">{{ stageName(s) }}</option>
-              }
-            </select></label
-          >
-          <label class="field"
-            ><span>{{ t('Owner', 'المسؤول') }}</span>
+        <div class="quick">
+          @if (l.phone) {
+            <a class="btn btn--dark" [href]="telLink(l.phone)">{{ t('Call', 'اتصال') }}</a>
+            <a class="btn" [href]="waLink(l.phone)" target="_blank" rel="noopener">WhatsApp</a>
+          }
+          @if (can().calendar) {
+            <button type="button" class="btn" (click)="openActivity({ lead: l })">
+              {{ t('Schedule', 'جدولة') }}
+            </button>
+          }
+        </div>
+
+        <div class="sect">
+          <span class="sect__label">{{ t('STAGE', 'المرحلة') }}</span>
+          <div class="steps">
+            @for (s of stages(); track s) {
+              <button
+                type="button"
+                class="step"
+                [class.cur]="s === l.stage"
+                [disabled]="(!can().pipeline && !can().leads) || saving()"
+                (click)="s !== l.stage && moveStage(l, s)"
+              >
+                {{ stageName(s) }}
+              </button>
+            }
+          </div>
+          @if (l.stage === 'lost' && l.lostReason) {
+            <span class="muted">{{ t('Lost:', 'سبب الخسارة:') }} {{ l.lostReason }}</span>
+          }
+        </div>
+
+        <div class="facts">
+          <span>{{ t('Company', 'الشركة') }}</span
+          ><b>{{ l.companyName || '—' }}</b> <span>{{ t('Phone', 'الهاتف') }}</span
+          ><b class="mono" dir="ltr">{{ l.phone || '—' }}</b> <span>{{ t('Email', 'البريد') }}</span
+          ><b>{{ l.email || '—' }}</b> <span>{{ t('Type · team', 'النوع · الفريق') }}</span
+          ><b>{{ typeName(l.companyType) || '—' }} · {{ l.teamSize ?? '—' }}</b>
+          <span>{{ t('City', 'المدينة') }}</span
+          ><b>{{ l.city || '—' }}</b> <span>{{ t('Source', 'المصدر') }}</span
+          ><b>{{ sourceName(l.source) }}{{ l.campaign ? ' · ' + l.campaign : '' }}</b>
+          <span>{{ t('Owner', 'المسؤول') }}</span>
+          <b>
             @if (options()?.canSeeAll && can().leads) {
               <app-person-picker
                 [disabled]="saving()"
@@ -246,8 +279,9 @@
                 [choices]="[{ id: '', name: t('Unassigned', 'غير مسند') }]"
               />
             } @else {
-              <span class="strong">{{ l.ownerName || t('Unassigned', 'غير مسند') }}</span>
+              {{ l.ownerName || t('Unassigned', 'غير مسند') }}
               @if (!l.ownerId && can().leads) {
+                ·
                 <button
                   type="button"
                   class="link"
@@ -257,42 +291,113 @@
                   {{ t('Take this lead', 'خذ هذا العميل') }}
                 </button>
               } @else if (l.ownerId === options()?.me && can().leads) {
+                ·
                 <button type="button" class="link" [disabled]="saving()" (click)="assign(l, '')">
                   {{ t('Return to the pool', 'أرجعه للعملاء غير المسندين') }}
                 </button>
               }
             }
-          </label>
+          </b>
+          <span>{{ t('Added', 'تاريخ الإضافة') }}</span
+          ><b>{{ date(l.createdAt) }}</b>
         </div>
-        @if (l.stage === 'lost' && l.lostReason) {
-          <p class="note note--warn">{{ t('Lost:', 'سبب الخسارة:') }} {{ l.lostReason }}</p>
+        @if (l.notes) {
+          <div class="content-panel">
+            <span class="sect__label">{{ t('NOTES', 'ملاحظات') }}</span>
+            <span class="pre">{{ l.notes }}</span>
+          </div>
         }
-        <dl>
-          <dt>{{ t('Phone', 'الهاتف') }}</dt>
-          <dd dir="ltr">{{ l.phone || '—' }}</dd>
-          <dt>{{ t('Email', 'البريد الإلكتروني') }}</dt>
-          <dd dir="ltr">{{ l.email || '—' }}</dd>
-          <dt>{{ t('Company type · team size', 'نوع الشركة · حجم الفريق') }}</dt>
-          <dd>{{ typeName(l.companyType) || '—' }} · {{ l.teamSize ?? '—' }}</dd>
-          <dt>{{ t('City', 'المدينة') }}</dt>
-          <dd>{{ l.city || '—' }}</dd>
-          @if (l.notes) {
-            <dt>{{ t('Notes', 'ملاحظات') }}</dt>
-            <dd class="pre">{{ l.notes }}</dd>
-          }
-          <dt>{{ t('Added', 'تاريخ الإضافة') }}</dt>
-          <dd>{{ date(l.createdAt) }}</dd>
-        </dl>
+
         @if (can().calendar) {
-          <div class="sect">
-            <div class="sect__row">
-              <span class="sect__label">{{
-                t('Calls, meetings & demos', 'المكالمات والاجتماعات والديمو')
+          <div class="content-panel">
+            <span class="sect__label">{{ t('NEXT STEP', 'الخطوة التالية') }}</span>
+            @if (nextActivity(l); as a) {
+              <button type="button" class="link" (click)="openActivity({ activity: a, lead: l })">
+                {{ kindName(a.kind) }} · {{ a.title }} · {{ date(a.startsAt) }}
+              </button>
+            } @else {
+              <span class="muted">{{
+                t('Nothing booked for this lead.', 'لا يوجد موعد لهذا العميل.')
               }}</span>
-              <button type="button" class="btn btn--sm" (click)="openActivity({ lead: l })">
-                {{ t('+ Book', '+ موعد') }}
+            }
+          </div>
+        }
+        @if (latestNote(l); as n) {
+          <div class="content-panel content-panel--note">
+            <span class="sect__label">{{ t('LATEST COMMENT', 'آخر تعليق') }}</span>
+            <span>{{ n.note }}</span>
+            <span class="sub">{{ n.actor || t('System', 'النظام') }} · {{ date(n.at) }}</span>
+          </div>
+        }
+
+        <div class="sect">
+          <span class="sect__label">{{ t('ACTIVITY', 'النشاط') }}</span>
+          @if (can().leads || can().pipeline) {
+            <div class="chips">
+              @for (k of fbKinds; track k[0]) {
+                <button
+                  type="button"
+                  class="chip"
+                  [class.on]="fbKind() === k[0]"
+                  (click)="fbKind.set(k[0])"
+                >
+                  {{ ar() ? k[2] : k[1] }}
+                </button>
+              }
+            </div>
+            @if (fbKind() === 'call') {
+              <select
+                class="input"
+                [(ngModel)]="fbOutcome"
+                [attr.aria-label]="t('Call outcome', 'نتيجة المكالمة')"
+              >
+                <option value="">{{ t('Call outcome', 'نتيجة المكالمة') }}</option>
+                @for (o of outcomes; track o[0]) {
+                  <option [value]="o[0]">{{ ar() ? o[2] : o[1] }}</option>
+                }
+              </select>
+            }
+            <div class="composer">
+              <input
+                [placeholder]="t('What happened?', 'ماذا حدث؟')"
+                [(ngModel)]="fbNote"
+                maxlength="2000"
+                (keydown.enter)="logFeedback()"
+              />
+              <button
+                type="button"
+                class="btn btn--sm"
+                [disabled]="saving() || !fbNote.trim()"
+                (click)="logFeedback()"
+              >
+                {{ t('Log', 'تسجيل') }}
               </button>
             </div>
+          }
+          <div class="tl">
+            @for (e of l.timeline ?? []; track e.id) {
+              <article [class]="'tl__row tl__row--' + tone(e)">
+                <span class="tl__icon" aria-hidden="true"></span>
+                <div class="tl__card">
+                  <div class="tl__head">
+                    <span class="tl__title">{{ eventTitle(e) }}</span>
+                    <time class="tl__time">{{ date(e.at) }}</time>
+                  </div>
+                  @if (e.note) {
+                    <span class="tl__text">{{ e.note }}</span>
+                  }
+                  <span class="tl__by">{{ e.actor || t('System', 'النظام') }}</span>
+                </div>
+              </article>
+            } @empty {
+              <p class="muted">{{ t('No recorded activity', 'لا توجد أنشطة مسجلة') }}</p>
+            }
+          </div>
+        </div>
+
+        @if (can().calendar && (l.activities ?? []).length) {
+          <div class="sect">
+            <span class="sect__label">{{ t('BOOKED', 'المواعيد') }}</span>
             @for (a of l.activities ?? []; track a.id) {
               <button
                 type="button"
@@ -308,8 +413,6 @@
                 </span>
                 <span class="strong">{{ a.title }}</span>
               </button>
-            } @empty {
-              <p class="muted">{{ t('Nothing booked yet.', 'لا توجد مواعيد بعد.') }}</p>
             }
           </div>
         }

@@ -6,6 +6,7 @@ import { AdminUiState } from '../admin-ui-state';
 import {
   InternalSalesApi,
   type ActivityKind,
+  type LeadEvent,
   type SalesActivity,
   type SalesLead,
   type SalesOptions,
@@ -65,6 +66,7 @@ const HEADERS: [RegExp, string][] = [
   [/(note|comment|ملاحظ)/i, 'notes'],
 ];
 
+type FeedbackKind = 'comment' | 'call' | 'whatsapp' | 'meeting';
 const emptyLead = () => ({
   fullName: '',
   companyName: '',
@@ -85,7 +87,13 @@ const emptyLead = () => ({
   selector: 'app-internal-sales',
   imports: [FormsModule, PhoneInput, PersonPicker],
   templateUrl: './internal-sales.html',
-  styleUrls: ['../admin-ui.scss', '../admin-table.scss', './internal-sales.scss'],
+  styleUrls: [
+    '../admin-ui.scss',
+    '../admin-table.scss',
+    '../../company-shell/company-ui.scss',
+    '../../company-shell/activity-feed.scss',
+    './internal-sales.scss',
+  ],
 })
 export class InternalSales {
   readonly ui = inject(AdminUiState);
@@ -257,6 +265,9 @@ export class InternalSales {
   async open(l: SalesLead) {
     this.selected.set(l);
     this.editing.set(false);
+    this.fbNote = '';
+    this.fbOutcome = '';
+    this.fbKind.set('comment');
     this.error.set('');
     try {
       this.selected.set(await this.api.lead(l.id));
@@ -332,6 +343,122 @@ export class InternalSales {
     }
   }
   readonly confirmArchive = signal(false);
+
+  // ---------- Feedback (same flow as the company lead drawer) ----------
+  readonly fbKinds: [FeedbackKind, string, string][] = [
+    ['call', 'Call', 'مكالمة'],
+    ['whatsapp', 'WhatsApp', 'واتساب'],
+    ['meeting', 'Meeting', 'اجتماع'],
+    ['comment', 'Comment', 'تعليق'],
+  ];
+  readonly outcomes: [string, string, string][] = [
+    ['answered', 'Answered', 'تم الرد'],
+    ['no_answer', 'No answer', 'لا إجابة'],
+    ['busy', 'Busy', 'مشغول'],
+    ['switched_off', 'Switched off', 'مغلق'],
+    ['wrong_number', 'Wrong number', 'رقم خاطئ'],
+    ['call_back', 'Call back requested', 'طلب إعادة اتصال'],
+    ['interested', 'Interested', 'مهتم'],
+    ['not_interested', 'Not interested', 'غير مهتم'],
+  ];
+  readonly fbKind = signal<FeedbackKind>('comment');
+  fbNote = '';
+  fbOutcome = '';
+  async logFeedback() {
+    const l = this.selected();
+    const note = this.fbNote.trim();
+    if (!l || !note || this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      const kind = this.fbKind();
+      const r = await this.api.feedback(l.id, {
+        kind,
+        note,
+        ...(kind === 'call' && this.fbOutcome ? { outcome: this.fbOutcome } : {}),
+      });
+      this.selected.set(r);
+      this.fbNote = '';
+      this.fbOutcome = '';
+      this.leads.update((xs) => xs.map((x) => (x.id === r.id ? { ...x, ...r } : x)));
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+  /** Latest comment / call / WhatsApp / meeting note, as on the company drawer. */
+  latestNote(l: SalesLead) {
+    return (
+      (l.timeline ?? []).find(
+        (e) => ['comment', 'call', 'whatsapp', 'meeting'].includes(e.kind) && e.note,
+      ) ?? null
+    );
+  }
+  tone(e: LeadEvent) {
+    return e.kind === 'comment' || e.kind === 'whatsapp' || e.kind === 'meeting'
+      ? 'comment'
+      : e.kind === 'call'
+        ? 'call'
+        : e.kind === 'stage'
+          ? 'status'
+          : e.kind === 'assign'
+            ? 'assign'
+            : e.kind === 'scheduled'
+              ? 'callback'
+              : 'task';
+  }
+  eventTitle(e: LeadEvent) {
+    const d = e.details ?? {};
+    switch (e.kind) {
+      case 'created':
+        return d['imported']
+          ? this.t('Imported from a campaign file', 'تم الاستيراد من ملف حملة')
+          : d['source'] === 'website'
+            ? this.t('Asked for a demo on the website', 'طلب ديمو من الموقع')
+            : this.t('Lead added', 'تمت إضافة العميل');
+      case 'stage':
+        return this.stageName(d['from']) + ' → ' + this.stageName(d['to']);
+      case 'assign':
+        return d['toName']
+          ? this.t('Assigned to ', 'تم الإسناد إلى ') + d['toName']
+          : this.t('Returned to the pool', 'رجع للعملاء غير المسندين');
+      case 'scheduled':
+        return (
+          this.t('Booked: ', 'موعد: ') + this.kindName(d['kind']) + ' · ' + this.date(d['startsAt'])
+        );
+      case 'call': {
+        const o = this.outcomes.find((x) => x[0] === d['outcome']);
+        return this.t('Call', 'مكالمة') + (o ? ' · ' + (this.ar() ? o[2] : o[1]) : '');
+      }
+      default: {
+        const k = this.fbKinds.find((x) => x[0] === e.kind);
+        return k ? (this.ar() ? k[2] : k[1]) : e.kind;
+      }
+    }
+  }
+  nextActivity(l: SalesLead) {
+    const now = Date.now();
+    return (
+      [...(l.activities ?? [])]
+        .filter((a) => a.status === 'open' && new Date(a.startsAt).getTime() >= now - 3600000)
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0] ?? null
+    );
+  }
+  initials(l: SalesLead) {
+    return l.fullName
+      .split(/\s+/)
+      .map((w) => w[0] ?? '')
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
+  }
+  telLink(phone: string) {
+    return 'tel:' + phone.replace(/[^\d+]/g, '');
+  }
+  waLink(phone: string) {
+    return 'https://wa.me/' + phone.replace(/\D/g, '');
+  }
 
   // ---------- New lead ----------
   readonly creating = signal(false);

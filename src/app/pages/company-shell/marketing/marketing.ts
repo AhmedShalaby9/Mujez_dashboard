@@ -6,7 +6,7 @@ import { RouterLink } from '@angular/router';
 import { CompanyUiState, type Lang } from '../company-ui-state';
 import { CompanyGrowthApi, type Campaign } from '../../../company-growth-api.service';
 import { AuthService } from '../../../auth.service';
-import { SOURCE_NAMES, minorAmount, majorAmount } from '../../../sales-api.service';
+import { SOURCE_NAMES, PICKABLE_SOURCES, minorAmount, majorAmount } from '../../../sales-api.service';
 import { CompanyInsightsApi } from '../../../company-insights-api.service';
 interface Copy {
   eyebrow: string;
@@ -116,7 +116,7 @@ export class Marketing implements OnDestroy {
   projectPage = 0;
   projectTotal = signal(0);
   projectQuery = '';
-  sources = Object.keys(SOURCE_NAMES);
+  sources = PICKABLE_SOURCES;
   form = { name: '', nameAr: '', source: 'website', projectId: '', status: 'draft', spend: '0' };
   requestId = crypto.randomUUID();
   private serial = 0;

@@ -339,6 +339,36 @@
           </select>
         }
       </div>
+      <div class="field co-logo">
+        <span>{{ lang() === 'ar' ? 'لوجو الشركة (يظهر على كروت العمل)' : 'Company logo (shown on business cards)' }}</span>
+        <div class="co-logo__row">
+          <div class="co-logo__box">
+            @if (logoUrl(); as url) {
+              <img [src]="url" alt="" />
+            } @else {
+              <span>{{ lang() === 'ar' ? 'لا يوجد' : 'None' }}</span>
+            }
+          </div>
+          @if (auth.user()?.permissions?.includes('co.create')) {
+            <label class="seg" [class.seg--busy]="logoBusy()">
+              {{ logoUrl() ? (lang() === 'ar' ? 'تغيير' : 'Change') : (lang() === 'ar' ? 'رفع لوجو' : 'Upload logo') }}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+                [disabled]="logoBusy()"
+                (change)="uploadLogo(c, $any($event.target))"
+              />
+            </label>
+            @if (logoUrl()) {
+              <button type="button" class="seg" [disabled]="logoBusy()" (click)="removeLogo(c)">
+                {{ lang() === 'ar' ? 'إزالة' : 'Remove' }}
+              </button>
+            }
+          }
+        </div>
+        <small>{{ lang() === 'ar' ? 'PNG أو JPG أو WebP حتى 2 ميجا. يفضل خلفية شفافة.' : 'PNG, JPG or WebP up to 2 MB. A transparent background works best.' }}</small>
+      </div>
       <div class="kv">
         <span>{{ lang() === 'ar' ? 'الحد الأقصى للمستخدمين' : 'Users limit' }}</span>
         <b>{{ c.maxUsers }}</b>

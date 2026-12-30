@@ -1,0 +1,558 @@
+<div class="pg">
+  <div class="head">
+    <div class="head__text">
+      <span
+        >{{ summary()['all'] ?? total() }} {{ t('tasks', 'مهمة') }} ·
+        {{ summary()['overdue'] ?? 0 }} {{ t('overdue', 'متأخرة') }} · {{ summary()['today'] ?? 0 }}
+        {{ t('today', 'اليوم') }}</span
+      >
+      <h1>{{ t('Tasks', 'المهام') }}</h1>
+    </div>
+    <div class="head__actions">
+      <div class="toggle">
+        <button type="button" [class.on]="view() === 'board'" (click)="setView('board')">
+          {{ t('Board', 'لوحة') }}
+        </button>
+        <button type="button" [class.on]="view() === 'list'" (click)="setView('list')">
+          {{ t('List', 'قائمة') }}
+        </button>
+      </div>
+      @if (canManage()) {
+        <button type="button" class="btn btn--dark" (click)="openForm()">
+          {{ t('+ New task', '+ مهمة جديدة') }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="note note--bad" role="alert">{{ error() }}</p>
+  }
+  @if (leadFilter()) {
+    <p class="note">
+      {{ t('Showing tasks for', 'عرض مهام') }}
+      <b>{{ contextLead()?.name ?? '…' }}</b>
+      <button type="button" class="link" (click)="clearLead()">
+        {{ t('Show all tasks', 'عرض كل المهام') }}
+      </button>
+    </p>
+  }
+
+  <div class="toolbar">
+    @if (canManage()) {
+      <div class="quick">
+        <input
+          [placeholder]="t('Add a task and press Enter…', 'أضف مهمة واضغط Enter…')"
+          [value]="quickAdd()"
+          (input)="quickAdd.set($any($event.target).value)"
+          (keydown.enter)="addQuick()"
+          maxlength="200"
+        />
+        <button
+          type="button"
+          class="btn btn--sm"
+          [disabled]="saving() || !quickAdd().trim()"
+          (click)="addQuick()"
+        >
+          {{ t('Add', 'إضافة') }}
+        </button>
+      </div>
+    }
+    <div class="search">
+      <svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#8A8A90"
+        stroke-width="1.8"
+        stroke-linecap="round"
+      >
+        <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
+      </svg>
+      <input
+        [placeholder]="t('Search tasks', 'ابحث في المهام')"
+        [value]="search()"
+        (input)="searchChanged($any($event.target).value)"
+      />
+    </div>
+    @if (canAssign()) {
+      <app-person-picker
+        class="inline"
+        look="pill"
+        [ariaLabel]="t('Assignee', 'المسؤول')"
+        [ngModel]="ownerFilter()"
+        (ngModelChange)="ownerFilter.set($event); reload()"
+        [people]="assignees()"
+        [choices]="[{ id: '', name: t('Everyone', 'الجميع') }]"
+      />
+    }
+    @if (view() === 'list') {
+      <select
+        [value]="statusFilter()"
+        (change)="statusFilter.set($any($event.target).value); reload()"
+      >
+        <option value="open">{{ status('open') }}</option>
+        <option value="done">{{ status('done') }}</option>
+        <option value="cancelled">{{ status('cancelled') }}</option>
+        <option value="all">{{ t('All statuses', 'كل الحالات') }}</option>
+      </select>
+    }
+  </div>
+  @if (view() === 'list') {
+    <div class="chips status-tabs">
+      <button
+        type="button"
+        class="chip"
+        [class.on]="groupFilter() === 'all'"
+        (click)="groupFilter.set('all'); reload()"
+      >
+        {{ t('All', 'الكل') }}
+      </button>
+      @for (g of groups; track g) {
+        <button
+          type="button"
+          class="chip"
+          [class.on]="groupFilter() === g"
+          (click)="groupFilter.set(g); reload()"
+        >
+          <span class="stage-dot" [style.background]="colColor[g]"></span>{{ groupName(g)
+          }}<span class="cnt">{{ summary()[g] ?? 0 }}</span>
+        </button>
+      }
+    </div>
+  } @else if (canManage()) {
+    <span class="muted hint">{{
+      t(
+        'Drag a card to reschedule it, or onto Done to complete it.',
+        'اسحب البطاقة لإعادة جدولتها، أو إلى المنجزة لإتمامها.'
+      )
+    }}</span>
+  }
+  @if (loading()) {
+    <p class="muted" role="status">{{ t('Loading tasks…', 'جار تحميل المهام…') }}</p>
+  }
+
+  @if (view() === 'board') {
+    <div class="board">
+      @for (col of board(); track col.key) {
+        <section
+          class="col"
+          [class.col--over]="over() === col.key"
+          [class.col--can]="dragging() && canDrop(col.key)"
+          (dragover)="dragOver($event, col.key)"
+          (dragleave)="over.set(null)"
+          (drop)="$event.preventDefault(); drop(col.key)"
+        >
+          <div class="col__head">
+            <span class="dot" [style.background]="colColor[col.key]"></span>
+            <b>{{ col.name }}</b>
+            <span class="count mono">{{ col.items.length }}</span>
+          </div>
+          @for (task of col.items; track task.id) {
+            <article
+              class="cardx"
+              [class.cardx--drag]="dragging()?.id === task.id"
+              [attr.draggable]="canManage()"
+              (dragstart)="dragging.set(task)"
+              (dragend)="dragging.set(null); over.set(null)"
+              (click)="open(task.id)"
+            >
+              <div class="cardx__top">
+                <span class="pr"
+                  ><span class="stage-dot" [style.background]="prColor[task.priority]"></span
+                  >{{ priority(task.priority) }}</span
+                >
+                @if (canManage()) {
+                  <button
+                    type="button"
+                    class="check"
+                    [class.check--on]="task.status === 'done'"
+                    [attr.aria-label]="t('Done', 'تم')"
+                    [disabled]="saving()"
+                    (click)="$event.stopPropagation(); toggle(task)"
+                  >
+                    ✓
+                  </button>
+                }
+              </div>
+              <span class="cardx__title" [class.struck]="task.status === 'done'">{{
+                task.title
+              }}</span>
+              @if (task.lead) {
+                <a
+                  class="rel"
+                  routerLink="/admin/sales-leads"
+                  [queryParams]="{ leadId: task.lead.id }"
+                  (click)="$event.stopPropagation()"
+                  >{{ task.lead.name }}</a
+                >
+              }
+              <div class="cardx__foot">
+                <span class="due" [class.late]="task.overdue && task.status === 'open'">{{
+                  dueLabel(task)
+                }}</span>
+                <span
+                  class="avatar avatar--sm"
+                  [title]="task.assignee?.name || t('Unassigned', 'دون مسؤول')"
+                  >{{ initials(task.assignee?.name) }}</span
+                >
+              </div>
+            </article>
+          } @empty {
+            <p class="col__empty">
+              {{
+                col.key === 'done'
+                  ? t('Nothing completed yet', 'لا مهام منجزة بعد')
+                  : t('Nothing here', 'لا شيء هنا')
+              }}
+            </p>
+          }
+        </section>
+      }
+    </div>
+  } @else {
+    <div class="listLayout">
+      <section class="card list">
+        @for (g of grouped(); track g.group) {
+          <div class="grp">
+            <div class="grp__head">
+              <span class="stage-dot" [style.background]="colColor[g.group]"></span
+              ><b>{{ groupName(g.group) }}</b
+              ><span class="count mono">{{ g.items.length }}</span>
+            </div>
+            @for (task of g.items; track task.id) {
+              <div class="trow" (click)="open(task.id)">
+                @if (canManage()) {
+                  <button
+                    type="button"
+                    class="check"
+                    [class.check--on]="task.status === 'done'"
+                    [disabled]="saving() || task.status === 'cancelled'"
+                    (click)="$event.stopPropagation(); toggle(task)"
+                  >
+                    ✓
+                  </button>
+                }
+                <div class="trow__main">
+                  <span [class.struck]="task.status !== 'open'">{{ task.title }} </span>
+                  @if (task.lead) {
+                    <a
+                      class="rel"
+                      routerLink="/admin/sales-leads"
+                      [queryParams]="{ leadId: task.lead.id }"
+                      (click)="$event.stopPropagation()"
+                      >{{ task.lead.name }}</a
+                    >
+                  }
+                </div>
+                <span class="pr"
+                  ><span class="stage-dot" [style.background]="prColor[task.priority]"></span
+                  >{{ priority(task.priority) }}</span
+                >
+                <span class="due" [class.late]="task.overdue && task.status === 'open'">{{
+                  dueLabel(task)
+                }}</span>
+                <span
+                  class="avatar avatar--sm"
+                  [title]="task.assignee?.name || t('Unassigned', 'دون مسؤول')"
+                  >{{ initials(task.assignee?.name) }}</span
+                >
+              </div>
+            }
+          </div>
+        }
+        @if (!loading() && !tasks().length) {
+          <div class="empty">
+            <strong>{{ t('No tasks match these filters.', 'لا توجد مهام مطابقة.') }}</strong>
+          </div>
+        }
+        @if (tasks().length < total()) {
+          <div class="pager">
+            <span>{{ tasks().length }} / {{ total() }}</span>
+            <button
+              type="button"
+              class="btn btn--sm"
+              [disabled]="loading() || page() === 1"
+              (click)="reload(page() - 1)"
+            >
+              {{ t('Previous', 'السابق') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn--sm"
+              [disabled]="loading() || page() * 50 >= total()"
+              (click)="reload(page() + 1)"
+            >
+              {{ t('Next', 'التالي') }}
+            </button>
+          </div>
+        }
+      </section>
+      <div class="side">
+        <section class="card content-panel">
+          <h2>{{ t('Overview', 'نظرة عامة') }}</h2>
+          @for (g of groups; track g) {
+            <button type="button" class="stat" (click)="groupFilter.set(g); reload()">
+              <span class="stage-dot" [style.background]="colColor[g]"></span
+              ><span>{{ groupName(g) }}</span
+              ><b class="mono">{{ summary()[g] ?? 0 }}</b>
+            </button>
+          }
+        </section>
+        @if (byAssignee().length > 1) {
+          <section class="card content-panel">
+            <h2>{{ t('By assignee', 'حسب المسؤول') }}</h2>
+            @for (a of byAssignee(); track a.name) {
+              <div class="agent">
+                <div class="agent__row">
+                  <span>{{ a.name }}</span
+                  ><b class="mono">{{ a.n }}</b>
+                </div>
+                <span class="bar"
+                  ><span [style.width]="a.pct" style="background: #111113"></span
+                ></span>
+              </div>
+            }
+            <span class="sub">{{
+              t('Open tasks across matching records', 'المهام المفتوحة في هذه الصفحة')
+            }}</span>
+          </section>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+@if (selected() || detailLoading()) {
+  <div class="scrim scrim--light" (click)="close()"></div>
+  <aside
+    class="drawer"
+    (click)="$event.stopPropagation()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sales-task-title"
+  >
+    @if (selected(); as task) {
+      <div class="drawer__head">
+        <div class="drawer__title">
+          <span class="drawer__name" id="sales-task-title">{{ task.title }}</span>
+          <span class="muted"
+            ><span class="mono">{{ task.reference }}</span> · {{ status(task.status) }}</span
+          >
+        </div>
+        <button type="button" class="x" (click)="close()" [attr.aria-label]="t('Close', 'إغلاق')">
+          ×
+        </button>
+      </div>
+      <div class="drawer__body">
+        @if (detailError()) {
+          <p class="note note--bad" role="alert">{{ detailError() }}</p>
+        }
+        <div class="facts">
+          <span>{{ t('Due', 'الاستحقاق') }}</span
+          ><b [class.late]="task.overdue && task.status === 'open'">{{ date(task.dueDate) }}</b>
+          <span>{{ t('Priority', 'الأولوية') }}</span
+          ><b
+            ><span class="stage-dot" [style.background]="prColor[task.priority]"></span
+            >{{ priority(task.priority) }}</b
+          >
+          <span>{{ t('Assignee', 'المسؤول') }}</span
+          ><b>{{ task.assignee?.name || t('Unassigned', 'دون مسؤول') }}</b>
+          <span>{{ t('Lead', 'العميل') }}</span>
+          <b>
+            @if (task.lead) {
+              <a
+                class="rel"
+                routerLink="/admin/sales-leads"
+                [queryParams]="{ leadId: task.lead.id }"
+                >{{ task.lead.name }}{{ task.lead.company ? ' · ' + task.lead.company : '' }}</a
+              >
+            } @else {
+              —
+            }
+          </b>
+          <span>{{ t('Created by', 'أنشأها') }}</span
+          ><b>{{ task.createdBy?.name || t('System', 'النظام') }} · {{ date(task.createdAt) }}</b>
+          @if (task.status === 'cancelled' && task.cancelReason) {
+            <span>{{ t('Cancelled because', 'سبب الإلغاء') }}</span
+            ><b>{{ task.cancelReason }}</b>
+          }
+          @if (task.completedAt) {
+            <span>{{ t('Completed', 'أُنجزت') }}</span
+            ><b>{{ task.completedBy?.name || '—' }} · {{ date(task.completedAt) }}</b>
+          }
+        </div>
+        @if (task.description) {
+          <div class="desc">{{ task.description }}</div>
+        }
+        @if (canManage()) {
+          <div class="acts">
+            @if (task.status === 'open') {
+              <button
+                type="button"
+                class="btn btn--sm btn--dark"
+                [disabled]="saving()"
+                (click)="action(task, 'complete')"
+              >
+                {{ t('Mark done', 'تم') }}
+              </button>
+              <button
+                type="button"
+                class="btn btn--sm"
+                [disabled]="saving()"
+                (click)="openForm(task)"
+              >
+                {{ t('Edit', 'تعديل') }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn btn--sm"
+                [disabled]="saving()"
+                (click)="action(task, 'reopen')"
+              >
+                {{ t('Reopen', 'إعادة فتح') }}
+              </button>
+            }
+          </div>
+          @if (task.status === 'open') {
+            <div class="cancel">
+              <textarea
+                rows="2"
+                maxlength="500"
+                [placeholder]="
+                  t('Reason to cancel (10+ characters)', 'سبب الإلغاء (10 أحرف على الأقل)')
+                "
+                [value]="cancelReason()"
+                (input)="cancelReason.set($any($event.target).value)"
+              ></textarea>
+              <button
+                type="button"
+                class="btn btn--sm btn--badText"
+                [disabled]="saving() || cancelReason().trim().length < 10"
+                (click)="action(task, 'cancel')"
+              >
+                {{ t('Cancel task', 'إلغاء المهمة') }}
+              </button>
+            </div>
+          }
+        }
+        <div class="sect">
+          <span class="sect__label">{{ t('HISTORY', 'السجل') }}</span>
+          @for (h of task.history ?? []; track h.id) {
+            <div class="kv">
+              <span>{{ historyName(h.kind) }}{{ h.note ? ' · ' + h.note : '' }}</span
+              ><b>{{ h.actor || t('System', 'النظام') }} · {{ date(h.at) }}</b>
+            </div>
+          } @empty {
+            <p class="muted">{{ t('No history', 'لا يوجد سجل') }}</p>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="drawer__body">
+        <p class="muted" role="status">{{ t('Loading task…', 'جار تحميل المهمة…') }}</p>
+      </div>
+    }
+  </aside>
+}
+
+@if (dialog()) {
+  <div class="scrim scrim--top" (click)="!saving() && dialog.set(false)"></div>
+  <div
+    class="dialog dialog--wide"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sales-task-form-title"
+  >
+    <div class="dialog__head">
+      <span class="dialog__title" id="sales-task-form-title">{{
+        editing() ? t('Edit task', 'تعديل المهمة') : t('New task', 'مهمة جديدة')
+      }}</span>
+    </div>
+    <form id="task-form" class="dialog__main" (ngSubmit)="save()">
+      @if (formError()) {
+        <p class="note note--bad" role="alert">{{ formError() }}</p>
+      }
+      <div class="grid">
+        <label class="field"
+          ><span>{{ t('Title', 'العنوان') }}</span
+          ><input name="title" [(ngModel)]="draft.title" required maxlength="200"
+        /></label>
+        <label class="field"
+          ><span>{{ t('Due date', 'تاريخ الاستحقاق') }}</span
+          ><input type="date" dir="ltr" name="dueDate" [(ngModel)]="draft.dueDate" required
+        /></label>
+        <div class="field">
+          <span>{{ t('Priority', 'الأولوية') }}</span>
+          <div class="segs">
+            @for (p of ['high', 'med', 'low']; track p) {
+              <button
+                type="button"
+                class="seg"
+                [class.seg--on]="draft.priority === p"
+                (click)="draft.priority = p"
+              >
+                <span class="stage-dot" [style.background]="prColor[p]"></span>{{ priority(p) }}
+              </button>
+            }
+          </div>
+        </div>
+        @if (canAssign()) {
+          <label class="field"
+            ><span>{{ t('Assignee', 'المسؤول') }}</span
+            ><app-person-picker
+              name="assigneeId"
+              [ngModel]="draft.assigneeId"
+              (ngModelChange)="draft.assigneeId = $event"
+              [people]="assignees()"
+              [choices]="[{ id: '', name: t('Unassigned', 'دون مسؤول') }]"
+          /></label>
+        }
+        <div class="field picker">
+          <span>{{ t('Lead (optional)', 'العميل (اختياري)') }}</span>
+          <input
+            name="leadSearch"
+            autocomplete="off"
+            [ngModel]="leadSearch"
+            (ngModelChange)="leadSearchChanged($event)"
+            [placeholder]="t('Type a name, company or phone…', 'اكتب اسمًا أو شركة أو رقمًا…')"
+          />
+          @if (leadMatches().length) {
+            <span class="picker__list">
+              @for (m of leadMatches(); track m.id) {
+                <button type="button" class="picker__item" (click)="pickLead(m)">
+                  <b>{{ m.fullName }}</b
+                  ><span class="muted">{{ m.companyName || m.phone || m.email }}</span>
+                </button>
+              }
+            </span>
+          }
+          @if (draft.leadId) {
+            <button type="button" class="link" (click)="clearPickedLead()">
+              {{ t('Remove lead', 'إزالة العميل') }}
+            </button>
+          }
+        </div>
+        <label class="field full"
+          ><span>{{ t('Description', 'الوصف') }}</span
+          ><textarea
+            rows="2"
+            name="description"
+            [(ngModel)]="draft.description"
+            maxlength="2000"
+          ></textarea>
+        </label>
+      </div>
+    </form>
+    <div class="dialog__foot">
+      <button type="button" class="btn" [disabled]="saving()" (click)="dialog.set(false)">
+        {{ t('Cancel', 'إلغاء') }}
+      </button>
+      <button class="btn btn--dark" type="submit" form="task-form" [disabled]="saving()">
+        {{ t('Save task', 'حفظ المهمة') }}
+      </button>
+    </div>
+  </div>
+}

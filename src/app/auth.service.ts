@@ -334,13 +334,28 @@ export class AuthService {
     return this.user()?.mustChangePassword
       ? '/change-password'
       : this.user()?.pool === 'platform'
-        ? '/admin/dashboard'
+        ? '/admin/' + adminHome(this.user()?.permissions)
         : companyHomePath(this.user());
   }
   async logout() {
     await this.request('/api/v1/auth/logout', {});
     this.user.set(null);
   }
+}
+/** First admin page this platform user may open (internal sales has no overview). */
+export const ADMIN_HOMES: [string, string][] = [
+  ['dashboard', 'co.view'],
+  ['sales-leads', 'sales.leads'],
+  ['sales-calendar', 'sales.calendar'],
+  ['sales-tasks', 'sales.tasks'],
+  ['billing', 'billing'],
+  ['support-tickets', 'support'],
+  ['platform-users', 'admins'],
+  ['audit-logs', 'audit'],
+  ['settings', 'settings'],
+];
+export function adminHome(permissions: string[] = []) {
+  return ADMIN_HOMES.find(([, p]) => permissions.includes(p))?.[0] ?? 'notifications';
 }
 export const adminGuard: CanActivateFn = async (route) => {
   const auth = inject(AuthService),
@@ -349,9 +364,13 @@ export const adminGuard: CanActivateFn = async (route) => {
   if (auth.user()?.mustChangePassword) return router.createUrlTree(['/change-password']);
   if (auth.user()?.pool !== 'platform') return router.createUrlTree(['/company/dashboard']);
   const permission = route.data['permission'];
-  return !permission || auth.user()?.permissions.includes(permission)
-    ? true
-    : router.createUrlTree(['/admin/dashboard']);
+  if (!permission || auth.user()?.permissions.includes(permission)) return true;
+  const home = adminHome(auth.user()?.permissions);
+  // Already denied the home page: fall back to notifications (open to every admin) rather than loop.
+  return router.createUrlTree([
+    '/admin',
+    home === route.routeConfig?.path ? 'notifications' : home,
+  ]);
 };
 
 export const companyGuard: CanActivateFn = async (route) => {

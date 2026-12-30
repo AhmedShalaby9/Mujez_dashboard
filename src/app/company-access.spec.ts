@@ -45,8 +45,10 @@ describe('Company and platform login routing', () => {
     expect(calls[0].options.credentials).toBe('include');
     expect(auth.homePath()).toBe('/company/dashboard');
     expect(auth.user()?.companyId).toBe('trusted-company');
-    auth.user.set({ ...owner, pool: 'platform' });
+    auth.user.set({ ...owner, pool: 'platform', permissions: ['co.view'] });
     expect(auth.homePath()).toBe('/admin/dashboard');
+    auth.user.set({ ...owner, pool: 'platform', permissions: ['sales.leads', 'sales.pipeline'] });
+    expect(auth.homePath()).toBe('/admin/sales-leads');
     await auth.logout();
     expect(auth.user()).toBeNull();
     expect(calls.at(-1).url).toContain('/api/v1/auth/logout');

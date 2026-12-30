@@ -2,7 +2,18 @@ import { Injectable, inject } from '@angular/core';
 import { AuthService } from './auth.service';
 
 export type SalesStage =
-  'new' | 'contacted' | 'demo_scheduled' | 'demo_done' | 'proposal' | 'won' | 'lost';
+  | 'new'
+  | 'contacted'
+  | 'callback'
+  | 'no_answer'
+  | 'online_meeting'
+  | 'offline_meeting'
+  | 'proposal'
+  | 'won'
+  | 'lost'
+  | 'not_interested'
+  | 'needs_other_system'
+  | 'low_budget';
 export type ActivityKind = 'call' | 'meeting' | 'demo' | 'follow_up';
 export interface SalesLead {
   id: string;

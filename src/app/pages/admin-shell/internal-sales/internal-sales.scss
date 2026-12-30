@@ -20,10 +20,15 @@
   background: #e3ecf8;
   color: #1f4e8c;
 }
-.stage--demo_scheduled,
-.stage--demo_done {
+.stage--callback,
+.stage--no_answer {
   background: #fdf3dc;
   color: #8a5a14;
+}
+.stage--online_meeting,
+.stage--offline_meeting {
+  background: #e1f3f4;
+  color: #155e63;
 }
 .stage--proposal {
   background: #efe7fb;
@@ -33,7 +38,10 @@
   background: #e7f5ec;
   color: #1e6b3e;
 }
-.stage--lost {
+.stage--lost,
+.stage--not_interested,
+.stage--needs_other_system,
+.stage--low_budget {
   background: #f8e1dc;
   color: #9a3422;
 }

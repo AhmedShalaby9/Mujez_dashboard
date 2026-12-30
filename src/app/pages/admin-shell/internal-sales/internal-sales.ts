@@ -15,11 +15,16 @@ import {
 const STAGE_NAMES: Record<SalesStage, [string, string]> = {
   new: ['New', 'جديد'],
   contacted: ['Contacted', 'تم التواصل'],
-  demo_scheduled: ['Demo booked', 'ديمو محجوز'],
-  demo_done: ['Demo done', 'تم الديمو'],
+  callback: ['Callback', 'معاودة الاتصال'],
+  no_answer: ['No answer', 'لا يرد'],
+  online_meeting: ['Online meeting', 'اجتماع أونلاين'],
+  offline_meeting: ['Offline meeting', 'اجتماع حضوري'],
   proposal: ['Proposal', 'عرض سعر'],
   won: ['Won', 'تم البيع'],
   lost: ['Lost', 'خسارة'],
+  not_interested: ['Not interested', 'غير مهتم'],
+  needs_other_system: ['Needs another system', 'يحتاج نظامًا آخر'],
+  low_budget: ['Low budget', 'ميزانية منخفضة'],
 };
 const SOURCE_NAMES: Record<string, [string, string]> = {
   campaign: ['Campaign', 'حملة'],

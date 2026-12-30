@@ -213,6 +213,7 @@ export class RolesPermissions {
     if (['features', 'usage', 'integrations', 'health'].includes(k)) return 2;
     if (['support', 'ann'].includes(k)) return 3;
     if (k.startsWith('ws.')) return 4;
+    if (k.startsWith('sales.')) return 6;
     return 5;
   }
   group(p: Permission): string {
@@ -223,6 +224,7 @@ export class RolesPermissions {
       ['Operations', 'العمليات'],
       ['Workspace access', 'الوصول لمساحات العمل'],
       ['Administration', 'الإدارة'],
+      ['Internal sales', 'المبيعات الداخلية'],
     ];
     return names[this.groupIndex(p)][this.lang() === 'ar' ? 1 : 0];
   }
@@ -334,6 +336,71 @@ export class RolesPermissions {
     ) {
       this.creatingRole.set(false);
       this.showToast(this.L().createToast(this.newRoleNameEn()));
+    }
+  }
+
+  /** New platform account (e.g. an internal sales rep): same invite as Platform users, picked by role. */
+  readonly creatingAccount = signal(false);
+  readonly accountName = signal('');
+  readonly accountEmail = signal('');
+  readonly accountRole = signal('');
+  readonly activationLink = signal('');
+  readonly linkCopied = signal(false);
+  readonly accountRoles = computed(() => this.roles().filter((r) => !r.locked));
+  readonly accountEmailOk = computed(() =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.accountEmail().trim()),
+  );
+  openCreateAccount(role?: RoleDef): void {
+    this.clearAuth();
+    this.accountName.set('');
+    this.accountEmail.set('');
+    this.activationLink.set('');
+    this.linkCopied.set(false);
+    this.accountRole.set(
+      role?.key ??
+        this.accountRoles().find((r) => r.key === 'internal_sales')?.key ??
+        this.accountRoles()[0]?.key ??
+        '',
+    );
+    this.creatingAccount.set(true);
+  }
+  closeCreateAccount(): void {
+    if (this.saving()) return;
+    this.creatingAccount.set(false);
+    this.activationLink.set('');
+  }
+  async confirmCreateAccount() {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      const r = await this.auth.request('/admin/api/v1/platform-users', {
+        name: this.accountName().trim(),
+        email: this.accountEmail().trim().toLowerCase(),
+        role: this.accountRole(),
+        password: this.grantCode(),
+        reason: this.reason().trim(),
+      });
+      this.grantCode.set('');
+      if (r?.token) this.activationLink.set(location.origin + '/activate#token=' + r.token);
+      await this.load();
+      this.showToast(
+        this.lang() === 'ar'
+          ? `تم إنشاء حساب ${this.accountName().trim()}.`
+          : `Account created for ${this.accountName().trim()}.`,
+      );
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+  async copyLink() {
+    try {
+      await navigator.clipboard.writeText(this.activationLink());
+      this.linkCopied.set(true);
+    } catch {
+      this.linkCopied.set(false);
     }
   }
 

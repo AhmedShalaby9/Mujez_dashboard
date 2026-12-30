@@ -11,6 +11,14 @@
     <div class="head__actions">
       <button
         type="button"
+        class="btn"
+        [disabled]="!canManage() || loading()"
+        (click)="openCreateAccount()"
+      >
+        {{ lang() === 'ar' ? '+ حساب جديد' : '+ New account' }}
+      </button>
+      <button
+        type="button"
         class="btn btn--dark"
         [disabled]="!canManage()"
         (click)="openCreateRole()"
@@ -31,7 +39,7 @@
     </div>
   </div>
 
-  @if (error() && !grantConfirm() && !deleteConfirm() && !creatingRole()) {
+  @if (error() && !grantConfirm() && !deleteConfirm() && !creatingRole() && !creatingAccount()) {
     <p class="note note--bad" role="alert">
       {{ error() }}
       <button type="button" class="link" (click)="load()">
@@ -58,6 +66,11 @@
         <span>{{ name(r) }}</span>
         <b>{{ L().membersLabel(r.members) }}</b>
         <small>{{ roleSub(r) }} · {{ grantedCount(r) }}/{{ permissions().length }}</small>
+        @if (canManage() && !r.locked) {
+          <button type="button" class="link roleAdd" (click)="openCreateAccount(r)">
+            {{ lang() === 'ar' ? '+ إضافة حساب' : '+ Add account' }}
+          </button>
+        }
       </div>
     }
   </div>
@@ -383,6 +396,126 @@
         {{ L().create }}
       </button>
     </div>
+  </div>
+}
+
+@if (creatingAccount()) {
+  <div class="scrim scrim--top" (click)="closeCreateAccount()"></div>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rp-new-account-title">
+    <div class="dialog__head">
+      <span class="dialog__title" id="rp-new-account-title">{{
+        lang() === 'ar' ? 'حساب جديد على المنصة' : 'New platform account'
+      }}</span>
+      <span class="dialog__body">{{
+        lang() === 'ar'
+          ? 'يحصل الحساب على صلاحيات الدور المختار فقط. يُنشأ رابط تفعيل صالح لمدة 24 ساعة، شاركه بأمان؛ لا يُرسل بريد.'
+          : 'The account gets only the chosen role’s permissions. A 24-hour activation link is created — share it securely; no email is sent.'
+      }}</span>
+    </div>
+    @if (activationLink()) {
+      <div class="dialog__main">
+        <p class="note note--ok">
+          {{
+            lang() === 'ar'
+              ? 'تم إنشاء الحساب. أرسل هذا الرابط لصاحبه ليختار كلمة المرور.'
+              : 'Account created. Send this link to its owner to choose a password.'
+          }}
+        </p>
+        <label class="field"
+          ><span>{{ lang() === 'ar' ? 'رابط التفعيل' : 'Activation link' }}</span
+          ><input
+            dir="ltr"
+            readonly
+            [value]="activationLink()"
+            (focus)="$any($event.target).select()"
+        /></label>
+      </div>
+      <div class="dialog__foot">
+        <button type="button" class="btn" (click)="copyLink()">
+          {{
+            linkCopied()
+              ? lang() === 'ar'
+                ? 'تم النسخ'
+                : 'Copied'
+              : lang() === 'ar'
+                ? 'نسخ الرابط'
+                : 'Copy link'
+          }}
+        </button>
+        <button type="button" class="btn btn--dark" (click)="closeCreateAccount()">
+          {{ lang() === 'ar' ? 'تم' : 'Done' }}
+        </button>
+      </div>
+    } @else {
+      <div class="dialog__main">
+        <label class="field"
+          ><span>{{ lang() === 'ar' ? 'الاسم' : 'Full name' }}</span
+          ><input
+            maxlength="100"
+            [value]="accountName()"
+            (input)="accountName.set($any($event.target).value)"
+        /></label>
+        <label class="field"
+          ><span>{{ lang() === 'ar' ? 'البريد الإلكتروني' : 'Email' }}</span
+          ><input
+            type="email"
+            dir="ltr"
+            maxlength="254"
+            [class.invalid]="accountEmail().trim() && !accountEmailOk()"
+            [value]="accountEmail()"
+            (input)="accountEmail.set($any($event.target).value)"
+        /></label>
+        <label class="field"
+          ><span>{{ lang() === 'ar' ? 'الدور' : 'Role' }}</span
+          ><select [value]="accountRole()" (change)="accountRole.set($any($event.target).value)">
+            @for (r of accountRoles(); track r.key) {
+              <option [value]="r.key" [selected]="r.key === accountRole()">{{ name(r) }}</option>
+            }
+          </select></label
+        >
+        <label class="field"
+          ><span>{{ lang() === 'ar' ? 'السبب' : 'Reason' }}</span
+          ><textarea
+            rows="2"
+            [placeholder]="
+              lang() === 'ar' ? 'مثال: انضم لفريق المبيعات' : 'e.g. Joined the sales team'
+            "
+            [value]="reason()"
+            (input)="reason.set($any($event.target).value)"
+          ></textarea>
+        </label>
+        <label class="field"
+          ><span>{{ L().codeLabel }}</span
+          ><input
+            type="password"
+            autocomplete="current-password"
+            dir="ltr"
+            [value]="grantCode()"
+            (input)="grantCode.set($any($event.target).value)"
+        /></label>
+        @if (error()) {
+          <p class="note note--bad" role="alert">{{ error() }}</p>
+        }
+      </div>
+      <div class="dialog__foot">
+        <button type="button" class="btn" (click)="closeCreateAccount()">{{ L().cancel }}</button>
+        <button
+          type="button"
+          class="btn btn--dark"
+          [disabled]="
+            saving() ||
+            accountName().trim().length < 2 ||
+            !accountEmailOk() ||
+            !accountRole() ||
+            !grantCode() ||
+            reason().trim().length < 5
+          "
+          (click)="confirmCreateAccount()"
+        >
+          {{ lang() === 'ar' ? 'إنشاء الحساب' : 'Create account' }}
+        </button>
+      </div>
+    }
   </div>
 }
 

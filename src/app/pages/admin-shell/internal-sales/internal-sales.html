@@ -1,0 +1,940 @@
+<div class="pg" [attr.dir]="ui.dir()">
+  <div class="head">
+    <div class="head__text">
+      <h1>
+        {{
+          view() === 'leads'
+            ? t('Sales leads', 'عملاء المبيعات')
+            : view() === 'pipeline'
+              ? t('Sales pipeline', 'مراحل المبيعات')
+              : t('Sales calendar', 'تقويم المبيعات')
+        }}
+      </h1>
+      <span>{{
+        options()?.canSeeAll
+          ? t('Companies interested in Mujez — the whole team', 'الشركات المهتمة بموجز — كل الفريق')
+          : t('Your leads and the unassigned pool', 'عملاؤك والعملاء غير المسندين')
+      }}</span>
+    </div>
+    <div class="head__actions">
+      @if (view() === 'calendar') {
+        <button type="button" class="btn" (click)="shiftWeek(-1)">
+          {{ t('‹ Previous', '‹ السابق') }}
+        </button>
+        <button type="button" class="btn" (click)="shiftWeek(0)">
+          {{ t('This week', 'هذا الأسبوع') }}
+        </button>
+        <button type="button" class="btn" (click)="shiftWeek(1)">
+          {{ t('Next ›', 'التالي ›') }}
+        </button>
+        <button type="button" class="btn btn--dark" (click)="openActivity({})">
+          {{ t('+ Book', '+ موعد') }}
+        </button>
+      } @else {
+        @if (can().leads) {
+          <button type="button" class="btn" (click)="openImport()">
+            {{ t('Import CSV', 'استيراد CSV') }}
+          </button>
+          <button type="button" class="btn btn--dark" (click)="openCreate()">
+            {{ t('+ New lead', '+ عميل جديد') }}
+          </button>
+        }
+      }
+    </div>
+  </div>
+
+  @if (error() && !selected() && !creating() && !importing() && !activityDialog() && !lostFor()) {
+    <p role="alert" class="note note--bad">{{ error() }}</p>
+  }
+  @if (toast()) {
+    <p role="status" class="note note--ok">{{ toast() }}</p>
+  }
+
+  @if (view() !== 'calendar') {
+    @if (view() === 'leads') {
+      <div class="tabs" role="tablist" [attr.aria-label]="t('Stage', 'المرحلة')">
+        <button
+          type="button"
+          role="tab"
+          class="tab"
+          [class.tab--on]="stage() === ''"
+          [attr.aria-selected]="stage() === ''"
+          (click)="filterStage('')"
+        >
+          {{ t('All', 'الكل') }}<span class="tab__n">{{ allCount() }}</span>
+        </button>
+        @for (s of stages(); track s) {
+          <button
+            type="button"
+            role="tab"
+            class="tab"
+            [class.tab--on]="stage() === s"
+            [attr.aria-selected]="stage() === s"
+            (click)="filterStage(s)"
+          >
+            {{ stageName(s) }}<span class="tab__n">{{ stageCounts()[s] ?? 0 }}</span>
+          </button>
+        }
+      </div>
+    }
+    <form class="filters" (ngSubmit)="applyFilters()">
+      <div class="search">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg
+        ><input
+          type="search"
+          name="search"
+          [(ngModel)]="search"
+          maxlength="100"
+          [attr.aria-label]="t('Search leads', 'ابحث في العملاء')"
+          [placeholder]="
+            t(
+              'Name, company, phone, email or campaign…',
+              'الاسم أو الشركة أو الهاتف أو البريد أو الحملة…'
+            )
+          "
+        />
+      </div>
+      @if (options()?.canSeeAll) {
+        <select
+          name="owner"
+          [(ngModel)]="ownerFilter"
+          (change)="applyFilters()"
+          [attr.aria-label]="t('Owner', 'المسؤول')"
+        >
+          <option value="">{{ t('Everyone', 'الكل') }}</option>
+          <option value="none">{{ t('Unassigned', 'غير مسند') }}</option>
+          @for (o of options()?.owners ?? []; track o.id) {
+            <option [value]="o.id">{{ o.name }}</option>
+          }
+        </select>
+      }
+      <select
+        name="source"
+        [(ngModel)]="sourceFilter"
+        (change)="applyFilters()"
+        [attr.aria-label]="t('Source', 'المصدر')"
+      >
+        <option value="">{{ t('All sources', 'كل المصادر') }}</option>
+        @for (s of options()?.sources ?? []; track s) {
+          <option [value]="s">{{ sourceName(s) }}</option>
+        }
+      </select>
+      <button type="submit" class="btn" [disabled]="loading()">{{ t('Search', 'بحث') }}</button>
+    </form>
+  }
+
+  @if (loading()) {
+    <p role="status" class="muted">{{ t('Loading…', 'جارٍ التحميل…') }}</p>
+  }
+
+  @if (view() === 'leads') {
+    <section class="card" [attr.aria-busy]="loading()">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="nosort">{{ t('Lead / Company', 'العميل / الشركة') }}</th>
+              <th class="nosort">{{ t('Contact', 'التواصل') }}</th>
+              <th class="nosort">{{ t('Stage', 'المرحلة') }}</th>
+              <th class="nosort">{{ t('Owner', 'المسؤول') }}</th>
+              <th class="nosort">{{ t('Source', 'المصدر') }}</th>
+              <th class="nosort">{{ t('Next', 'الموعد القادم') }}</th>
+              <th class="nosort">{{ t('Updated', 'آخر تحديث') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of leads(); track l.id) {
+              <tr (click)="open(l)">
+                <td>
+                  <span class="strong">{{ l.fullName }}</span
+                  ><span class="sub">{{ l.companyName || '—' }}</span>
+                </td>
+                <td>
+                  <span class="strong" dir="ltr">{{ l.phone || '—' }}</span
+                  ><span class="sub" dir="ltr">{{ l.email || '' }}</span>
+                </td>
+                <td>
+                  <span class="pill stage stage--{{ l.stage }}">{{ stageName(l.stage) }}</span>
+                </td>
+                <td [class.muted]="!l.ownerId">{{ l.ownerName || t('Unassigned', 'غير مسند') }}</td>
+                <td>
+                  <span class="strong">{{ sourceName(l.source) }}</span
+                  ><span class="sub">{{ l.campaign || '' }}</span>
+                </td>
+                <td class="muted">{{ date(l.nextActivityAt) }}</td>
+                <td class="muted">{{ date(l.updatedAt) }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="empty">
+                  {{
+                    loading()
+                      ? t('Loading…', 'جارٍ التحميل…')
+                      : t(
+                          'No leads yet. Add one or import your campaign file.',
+                          'لا يوجد عملاء بعد. أضف عميلًا أو استورد ملف الحملة.'
+                        )
+                  }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span class="muted"
+          >{{ total() }} {{ t('leads', 'عميل') }} · {{ t('Page', 'صفحة') }} {{ page() }} /
+          {{ pages() }}</span
+        >
+        <div>
+          <button
+            type="button"
+            class="btn btn--sm"
+            [disabled]="page() === 1 || loading()"
+            (click)="paginate(-1)"
+          >
+            {{ t('Previous', 'السابق') }}</button
+          ><button
+            type="button"
+            class="btn btn--sm"
+            [disabled]="page() >= pages() || loading()"
+            (click)="paginate(1)"
+          >
+            {{ t('Next', 'التالي') }}
+          </button>
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (view() === 'pipeline') {
+    <div class="board" [attr.aria-busy]="loading()">
+      @for (s of stages(); track s) {
+        <section
+          class="col"
+          [class.col--over]="overStage() === s"
+          (dragover)="$event.preventDefault(); overStage.set(s)"
+          (dragleave)="overStage.set(null)"
+          (drop)="$event.preventDefault(); drop(s)"
+        >
+          <header class="col__head">
+            <span class="pill stage stage--{{ s }}">{{ stageName(s) }}</span
+            ><span class="muted">{{ stageCounts()[s] ?? 0 }}</span>
+          </header>
+          @for (l of column(s); track l.id) {
+            <article
+              class="lcard"
+              [attr.draggable]="can().pipeline"
+              (dragstart)="drag(l)"
+              (click)="open(l)"
+              tabindex="0"
+              (keydown.enter)="open(l)"
+            >
+              <span class="strong">{{ l.fullName }}</span>
+              @if (l.companyName) {
+                <span class="sub">{{ l.companyName }}</span>
+              }
+              <span class="lcard__meta">
+                <span [class.muted]="!l.ownerId">{{
+                  l.ownerName || t('Unassigned', 'غير مسند')
+                }}</span>
+                @if (l.nextActivityAt) {
+                  <span class="muted">· {{ date(l.nextActivityAt) }}</span>
+                }
+              </span>
+            </article>
+          } @empty {
+            <p class="muted col__empty">{{ t('No leads', 'لا يوجد') }}</p>
+          }
+        </section>
+      }
+    </div>
+    @if (can().pipeline) {
+      <p class="muted">
+        {{ t('Drag a card to move it to another stage.', 'اسحب البطاقة لنقلها إلى مرحلة أخرى.') }}
+      </p>
+    }
+  }
+
+  @if (view() === 'calendar') {
+    @if (options()?.canSeeAll) {
+      <div class="filters">
+        <select
+          [(ngModel)]="calendarOwner"
+          (change)="loadWeek()"
+          [attr.aria-label]="t('Owner', 'المسؤول')"
+        >
+          <option value="">{{ t('Whole team', 'كل الفريق') }}</option>
+          @for (o of options()?.owners ?? []; track o.id) {
+            <option [value]="o.id">{{ o.name }}</option>
+          }
+        </select>
+      </div>
+    }
+    <div class="week" [attr.aria-busy]="loading()">
+      @for (d of days(); track d.getTime()) {
+        <section class="day" [class.day--today]="isToday(d)">
+          <header class="day__head">
+            <span class="strong">{{ dayLabel(d) }}</span>
+            <button
+              type="button"
+              class="link"
+              (click)="openActivity({ day: d })"
+              [attr.aria-label]="t('Book on this day', 'موعد في هذا اليوم')"
+            >
+              +
+            </button>
+          </header>
+          @for (a of onDay(d); track a.id) {
+            <button
+              type="button"
+              class="ev ev--{{ a.kind }}"
+              [class.ev--done]="a.status === 'done'"
+              (click)="openActivity({ activity: a })"
+            >
+              <span class="ev__time">{{ time(a.startsAt) }} · {{ kindName(a.kind) }}</span>
+              <span class="strong">{{ a.leadName }}</span>
+              <span class="sub">{{ a.title }}</span>
+              @if (options()?.canSeeAll && !calendarOwner) {
+                <span class="sub">{{ a.ownerName }}</span>
+              }
+            </button>
+          } @empty {
+            <p class="muted day__empty">—</p>
+          }
+        </section>
+      }
+    </div>
+  }
+</div>
+
+<!-- Lead drawer -->
+@if (selected(); as l) {
+  <div class="scrim" (click)="close()"></div>
+  <aside
+    class="drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sales-lead-title"
+    [attr.dir]="ui.dir()"
+  >
+    <div class="drawer__head">
+      <div class="drawer__title">
+        <span class="muted"
+          >{{ sourceName(l.source) }}{{ l.campaign ? ' · ' + l.campaign : '' }}</span
+        ><span id="sales-lead-title" class="drawer__name">{{ l.fullName }}</span
+        ><span>{{ l.companyName }}</span>
+      </div>
+      <button
+        type="button"
+        class="x"
+        [disabled]="saving()"
+        [attr.aria-label]="t('Close', 'إغلاق')"
+        (click)="close()"
+      >
+        ×
+      </button>
+    </div>
+    <div class="drawer__body">
+      @if (error()) {
+        <p class="note note--bad" role="alert">{{ error() }}</p>
+      }
+      @if (!editing()) {
+        <div class="row2">
+          <label class="field"
+            ><span>{{ t('Stage', 'المرحلة') }}</span
+            ><select
+              [disabled]="(!can().pipeline && !can().leads) || saving()"
+              [ngModel]="l.stage"
+              (ngModelChange)="moveStage(l, $event)"
+            >
+              @for (s of stages(); track s) {
+                <option [value]="s">{{ stageName(s) }}</option>
+              }
+            </select></label
+          >
+          <label class="field"
+            ><span>{{ t('Owner', 'المسؤول') }}</span>
+            @if (options()?.canSeeAll && can().leads) {
+              <select
+                [disabled]="saving()"
+                [ngModel]="l.ownerId ?? ''"
+                (ngModelChange)="assign(l, $event)"
+              >
+                <option value="">{{ t('Unassigned', 'غير مسند') }}</option>
+                @for (o of options()?.owners ?? []; track o.id) {
+                  <option [value]="o.id">{{ o.name }}</option>
+                }
+              </select>
+            } @else {
+              <span class="strong">{{ l.ownerName || t('Unassigned', 'غير مسند') }}</span>
+              @if (!l.ownerId && can().leads) {
+                <button
+                  type="button"
+                  class="link"
+                  [disabled]="saving()"
+                  (click)="assign(l, options()!.me)"
+                >
+                  {{ t('Take this lead', 'خذ هذا العميل') }}
+                </button>
+              } @else if (l.ownerId === options()?.me && can().leads) {
+                <button type="button" class="link" [disabled]="saving()" (click)="assign(l, '')">
+                  {{ t('Return to the pool', 'أرجعه للعملاء غير المسندين') }}
+                </button>
+              }
+            }
+          </label>
+        </div>
+        @if (l.stage === 'lost' && l.lostReason) {
+          <p class="note note--warn">{{ t('Lost:', 'سبب الخسارة:') }} {{ l.lostReason }}</p>
+        }
+        <dl>
+          <dt>{{ t('Phone', 'الهاتف') }}</dt>
+          <dd dir="ltr">{{ l.phone || '—' }}</dd>
+          <dt>{{ t('Email', 'البريد الإلكتروني') }}</dt>
+          <dd dir="ltr">{{ l.email || '—' }}</dd>
+          <dt>{{ t('Company type · team size', 'نوع الشركة · حجم الفريق') }}</dt>
+          <dd>{{ typeName(l.companyType) || '—' }} · {{ l.teamSize ?? '—' }}</dd>
+          <dt>{{ t('City', 'المدينة') }}</dt>
+          <dd>{{ l.city || '—' }}</dd>
+          @if (l.notes) {
+            <dt>{{ t('Notes', 'ملاحظات') }}</dt>
+            <dd class="pre">{{ l.notes }}</dd>
+          }
+          <dt>{{ t('Added', 'تاريخ الإضافة') }}</dt>
+          <dd>{{ date(l.createdAt) }}</dd>
+        </dl>
+        @if (can().calendar) {
+          <div class="sect">
+            <div class="sect__row">
+              <span class="sect__label">{{
+                t('Calls, meetings & demos', 'المكالمات والاجتماعات والديمو')
+              }}</span>
+              <button type="button" class="btn btn--sm" (click)="openActivity({ lead: l })">
+                {{ t('+ Book', '+ موعد') }}
+              </button>
+            </div>
+            @for (a of l.activities ?? []; track a.id) {
+              <button
+                type="button"
+                class="ev ev--{{ a.kind }} ev--row"
+                [class.ev--done]="a.status !== 'open'"
+                (click)="openActivity({ activity: a, lead: l })"
+              >
+                <span class="ev__time"
+                  >{{ date(a.startsAt) }} · {{ kindName(a.kind) }}
+                  @if (a.status !== 'open') {
+                    · {{ a.status === 'done' ? t('done', 'تم') : t('cancelled', 'ملغي') }}
+                  }
+                </span>
+                <span class="strong">{{ a.title }}</span>
+              </button>
+            } @empty {
+              <p class="muted">{{ t('Nothing booked yet.', 'لا توجد مواعيد بعد.') }}</p>
+            }
+          </div>
+        }
+      } @else {
+        <label class="field"
+          ><span>{{ t('Name *', 'الاسم *') }}</span
+          ><input maxlength="120" [(ngModel)]="form.fullName"
+        /></label>
+        <label class="field"
+          ><span>{{ t('Company', 'الشركة') }}</span
+          ><input maxlength="160" [(ngModel)]="form.companyName"
+        /></label>
+        <div class="row2">
+          <label class="field"
+            ><span>{{ t('Phone', 'الهاتف') }}</span
+            ><input dir="ltr" maxlength="32" [(ngModel)]="form.phone" placeholder="+201…"
+          /></label>
+          <label class="field"
+            ><span>{{ t('Email', 'البريد') }}</span
+            ><input dir="ltr" type="email" maxlength="254" [(ngModel)]="form.email"
+          /></label>
+        </div>
+        <div class="row2">
+          <label class="field"
+            ><span>{{ t('Company type', 'نوع الشركة') }}</span
+            ><select [(ngModel)]="form.companyType">
+              <option value="">—</option>
+              @for (c of options()?.companyTypes ?? []; track c) {
+                <option [value]="c">{{ typeName(c) }}</option>
+              }
+            </select></label
+          >
+          <label class="field"
+            ><span>{{ t('Team size', 'حجم الفريق') }}</span
+            ><input type="number" min="0" [(ngModel)]="form.teamSize"
+          /></label>
+        </div>
+        <div class="row2">
+          <label class="field"
+            ><span>{{ t('City', 'المدينة') }}</span
+            ><input maxlength="80" [(ngModel)]="form.city"
+          /></label>
+          <label class="field"
+            ><span>{{ t('Source', 'المصدر') }}</span
+            ><select [(ngModel)]="form.source">
+              @for (s of options()?.sources ?? []; track s) {
+                <option [value]="s">{{ sourceName(s) }}</option>
+              }
+            </select></label
+          >
+        </div>
+        <label class="field"
+          ><span>{{ t('Campaign', 'الحملة') }}</span
+          ><input maxlength="120" [(ngModel)]="form.campaign"
+        /></label>
+        <label class="field"
+          ><span>{{ t('Notes', 'ملاحظات') }}</span
+          ><textarea rows="4" maxlength="4000" [(ngModel)]="form.notes"></textarea>
+        </label>
+      }
+    </div>
+    <div class="drawer__foot">
+      @if (editing()) {
+        <button
+          type="button"
+          class="btn btn--dark"
+          [disabled]="
+            saving() || !form.fullName.trim() || (!form.phone.trim() && !form.email.trim())
+          "
+          (click)="saveEdit()"
+        >
+          {{ t('Save', 'حفظ') }}
+        </button>
+        <button type="button" class="btn" [disabled]="saving()" (click)="editing.set(false)">
+          {{ t('Cancel', 'إلغاء') }}
+        </button>
+      } @else {
+        @if (can().leads) {
+          <button type="button" class="btn" [disabled]="saving()" (click)="startEdit(l)">
+            {{ t('Edit', 'تعديل') }}
+          </button>
+          @if (confirmArchive()) {
+            <button
+              type="button"
+              class="btn btn--danger"
+              [disabled]="saving()"
+              (click)="confirmArchive.set(false); archive(l)"
+            >
+              {{ t('Yes, archive', 'نعم، أرشفة') }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="btn"
+              [disabled]="saving()"
+              (click)="confirmArchive.set(true)"
+            >
+              {{ t('Archive…', 'أرشفة…') }}
+            </button>
+          }
+        }
+        <button type="button" class="btn" [disabled]="saving()" (click)="close()">
+          {{ t('Done', 'تم') }}
+        </button>
+      }
+    </div>
+  </aside>
+}
+
+<!-- New lead -->
+@if (creating()) {
+  <div class="scrim scrim--top" (click)="creating.set(false)"></div>
+  <div
+    class="dialog dialog--wide"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sales-new-title"
+    [attr.dir]="ui.dir()"
+  >
+    <div class="dialog__head">
+      <span class="dialog__title" id="sales-new-title">{{ t('New lead', 'عميل جديد') }}</span>
+      <span class="dialog__body">{{
+        t('A phone number or an email is required.', 'مطلوب رقم هاتف أو بريد إلكتروني.')
+      }}</span>
+    </div>
+    <div class="dialog__main">
+      <div class="row2">
+        <label class="field"
+          ><span>{{ t('Name *', 'الاسم *') }}</span
+          ><input maxlength="120" [(ngModel)]="newForm.fullName"
+        /></label>
+        <label class="field"
+          ><span>{{ t('Company', 'الشركة') }}</span
+          ><input maxlength="160" [(ngModel)]="newForm.companyName"
+        /></label>
+      </div>
+      <div class="row2">
+        <label class="field"
+          ><span>{{ t('Phone', 'الهاتف') }}</span
+          ><input dir="ltr" maxlength="32" [(ngModel)]="newForm.phone" placeholder="+201…"
+        /></label>
+        <label class="field"
+          ><span>{{ t('Email', 'البريد') }}</span
+          ><input dir="ltr" type="email" maxlength="254" [(ngModel)]="newForm.email"
+        /></label>
+      </div>
+      <div class="row2">
+        <label class="field"
+          ><span>{{ t('Company type', 'نوع الشركة') }}</span
+          ><select [(ngModel)]="newForm.companyType">
+            <option value="">—</option>
+            @for (c of options()?.companyTypes ?? []; track c) {
+              <option [value]="c">{{ typeName(c) }}</option>
+            }
+          </select></label
+        >
+        <label class="field"
+          ><span>{{ t('Team size', 'حجم الفريق') }}</span
+          ><input type="number" min="0" [(ngModel)]="newForm.teamSize"
+        /></label>
+      </div>
+      <div class="row2">
+        <label class="field"
+          ><span>{{ t('Source', 'المصدر') }}</span
+          ><select [(ngModel)]="newForm.source">
+            @for (s of options()?.sources ?? []; track s) {
+              <option [value]="s">{{ sourceName(s) }}</option>
+            }
+          </select></label
+        >
+        <label class="field"
+          ><span>{{ t('Campaign', 'الحملة') }}</span
+          ><input maxlength="120" [(ngModel)]="newForm.campaign"
+        /></label>
+      </div>
+      <div class="row2">
+        <label class="field"
+          ><span>{{ t('City', 'المدينة') }}</span
+          ><input maxlength="80" [(ngModel)]="newForm.city"
+        /></label>
+        @if (options()?.canSeeAll) {
+          <label class="field"
+            ><span>{{ t('Owner', 'المسؤول') }}</span
+            ><select [(ngModel)]="newForm.ownerId">
+              <option value="">{{ t('Unassigned', 'غير مسند') }}</option>
+              @for (o of options()?.owners ?? []; track o.id) {
+                <option [value]="o.id">{{ o.name }}</option>
+              }
+            </select></label
+          >
+        }
+      </div>
+      <label class="field"
+        ><span>{{ t('Notes', 'ملاحظات') }}</span
+        ><textarea rows="3" maxlength="4000" [(ngModel)]="newForm.notes"></textarea>
+      </label>
+      @if (error()) {
+        <p class="note note--bad" role="alert">{{ error() }}</p>
+      }
+    </div>
+    <div class="dialog__foot">
+      <button type="button" class="btn" (click)="creating.set(false)">
+        {{ t('Cancel', 'إلغاء') }}
+      </button>
+      <button
+        type="button"
+        class="btn btn--dark"
+        [disabled]="
+          saving() || !newForm.fullName.trim() || (!newForm.phone.trim() && !newForm.email.trim())
+        "
+        (click)="create()"
+      >
+        {{ t('Add lead', 'إضافة العميل') }}
+      </button>
+    </div>
+  </div>
+}
+
+<!-- CSV import -->
+@if (importing()) {
+  <div class="scrim scrim--top" (click)="importing.set(false)"></div>
+  <div
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sales-import-title"
+    [attr.dir]="ui.dir()"
+  >
+    <div class="dialog__head">
+      <span class="dialog__title" id="sales-import-title">{{
+        t('Import campaign leads', 'استيراد عملاء الحملة')
+      }}</span>
+      <span class="dialog__body">{{
+        t(
+          'A CSV with a header row: Name, Phone, Email, Company, City… Up to 1,000 rows. Numbers already on a lead are skipped.',
+          'ملف CSV أول صف فيه العناوين: الاسم، الهاتف، البريد، الشركة، المدينة… حتى 1000 صف. الأرقام الموجودة بالفعل يتم تخطيها.'
+        )
+      }}</span>
+    </div>
+    <div class="dialog__main">
+      @if (importResult(); as r) {
+        <p class="note note--ok">
+          {{ t(r.created + ' leads added.', 'تمت إضافة ' + r.created + ' عميل.') }}
+          @if (r.skipped.length) {
+            {{ t(r.skipped.length + ' skipped.', 'تم تخطي ' + r.skipped.length + '.') }}
+          }
+        </p>
+        @if (r.skipped.length) {
+          <ul class="skips">
+            @for (s of r.skipped.slice(0, 30); track s.row) {
+              <li>{{ t('Row', 'صف') }} {{ s.row + 1 }}: {{ skipName(s.reason) }}</li>
+            }
+          </ul>
+        }
+      } @else {
+        <label class="field"
+          ><span>{{ t('CSV file', 'ملف CSV') }}</span
+          ><input type="file" accept=".csv,text/csv" (change)="readCsv($event)"
+        /></label>
+        @if (importRows().length) {
+          <p class="muted">
+            {{ importFile }} · {{ importRows().length }} {{ t('rows', 'صف') }} ·
+            {{ t('columns found:', 'الأعمدة:') }} {{ importColumns().join(', ') }}
+          </p>
+        }
+        <label class="field"
+          ><span>{{ t('Campaign name', 'اسم الحملة') }}</span
+          ><input
+            maxlength="120"
+            [(ngModel)]="importCampaign"
+            [placeholder]="t('e.g. Meta — December', 'مثال: ميتا — ديسمبر')"
+        /></label>
+        <p class="muted">
+          {{
+            options()?.canSeeAll
+              ? t('Imported leads start unassigned.', 'العملاء المستوردون يبدأون غير مسندين.')
+              : t('Imported leads are assigned to you.', 'العملاء المستوردون يُسندون إليك.')
+          }}
+        </p>
+      }
+      @if (error()) {
+        <p class="note note--bad" role="alert">{{ error() }}</p>
+      }
+    </div>
+    <div class="dialog__foot">
+      @if (importResult()) {
+        <button type="button" class="btn btn--dark" (click)="importing.set(false)">
+          {{ t('Done', 'تم') }}
+        </button>
+      } @else {
+        <button type="button" class="btn" (click)="importing.set(false)">
+          {{ t('Cancel', 'إلغاء') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn--dark"
+          [disabled]="saving() || !importRows().length || !importColumns().includes('fullName')"
+          (click)="runImport()"
+        >
+          {{ t('Import', 'استيراد') }} {{ importRows().length || '' }}
+        </button>
+      }
+    </div>
+  </div>
+}
+
+<!-- Lost reason -->
+@if (lostFor(); as f) {
+  <div class="scrim scrim--top" (click)="cancelLost()"></div>
+  <div
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sales-lost-title"
+    [attr.dir]="ui.dir()"
+  >
+    <div class="dialog__head">
+      <span class="dialog__title" id="sales-lost-title"
+        >{{ t('Mark as lost', 'تسجيل كخسارة') }} — {{ f.lead.fullName }}</span
+      >
+    </div>
+    <div class="dialog__main">
+      <label class="field"
+        ><span>{{ t('Why was it lost?', 'سبب الخسارة؟') }}</span
+        ><textarea
+          rows="2"
+          maxlength="500"
+          [(ngModel)]="lostReason"
+          [placeholder]="
+            t('e.g. Chose another CRM, too expensive…', 'مثال: اختار CRM آخر، السعر عالي…')
+          "
+        ></textarea>
+      </label>
+      @if (error()) {
+        <p class="note note--bad" role="alert">{{ error() }}</p>
+      }
+    </div>
+    <div class="dialog__foot">
+      <button type="button" class="btn" (click)="cancelLost()">
+        {{ t('Cancel', 'إلغاء') }}
+      </button>
+      <button
+        type="button"
+        class="btn btn--danger"
+        [disabled]="saving() || lostReason.trim().length < 2"
+        (click)="confirmLost()"
+      >
+        {{ t('Mark lost', 'تسجيل خسارة') }}
+      </button>
+    </div>
+  </div>
+}
+
+<!-- Book / edit an activity -->
+@if (activityDialog(); as d) {
+  <div class="scrim scrim--top" (click)="activityDialog.set(null)"></div>
+  <div
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sales-act-title"
+    [attr.dir]="ui.dir()"
+  >
+    <div class="dialog__head">
+      <span class="dialog__title" id="sales-act-title">{{
+        d.activity
+          ? d.activity.leadName
+          : t('Book a call, meeting or demo', 'حجز مكالمة أو اجتماع أو ديمو')
+      }}</span>
+      @if (d.activity) {
+        <span class="dialog__body"
+          >{{ kindName(d.activity.kind) }} · {{ d.activity.ownerName }}
+          @if (d.activity.status !== 'open') {
+            · {{ d.activity.status === 'done' ? t('done', 'تم') : t('cancelled', 'ملغي') }}
+          }
+        </span>
+      }
+    </div>
+    <div class="dialog__main">
+      @if (!d.activity && !d.lead) {
+        <label class="field picker"
+          ><span>{{ t('Lead *', 'العميل *') }}</span
+          ><input
+            [(ngModel)]="leadSearch"
+            (ngModelChange)="act.leadId = ''; findLeads()"
+            [placeholder]="t('Type a name, company or phone…', 'اكتب اسمًا أو شركة أو رقمًا…')"
+          />
+          @if (leadMatches().length) {
+            <span class="picker__list">
+              @for (m of leadMatches(); track m.id) {
+                <button type="button" class="picker__item" (click)="pickLead(m)">
+                  <span class="strong">{{ m.fullName }}</span
+                  ><span class="sub">{{ m.companyName || m.phone || m.email }}</span>
+                </button>
+              }
+            </span>
+          }
+        </label>
+      } @else if (d.lead && !d.activity) {
+        <p class="muted">
+          {{ d.lead.fullName }}{{ d.lead.companyName ? ' · ' + d.lead.companyName : '' }}
+        </p>
+      }
+      @if (!d.activity) {
+        <div class="segs">
+          @for (k of options()?.activityKinds ?? []; track k) {
+            <button
+              type="button"
+              class="seg"
+              [class.seg--on]="act.kind === k"
+              (click)="act.kind = k"
+            >
+              {{ kindName(k) }}
+            </button>
+          }
+        </div>
+      }
+      <label class="field"
+        ><span>{{ t('Title', 'العنوان') }}</span
+        ><input maxlength="160" [(ngModel)]="act.title" [placeholder]="kindName(act.kind)"
+      /></label>
+      <div class="row2">
+        <label class="field"
+          ><span>{{ t('When *', 'الموعد *') }}</span
+          ><input type="datetime-local" [(ngModel)]="act.at"
+        /></label>
+        <label class="field"
+          ><span>{{ t('Duration', 'المدة') }}</span
+          ><select [(ngModel)]="act.duration">
+            @for (m of [15, 30, 45, 60, 90, 120]; track m) {
+              <option [ngValue]="m">{{ m }} {{ t('min', 'دقيقة') }}</option>
+            }
+          </select></label
+        >
+      </div>
+      <label class="field"
+        ><span>{{ t('Notes', 'ملاحظات') }}</span
+        ><textarea rows="2" maxlength="2000" [(ngModel)]="act.notes"></textarea>
+      </label>
+      @if (!d.activity && act.kind === 'demo') {
+        <p class="muted">
+          {{
+            t(
+              'Booking a demo moves a new or contacted lead to “Demo booked”.',
+              'حجز ديمو ينقل العميل الجديد أو اللي تم التواصل معه إلى «ديمو محجوز».'
+            )
+          }}
+        </p>
+      }
+      @if (error()) {
+        <p class="note note--bad" role="alert">{{ error() }}</p>
+      }
+    </div>
+    <div class="dialog__foot">
+      @if (d.activity) {
+        @if (d.activity.status === 'open') {
+          <button
+            type="button"
+            class="btn"
+            [disabled]="saving()"
+            (click)="setActivityStatus(d.activity, 'done')"
+          >
+            {{ t('Mark done', 'تم') }}
+          </button>
+          <button
+            type="button"
+            class="btn"
+            [disabled]="saving()"
+            (click)="setActivityStatus(d.activity, 'cancelled')"
+          >
+            {{ t('Cancel it', 'إلغاء الموعد') }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn"
+            [disabled]="saving()"
+            (click)="setActivityStatus(d.activity, 'open')"
+          >
+            {{ t('Reopen', 'إعادة فتح') }}
+          </button>
+        }
+      } @else {
+        <button type="button" class="btn" (click)="activityDialog.set(null)">
+          {{ t('Cancel', 'إلغاء') }}
+        </button>
+      }
+      <button
+        type="button"
+        class="btn btn--dark"
+        [disabled]="saving() || !act.leadId || !act.at"
+        (click)="saveActivity()"
+      >
+        {{ t('Save', 'حفظ') }}
+      </button>
+    </div>
+  </div>
+}

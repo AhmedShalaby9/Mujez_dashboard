@@ -78,6 +78,7 @@ export const routes: Routes = [
 
       {
         path: 'dashboard',
+        data: { permission: 'co.view' },
         loadComponent: () =>
           import('./pages/admin-shell/dashboard/dashboard').then((m) => m.Dashboard),
       },
@@ -86,6 +87,24 @@ export const routes: Routes = [
         data: { permission: 'co.view' },
         loadComponent: () =>
           import('./pages/admin-shell/companies/companies').then((m) => m.Companies),
+      },
+      {
+        path: 'sales-leads',
+        data: { permission: 'sales.leads', view: 'leads' },
+        loadComponent: () =>
+          import('./pages/admin-shell/internal-sales/internal-sales').then((m) => m.InternalSales),
+      },
+      {
+        path: 'sales-pipeline',
+        data: { permission: 'sales.pipeline', view: 'pipeline' },
+        loadComponent: () =>
+          import('./pages/admin-shell/internal-sales/internal-sales').then((m) => m.InternalSales),
+      },
+      {
+        path: 'sales-calendar',
+        data: { permission: 'sales.calendar', view: 'calendar' },
+        loadComponent: () =>
+          import('./pages/admin-shell/internal-sales/internal-sales').then((m) => m.InternalSales),
       },
       {
         path: 'demo-requests',

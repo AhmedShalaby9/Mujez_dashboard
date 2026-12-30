@@ -750,13 +750,23 @@
                     [placeholder]="t('Select an agent', 'اختر مندوبًا')"
                 /></label>
               </div>
+              @if (pickedExistingLead(); as lead) {
+                <p class="hint" role="status">
+                  {{
+                    t(
+                      'This number already has a lead: ' + lead.name + '. The deal will be added to it.',
+                      'هذا الرقم له عميل محتمل بالفعل: ' + lead.name + '. ستُضاف الصفقة إليه.'
+                    )
+                  }}
+                </p>
+              }
             }
             @if (step() === 2) {
               <h3>{{ t('Project', 'المشروع') }}</h3>
               <div class="grid two">
                 <label
                   >{{ t('Developer *', 'المطوّر *')
-                  }}<select [(ngModel)]="form.developerId" (ngModelChange)="form.projectId = ''">
+                  }}<select [(ngModel)]="form.developerId" (ngModelChange)="chooseDeveloper()">
                     <option value="">{{ t('Select developer', 'اختر مطوّرًا') }}</option>
                     @for (d of options()?.developers ?? []; track d.id) {
                       <option [value]="d.id">{{ d.name }}</option>
@@ -832,7 +842,11 @@
                       inputmode="decimal"
                       [(ngModel)]="devPct"
                       [placeholder]="t('e.g. 2.5', 'مثال: 2.5')"
-                  /></label>
+                    />
+                    @if (devPctSuggestionNote(); as note) {
+                      <small class="hint">{{ note }}</small>
+                    }
+                  </label>
                 }
                 <label
                   >{{ t('Area (m²) *', 'المساحة (م²) *')

@@ -79,6 +79,7 @@ const emptyLead = () => ({
   source: 'campaign',
   campaign: '',
   notes: '',
+  otherNeed: '',
   ownerId: '' as string,
   stage: 'new' as SalesStage,
 });
@@ -231,12 +232,13 @@ export class InternalSales {
     this.page.set(next);
     void this.load();
   }
-  readonly lostFor = signal<{ lead: SalesLead } | null>(null);
+  /** Lost asks why; "Needs another system" asks which system (once known, it is kept). */
+  readonly lostFor = signal<{ lead: SalesLead; stage: 'lost' | 'needs_other_system' } | null>(null);
   lostReason = '';
   async moveStage(l: SalesLead, s: SalesStage) {
-    if (s === 'lost') {
-      this.lostReason = '';
-      this.lostFor.set({ lead: l });
+    if (s === 'lost' || s === 'needs_other_system') {
+      this.lostReason = s === 'needs_other_system' ? (l.otherNeed ?? '') : '';
+      this.lostFor.set({ lead: l, stage: s });
       return;
     }
     await this.saveLead(l, { stage: s });
@@ -250,8 +252,12 @@ export class InternalSales {
   async confirmLost() {
     const f = this.lostFor();
     if (!f || this.lostReason.trim().length < 2) return;
-    if (await this.saveLead(f.lead, { stage: 'lost', lostReason: this.lostReason.trim() }))
-      this.lostFor.set(null);
+    const text = this.lostReason.trim();
+    const body =
+      f.stage === 'lost'
+        ? { stage: 'lost', lostReason: text }
+        : { stage: 'needs_other_system', otherNeed: text };
+    if (await this.saveLead(f.lead, body)) this.lostFor.set(null);
   }
   private async saveLead(l: SalesLead, body: Record<string, unknown>) {
     if (this.saving()) return false;
@@ -312,6 +318,7 @@ export class InternalSales {
       source: l.source,
       campaign: l.campaign ?? '',
       notes: l.notes ?? '',
+      otherNeed: l.otherNeed ?? '',
       ownerId: l.ownerId ?? '',
       stage: l.stage,
     };
@@ -331,6 +338,7 @@ export class InternalSales {
       source: f.source,
       campaign: v(f.campaign),
       notes: v(f.notes),
+      otherNeed: v(f.otherNeed),
     };
   }
   async saveEdit() {

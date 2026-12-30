@@ -144,6 +144,8 @@ export class Deals {
   rejectReason = '';
   /** The developer's commission (percent text) entered to approve or save a contract. */
   devPct = '';
+  /** The percent last filled from a developer's suggestion; typing over it stops refills. */
+  private devPctAuto = '';
   devBps() {
     return percentToBps(this.devPct);
   }
@@ -430,6 +432,29 @@ export class Deals {
   projects() {
     return (this.options()?.projects ?? []).filter((p) => p.developerId === this.form.developerId);
   }
+  developerSuggestion() {
+    return this.options()?.developers.find((d) => d.id === this.form.developerId);
+  }
+  /** New developer picked: clear the project and fill the suggested commission unless one was typed. */
+  chooseDeveloper() {
+    this.form.projectId = '';
+    const bps = this.developerSuggestion()?.suggestedCommissionBps;
+    if (bps && (!this.devPct || this.devPct === this.devPctAuto)) {
+      this.devPct = this.devPctAuto = bpsToPercent(bps);
+    }
+  }
+  devPctSuggestionNote() {
+    const d = this.developerSuggestion();
+    if (!d?.suggestedCommissionBps || this.devPct !== bpsToPercent(d.suggestedCommissionBps)) return '';
+    return d.suggestedCommissionSource === 'agreement'
+      ? this.t("From Finance's agreement with this developer.", 'من اتفاقية الماليات مع هذا المطوّر.')
+      : this.t('The rate used on the last deal with this developer.', 'النسبة المستخدمة في آخر صفقة مع هذا المطوّر.');
+  }
+  /** The picked cold call's phone already has a lead: the deal goes on that lead. */
+  pickedExistingLead() {
+    const l = this.leadOptions().find((x) => x.id === this.form.leadId);
+    return l?.kind === 'cold_call' ? (l.existingLead ?? null) : null;
+  }
   chooseLead() {
     const l = this.leadOptions().find((x) => x.id === this.form.leadId);
     if (l && this.isSales()) this.form.agentId = this.auth.user()?.id ?? '';
@@ -474,7 +499,7 @@ export class Deals {
   }
   newDeal() {
     this.form = empty();
-    this.devPct = '';
+    this.devPct = this.devPctAuto = '';
     this.leadSearch = '';
     void this.loadLeads('');
     this.selected.set(null);

@@ -1,25 +1,32 @@
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { PhoneInput } from '../../../phone-input';
+import { PersonPicker } from '../../../shared/person-picker';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AdminUiState } from '../admin-ui-state';
 import {
   InternalSalesApi,
   type ActivityKind,
+  type LeadEvent,
   type SalesActivity,
   type SalesLead,
   type SalesOptions,
   type SalesStage,
 } from '../../../internal-sales-api.service';
 
-type View = 'leads' | 'pipeline' | 'calendar';
 const STAGE_NAMES: Record<SalesStage, [string, string]> = {
   new: ['New', 'جديد'],
   contacted: ['Contacted', 'تم التواصل'],
-  demo_scheduled: ['Demo booked', 'ديمو محجوز'],
-  demo_done: ['Demo done', 'تم الديمو'],
+  callback: ['Callback', 'معاودة الاتصال'],
+  no_answer: ['No answer', 'لا يرد'],
+  online_meeting: ['Online meeting', 'اجتماع أونلاين'],
+  offline_meeting: ['Offline meeting', 'اجتماع حضوري'],
   proposal: ['Proposal', 'عرض سعر'],
   won: ['Won', 'تم البيع'],
   lost: ['Lost', 'خسارة'],
+  not_interested: ['Not interested', 'غير مهتم'],
+  needs_other_system: ['Needs another system', 'يحتاج نظامًا آخر'],
+  low_budget: ['Low budget', 'ميزانية منخفضة'],
 };
 const SOURCE_NAMES: Record<string, [string, string]> = {
   campaign: ['Campaign', 'حملة'],
@@ -60,6 +67,7 @@ const HEADERS: [RegExp, string][] = [
   [/(note|comment|ملاحظ)/i, 'notes'],
 ];
 
+type FeedbackKind = 'comment' | 'call' | 'whatsapp' | 'meeting';
 const emptyLead = () => ({
   fullName: '',
   companyName: '',
@@ -75,19 +83,24 @@ const emptyLead = () => ({
   stage: 'new' as SalesStage,
 });
 
-/** Mujez's internal sales: leads, pipeline and calendar (route data `view`). */
+/** Mujez's internal sales leads: stages, owners, campaign import and booking on a lead. */
 @Component({
   selector: 'app-internal-sales',
-  imports: [FormsModule],
+  imports: [FormsModule, PhoneInput, PersonPicker],
   templateUrl: './internal-sales.html',
-  styleUrls: ['../admin-ui.scss', '../admin-table.scss', './internal-sales.scss'],
+  styleUrls: [
+    '../admin-ui.scss',
+    '../admin-table.scss',
+    '../../company-shell/company-ui.scss',
+    '../../company-shell/activity-feed.scss',
+    './internal-sales.scss',
+  ],
 })
 export class InternalSales {
   readonly ui = inject(AdminUiState);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly api = inject(InternalSalesApi);
-  readonly view = signal<View>(
-    (inject(ActivatedRoute).snapshot.data['view'] as View | undefined) ?? 'leads',
-  );
   readonly ar = computed(() => this.ui.lang() === 'ar');
   readonly options = signal<SalesOptions | null>(null);
   readonly leads = signal<SalesLead[]>([]);
@@ -122,8 +135,17 @@ export class InternalSales {
       this.error.set((e as Error).message);
       return;
     }
-    if (this.view() === 'calendar') await this.loadWeek();
-    else await this.load();
+    await this.load();
+    // Opened from a task (or a link): ?leadId= opens that lead's drawer.
+    const id = this.route.snapshot.queryParamMap.get('leadId');
+    if (id) {
+      try {
+        const l = await this.api.lead(id);
+        this.selected.set(l);
+      } catch (e) {
+        this.fail(e);
+      }
+    }
   }
   t(en: string, ar: string) {
     return this.ar() ? ar : en;
@@ -167,20 +189,19 @@ export class InternalSales {
     setTimeout(() => this.toast() === msg && this.toast.set(''), 4000);
   }
 
-  // ---------- Leads & pipeline ----------
+  // ---------- Leads ----------
   async load() {
     const n = ++this.generation;
     this.loading.set(true);
     this.error.set('');
     try {
-      const board = this.view() === 'pipeline';
       const r = await this.api.leads({
         search: this.search.trim(),
-        stage: board ? undefined : this.stage() || undefined,
+        stage: this.stage() || undefined,
         ownerId: this.ownerFilter || undefined,
         source: this.sourceFilter || undefined,
-        page: board ? 1 : this.page(),
-        limit: board ? 500 : this.limit,
+        page: this.page(),
+        limit: this.limit,
       });
       if (n !== this.generation) return;
       this.leads.set(r.items);
@@ -209,22 +230,6 @@ export class InternalSales {
     if (next < 1 || next > this.pages() || this.loading()) return;
     this.page.set(next);
     void this.load();
-  }
-  column(s: SalesStage) {
-    return this.leads().filter((l) => l.stage === s);
-  }
-
-  // Drag a card to another column; "lost" asks why first.
-  dragging: SalesLead | null = null;
-  readonly overStage = signal<SalesStage | null>(null);
-  drag(l: SalesLead) {
-    this.dragging = l;
-  }
-  async drop(s: SalesStage) {
-    const l = this.dragging;
-    this.dragging = null;
-    this.overStage.set(null);
-    if (l && l.stage !== s) await this.moveStage(l, s);
   }
   readonly lostFor = signal<{ lead: SalesLead } | null>(null);
   lostReason = '';
@@ -273,6 +278,9 @@ export class InternalSales {
   async open(l: SalesLead) {
     this.selected.set(l);
     this.editing.set(false);
+    this.fbNote = '';
+    this.fbOutcome = '';
+    this.fbKind.set('comment');
     this.error.set('');
     try {
       this.selected.set(await this.api.lead(l.id));
@@ -348,6 +356,127 @@ export class InternalSales {
     }
   }
   readonly confirmArchive = signal(false);
+
+  // ---------- Feedback (same flow as the company lead drawer) ----------
+  readonly fbKinds: [FeedbackKind, string, string][] = [
+    ['call', 'Call', 'مكالمة'],
+    ['whatsapp', 'WhatsApp', 'واتساب'],
+    ['meeting', 'Meeting', 'اجتماع'],
+    ['comment', 'Comment', 'تعليق'],
+  ];
+  readonly outcomes: [string, string, string][] = [
+    ['answered', 'Answered', 'تم الرد'],
+    ['no_answer', 'No answer', 'لا إجابة'],
+    ['busy', 'Busy', 'مشغول'],
+    ['switched_off', 'Switched off', 'مغلق'],
+    ['wrong_number', 'Wrong number', 'رقم خاطئ'],
+    ['call_back', 'Call back requested', 'طلب إعادة اتصال'],
+    ['interested', 'Interested', 'مهتم'],
+    ['not_interested', 'Not interested', 'غير مهتم'],
+  ];
+  readonly fbKind = signal<FeedbackKind>('comment');
+  fbNote = '';
+  fbOutcome = '';
+  async logFeedback() {
+    const l = this.selected();
+    const note = this.fbNote.trim();
+    if (!l || !note || this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      const kind = this.fbKind();
+      const r = await this.api.feedback(l.id, {
+        kind,
+        note,
+        ...(kind === 'call' && this.fbOutcome ? { outcome: this.fbOutcome } : {}),
+      });
+      this.selected.set(r);
+      this.fbNote = '';
+      this.fbOutcome = '';
+      this.leads.update((xs) => xs.map((x) => (x.id === r.id ? { ...x, ...r } : x)));
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+  /** Latest comment / call / WhatsApp / meeting note, as on the company drawer. */
+  latestNote(l: SalesLead) {
+    return (
+      (l.timeline ?? []).find(
+        (e) => ['comment', 'call', 'whatsapp', 'meeting'].includes(e.kind) && e.note,
+      ) ?? null
+    );
+  }
+  tone(e: LeadEvent) {
+    return e.kind === 'comment' || e.kind === 'whatsapp' || e.kind === 'meeting'
+      ? 'comment'
+      : e.kind === 'call'
+        ? 'call'
+        : e.kind === 'stage'
+          ? 'status'
+          : e.kind === 'assign'
+            ? 'assign'
+            : e.kind === 'scheduled'
+              ? 'callback'
+              : 'task';
+  }
+  eventTitle(e: LeadEvent) {
+    const d = e.details ?? {};
+    switch (e.kind) {
+      case 'created':
+        return d['imported']
+          ? this.t('Imported from a campaign file', 'تم الاستيراد من ملف حملة')
+          : d['source'] === 'website'
+            ? this.t('Asked for a demo on the website', 'طلب ديمو من الموقع')
+            : this.t('Lead added', 'تمت إضافة العميل');
+      case 'stage':
+        return this.stageName(d['from']) + ' → ' + this.stageName(d['to']);
+      case 'assign':
+        return d['toName']
+          ? this.t('Assigned to ', 'تم الإسناد إلى ') + d['toName']
+          : this.t('Returned to the pool', 'رجع للعملاء غير المسندين');
+      case 'scheduled':
+        return (
+          this.t('Booked: ', 'موعد: ') + this.kindName(d['kind']) + ' · ' + this.date(d['startsAt'])
+        );
+      case 'call': {
+        const o = this.outcomes.find((x) => x[0] === d['outcome']);
+        return this.t('Call', 'مكالمة') + (o ? ' · ' + (this.ar() ? o[2] : o[1]) : '');
+      }
+      default: {
+        const k = this.fbKinds.find((x) => x[0] === e.kind);
+        return k ? (this.ar() ? k[2] : k[1]) : e.kind;
+      }
+    }
+  }
+  goTasks(l: SalesLead, add = false) {
+    void this.router.navigate(['/admin/sales-tasks'], {
+      queryParams: { leadId: l.id, ...(add ? { new: '1' } : {}) },
+    });
+  }
+  nextActivity(l: SalesLead) {
+    const now = Date.now();
+    return (
+      [...(l.activities ?? [])]
+        .filter((a) => a.status === 'open' && new Date(a.startsAt).getTime() >= now - 3600000)
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0] ?? null
+    );
+  }
+  initials(l: SalesLead) {
+    return l.fullName
+      .split(/\s+/)
+      .map((w) => w[0] ?? '')
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
+  }
+  telLink(phone: string) {
+    return 'tel:' + phone.replace(/[^\d+]/g, '');
+  }
+  waLink(phone: string) {
+    return 'https://wa.me/' + phone.replace(/\D/g, '');
+  }
 
   // ---------- New lead ----------
   readonly creating = signal(false);
@@ -452,59 +581,7 @@ export class InternalSales {
     }
   }
 
-  // ---------- Calendar ----------
-  readonly weekStart = signal(startOfWeek(new Date()));
-  readonly activities = signal<SalesActivity[]>([]);
-  calendarOwner = '';
-  readonly days = computed(() =>
-    Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(this.weekStart());
-      d.setDate(d.getDate() + i);
-      return d;
-    }),
-  );
-  dayLabel(d: Date) {
-    return d.toLocaleDateString(this.ar() ? 'ar-EG' : 'en-GB', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-    });
-  }
-  isToday(d: Date) {
-    return d.toDateString() === new Date().toDateString();
-  }
-  onDay(d: Date) {
-    return this.activities().filter(
-      (a) => new Date(a.startsAt).toDateString() === d.toDateString(),
-    );
-  }
-  async loadWeek() {
-    const n = ++this.generation;
-    this.loading.set(true);
-    this.error.set('');
-    const to = new Date(this.weekStart());
-    to.setDate(to.getDate() + 7);
-    try {
-      const r = await this.api.calendar(
-        this.weekStart().toISOString(),
-        to.toISOString(),
-        this.calendarOwner || undefined,
-      );
-      if (n === this.generation) this.activities.set(r.items);
-    } catch (e) {
-      if (n === this.generation) this.fail(e);
-    } finally {
-      if (n === this.generation) this.loading.set(false);
-    }
-  }
-  shiftWeek(d: number) {
-    const s = new Date(this.weekStart());
-    s.setDate(s.getDate() + d * 7);
-    this.weekStart.set(d === 0 ? startOfWeek(new Date()) : s);
-    void this.loadWeek();
-  }
-
-  // Book or edit an activity: from the calendar (pick a lead) or from a lead.
+  // Book or edit a call, meeting or demo on a lead (the week view is SalesCalendar).
   readonly activityDialog = signal<{ activity?: SalesActivity; lead?: SalesLead } | null>(null);
   act = { leadId: '', kind: 'call' as ActivityKind, title: '', at: '', duration: 30, notes: '' };
   leadSearch = '';
@@ -579,8 +656,7 @@ export class InternalSales {
     }
   }
   private async refreshAfterActivity() {
-    if (this.view() === 'calendar') await this.loadWeek();
-    else await this.load();
+    await this.load();
     const s = this.selected();
     if (s) this.selected.set(await this.api.lead(s.id).catch(() => s));
   }
@@ -591,12 +667,6 @@ export class InternalSales {
   }
 }
 
-function startOfWeek(d: Date) {
-  // Egypt's week starts on Saturday.
-  const s = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  s.setDate(s.getDate() - ((s.getDay() + 1) % 7));
-  return s;
-}
 function nextSlot(day?: Date) {
   const d = day ? new Date(day) : new Date();
   if (day) d.setHours(11, 0, 0, 0);

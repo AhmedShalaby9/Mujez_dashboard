@@ -48,7 +48,7 @@ describe('Company and platform login routing', () => {
     auth.user.set({ ...owner, pool: 'platform', permissions: ['co.view'] });
     expect(auth.homePath()).toBe('/admin/dashboard');
     auth.user.set({ ...owner, pool: 'platform', permissions: ['sales.leads', 'sales.pipeline'] });
-    expect(auth.homePath()).toBe('/admin/sales-pipeline');
+    expect(auth.homePath()).toBe('/admin/sales-leads');
     await auth.logout();
     expect(auth.user()).toBeNull();
     expect(calls.at(-1).url).toContain('/api/v1/auth/logout');

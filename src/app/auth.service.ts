@@ -345,9 +345,9 @@ export class AuthService {
 /** First admin page this platform user may open (internal sales has no overview). */
 export const ADMIN_HOMES: [string, string][] = [
   ['dashboard', 'co.view'],
-  ['sales-pipeline', 'sales.pipeline'],
   ['sales-leads', 'sales.leads'],
   ['sales-calendar', 'sales.calendar'],
+  ['sales-tasks', 'sales.tasks'],
   ['billing', 'billing'],
   ['support-tickets', 'support'],
   ['platform-users', 'admins'],

@@ -90,21 +90,21 @@ export const routes: Routes = [
       },
       {
         path: 'sales-leads',
-        data: { permission: 'sales.leads', view: 'leads' },
+        data: { permission: 'sales.leads' },
         loadComponent: () =>
           import('./pages/admin-shell/internal-sales/internal-sales').then((m) => m.InternalSales),
       },
       {
-        path: 'sales-pipeline',
-        data: { permission: 'sales.pipeline', view: 'pipeline' },
+        path: 'sales-tasks',
+        data: { permission: 'sales.tasks' },
         loadComponent: () =>
-          import('./pages/admin-shell/internal-sales/internal-sales').then((m) => m.InternalSales),
+          import('./pages/admin-shell/internal-sales/sales-tasks').then((m) => m.SalesTasks),
       },
       {
         path: 'sales-calendar',
-        data: { permission: 'sales.calendar', view: 'calendar' },
+        data: { permission: 'sales.calendar' },
         loadComponent: () =>
-          import('./pages/admin-shell/internal-sales/internal-sales').then((m) => m.InternalSales),
+          import('./pages/admin-shell/internal-sales/sales-calendar').then((m) => m.SalesCalendar),
       },
       {
         path: 'demo-requests',

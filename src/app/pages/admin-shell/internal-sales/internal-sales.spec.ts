@@ -15,7 +15,7 @@ describe('internal sales', () => {
   });
   it('sends each platform user to the first page their role opens', () => {
     expect(adminHome(['co.view', 'sales.leads'])).toBe('dashboard');
-    expect(adminHome(['sales.leads', 'sales.pipeline', 'sales.calendar'])).toBe('sales-pipeline');
+    expect(adminHome(['sales.leads', 'sales.pipeline', 'sales.calendar'])).toBe('sales-leads');
     expect(adminHome(['sales.calendar'])).toBe('sales-calendar');
     expect(adminHome([])).toBe('notifications');
   });

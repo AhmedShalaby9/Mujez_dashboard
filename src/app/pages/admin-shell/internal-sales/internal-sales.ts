@@ -1,5 +1,4 @@
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AdminUiState } from '../admin-ui-state';
 import {
@@ -11,7 +10,6 @@ import {
   type SalesStage,
 } from '../../../internal-sales-api.service';
 
-type View = 'leads' | 'pipeline' | 'calendar';
 const STAGE_NAMES: Record<SalesStage, [string, string]> = {
   new: ['New', 'جديد'],
   contacted: ['Contacted', 'تم التواصل'],
@@ -75,7 +73,7 @@ const emptyLead = () => ({
   stage: 'new' as SalesStage,
 });
 
-/** Mujez's internal sales: leads, pipeline and calendar (route data `view`). */
+/** Mujez's internal sales leads: stages, owners, campaign import and booking on a lead. */
 @Component({
   selector: 'app-internal-sales',
   imports: [FormsModule],
@@ -85,9 +83,6 @@ const emptyLead = () => ({
 export class InternalSales {
   readonly ui = inject(AdminUiState);
   private readonly api = inject(InternalSalesApi);
-  readonly view = signal<View>(
-    (inject(ActivatedRoute).snapshot.data['view'] as View | undefined) ?? 'leads',
-  );
   readonly ar = computed(() => this.ui.lang() === 'ar');
   readonly options = signal<SalesOptions | null>(null);
   readonly leads = signal<SalesLead[]>([]);
@@ -122,8 +117,7 @@ export class InternalSales {
       this.error.set((e as Error).message);
       return;
     }
-    if (this.view() === 'calendar') await this.loadWeek();
-    else await this.load();
+    await this.load();
   }
   t(en: string, ar: string) {
     return this.ar() ? ar : en;
@@ -167,20 +161,19 @@ export class InternalSales {
     setTimeout(() => this.toast() === msg && this.toast.set(''), 4000);
   }
 
-  // ---------- Leads & pipeline ----------
+  // ---------- Leads ----------
   async load() {
     const n = ++this.generation;
     this.loading.set(true);
     this.error.set('');
     try {
-      const board = this.view() === 'pipeline';
       const r = await this.api.leads({
         search: this.search.trim(),
-        stage: board ? undefined : this.stage() || undefined,
+        stage: this.stage() || undefined,
         ownerId: this.ownerFilter || undefined,
         source: this.sourceFilter || undefined,
-        page: board ? 1 : this.page(),
-        limit: board ? 500 : this.limit,
+        page: this.page(),
+        limit: this.limit,
       });
       if (n !== this.generation) return;
       this.leads.set(r.items);
@@ -209,22 +202,6 @@ export class InternalSales {
     if (next < 1 || next > this.pages() || this.loading()) return;
     this.page.set(next);
     void this.load();
-  }
-  column(s: SalesStage) {
-    return this.leads().filter((l) => l.stage === s);
-  }
-
-  // Drag a card to another column; "lost" asks why first.
-  dragging: SalesLead | null = null;
-  readonly overStage = signal<SalesStage | null>(null);
-  drag(l: SalesLead) {
-    this.dragging = l;
-  }
-  async drop(s: SalesStage) {
-    const l = this.dragging;
-    this.dragging = null;
-    this.overStage.set(null);
-    if (l && l.stage !== s) await this.moveStage(l, s);
   }
   readonly lostFor = signal<{ lead: SalesLead } | null>(null);
   lostReason = '';
@@ -452,59 +429,7 @@ export class InternalSales {
     }
   }
 
-  // ---------- Calendar ----------
-  readonly weekStart = signal(startOfWeek(new Date()));
-  readonly activities = signal<SalesActivity[]>([]);
-  calendarOwner = '';
-  readonly days = computed(() =>
-    Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(this.weekStart());
-      d.setDate(d.getDate() + i);
-      return d;
-    }),
-  );
-  dayLabel(d: Date) {
-    return d.toLocaleDateString(this.ar() ? 'ar-EG' : 'en-GB', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-    });
-  }
-  isToday(d: Date) {
-    return d.toDateString() === new Date().toDateString();
-  }
-  onDay(d: Date) {
-    return this.activities().filter(
-      (a) => new Date(a.startsAt).toDateString() === d.toDateString(),
-    );
-  }
-  async loadWeek() {
-    const n = ++this.generation;
-    this.loading.set(true);
-    this.error.set('');
-    const to = new Date(this.weekStart());
-    to.setDate(to.getDate() + 7);
-    try {
-      const r = await this.api.calendar(
-        this.weekStart().toISOString(),
-        to.toISOString(),
-        this.calendarOwner || undefined,
-      );
-      if (n === this.generation) this.activities.set(r.items);
-    } catch (e) {
-      if (n === this.generation) this.fail(e);
-    } finally {
-      if (n === this.generation) this.loading.set(false);
-    }
-  }
-  shiftWeek(d: number) {
-    const s = new Date(this.weekStart());
-    s.setDate(s.getDate() + d * 7);
-    this.weekStart.set(d === 0 ? startOfWeek(new Date()) : s);
-    void this.loadWeek();
-  }
-
-  // Book or edit an activity: from the calendar (pick a lead) or from a lead.
+  // Book or edit a call, meeting or demo on a lead (the week view is SalesCalendar).
   readonly activityDialog = signal<{ activity?: SalesActivity; lead?: SalesLead } | null>(null);
   act = { leadId: '', kind: 'call' as ActivityKind, title: '', at: '', duration: 30, notes: '' };
   leadSearch = '';
@@ -579,8 +504,7 @@ export class InternalSales {
     }
   }
   private async refreshAfterActivity() {
-    if (this.view() === 'calendar') await this.loadWeek();
-    else await this.load();
+    await this.load();
     const s = this.selected();
     if (s) this.selected.set(await this.api.lead(s.id).catch(() => s));
   }
@@ -591,12 +515,6 @@ export class InternalSales {
   }
 }
 
-function startOfWeek(d: Date) {
-  // Egypt's week starts on Saturday.
-  const s = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  s.setDate(s.getDate() - ((s.getDay() + 1) % 7));
-  return s;
-}
 function nextSlot(day?: Date) {
   const d = day ? new Date(day) : new Date();
   if (day) d.setHours(11, 0, 0, 0);

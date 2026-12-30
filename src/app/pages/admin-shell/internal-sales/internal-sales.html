@@ -238,16 +238,13 @@
           <label class="field"
             ><span>{{ t('Owner', 'المسؤول') }}</span>
             @if (options()?.canSeeAll && can().leads) {
-              <select
+              <app-person-picker
                 [disabled]="saving()"
                 [ngModel]="l.ownerId ?? ''"
                 (ngModelChange)="assign(l, $event)"
-              >
-                <option value="">{{ t('Unassigned', 'غير مسند') }}</option>
-                @for (o of options()?.owners ?? []; track o.id) {
-                  <option [value]="o.id">{{ o.name }}</option>
-                }
-              </select>
+                [people]="options()?.owners ?? []"
+                [choices]="[{ id: '', name: t('Unassigned', 'غير مسند') }]"
+              />
             } @else {
               <span class="strong">{{ l.ownerName || t('Unassigned', 'غير مسند') }}</span>
               @if (!l.ownerId && can().leads) {
@@ -328,7 +325,7 @@
         <div class="row2">
           <label class="field"
             ><span>{{ t('Phone', 'الهاتف') }}</span
-            ><input dir="ltr" maxlength="32" [(ngModel)]="form.phone" placeholder="+201…"
+            ><app-phone-input [(ngModel)]="form.phone" [ariaLabel]="t('Phone', 'الهاتف')"
           /></label>
           <label class="field"
             ><span>{{ t('Email', 'البريد') }}</span
@@ -452,7 +449,7 @@
       <div class="row2">
         <label class="field"
           ><span>{{ t('Phone', 'الهاتف') }}</span
-          ><input dir="ltr" maxlength="32" [(ngModel)]="newForm.phone" placeholder="+201…"
+          ><app-phone-input [(ngModel)]="newForm.phone" [ariaLabel]="t('Phone', 'الهاتف')"
         /></label>
         <label class="field"
           ><span>{{ t('Email', 'البريد') }}</span
@@ -496,13 +493,12 @@
         @if (options()?.canSeeAll) {
           <label class="field"
             ><span>{{ t('Owner', 'المسؤول') }}</span
-            ><select [(ngModel)]="newForm.ownerId">
-              <option value="">{{ t('Unassigned', 'غير مسند') }}</option>
-              @for (o of options()?.owners ?? []; track o.id) {
-                <option [value]="o.id">{{ o.name }}</option>
-              }
-            </select></label
-          >
+            ><app-person-picker
+              [(ngModel)]="newForm.ownerId"
+              [people]="options()?.owners ?? []"
+              [choices]="[{ id: '', name: t('Unassigned', 'غير مسند') }]"
+              [placeholder]="t('Pick an agent', 'اختر مندوبًا')"
+          /></label>
         }
       </div>
       <label class="field"

@@ -1,5 +1,7 @@
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PhoneInput } from '../../../phone-input';
+import { PersonPicker } from '../../../shared/person-picker';
 import { AdminUiState } from '../admin-ui-state';
 import {
   InternalSalesApi,
@@ -76,7 +78,7 @@ const emptyLead = () => ({
 /** Mujez's internal sales leads: stages, owners, campaign import and booking on a lead. */
 @Component({
   selector: 'app-internal-sales',
-  imports: [FormsModule],
+  imports: [FormsModule, PhoneInput, PersonPicker],
   templateUrl: './internal-sales.html',
   styleUrls: ['../admin-ui.scss', '../admin-table.scss', './internal-sales.scss'],
 })

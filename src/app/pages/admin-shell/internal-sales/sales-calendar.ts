@@ -1,5 +1,6 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PersonPicker } from '../../../shared/person-picker';
 import { Router } from '@angular/router';
 import { AdminUiState } from '../admin-ui-state';
 import {
@@ -31,7 +32,7 @@ const end = (a: SalesActivity) =>
 /** Internal sales calendar: the company calendar's design, on the sales team's calls, meetings and demos. */
 @Component({
   selector: 'app-sales-calendar',
-  imports: [FormsModule],
+  imports: [FormsModule, PersonPicker],
   templateUrl: './sales-calendar.html',
   styleUrls: [
     '../admin-ui.scss',

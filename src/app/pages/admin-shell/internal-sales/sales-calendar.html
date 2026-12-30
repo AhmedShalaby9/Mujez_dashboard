@@ -343,13 +343,12 @@
         @if (options()?.canSeeAll && !editing()) {
           <label class="field"
             ><span>{{ t('Owner', 'المسؤول') }}</span
-            ><select name="ownerId" [(ngModel)]="draft.ownerId">
-              <option value="">{{ t('Me', 'أنا') }}</option>
-              @for (o of options()?.owners ?? []; track o.id) {
-                <option [value]="o.id">{{ o.name }}</option>
-              }
-            </select></label
-          >
+            ><app-person-picker
+              name="ownerId"
+              [(ngModel)]="draft.ownerId"
+              [people]="options()?.owners ?? []"
+              [choices]="[{ id: '', name: t('Me', 'أنا') }]"
+          /></label>
         }
         <label class="field full"
           ><span>{{ t('Prep notes', 'ملاحظات التحضير') }}</span

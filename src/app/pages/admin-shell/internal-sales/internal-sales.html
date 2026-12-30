@@ -257,6 +257,9 @@
           @if (l.stage === 'lost' && l.lostReason) {
             <span class="muted">{{ t('Lost:', 'سبب الخسارة:') }} {{ l.lostReason }}</span>
           }
+          @if (l.otherNeed) {
+            <span class="muted">{{ t('Needs:', 'محتاجين:') }} {{ l.otherNeed }}</span>
+          }
         </div>
 
         <div class="facts">
@@ -473,6 +476,17 @@
             ><input type="number" min="0" [(ngModel)]="form.teamSize"
           /></label>
         </div>
+        @if (
+          form.companyType === 'other' || form.stage === 'needs_other_system' || form.otherNeed
+        ) {
+          <label class="field"
+            ><span>{{ t('What do they need?', 'محتاجين إيه؟') }}</span
+            ><input
+              maxlength="300"
+              [(ngModel)]="form.otherNeed"
+              [placeholder]="t('e.g. A medical clinic system', 'مثال: سيستم لعيادة طبية')"
+          /></label>
+        }
         <div class="row2">
           <label class="field"
             ><span>{{ t('City', 'المدينة') }}</span
@@ -597,6 +611,19 @@
           ><input type="number" min="0" [(ngModel)]="newForm.teamSize"
         /></label>
       </div>
+      @if (
+        newForm.companyType === 'other' ||
+        newForm.stage === 'needs_other_system' ||
+        newForm.otherNeed
+      ) {
+        <label class="field"
+          ><span>{{ t('What do they need?', 'محتاجين إيه؟') }}</span
+          ><input
+            maxlength="300"
+            [(ngModel)]="newForm.otherNeed"
+            [placeholder]="t('e.g. A medical clinic system', 'مثال: سيستم لعيادة طبية')"
+        /></label>
+      }
       <div class="row2">
         <label class="field"
           ><span>{{ t('Source', 'المصدر') }}</span
@@ -753,18 +780,29 @@
   >
     <div class="dialog__head">
       <span class="dialog__title" id="sales-lost-title"
-        >{{ t('Mark as lost', 'تسجيل كخسارة') }} — {{ f.lead.fullName }}</span
+        >{{
+          f.stage === 'lost'
+            ? t('Mark as lost', 'تسجيل كخسارة')
+            : t('Needs another system', 'يحتاج نظامًا آخر')
+        }}
+        — {{ f.lead.fullName }}</span
       >
     </div>
     <div class="dialog__main">
       <label class="field"
-        ><span>{{ t('Why was it lost?', 'سبب الخسارة؟') }}</span
+        ><span>{{
+          f.stage === 'lost'
+            ? t('Why was it lost?', 'سبب الخسارة؟')
+            : t('What system do they need?', 'محتاجين سيستم إيه؟')
+        }}</span
         ><textarea
           rows="2"
-          maxlength="500"
+          [attr.maxlength]="f.stage === 'lost' ? 500 : 300"
           [(ngModel)]="lostReason"
           [placeholder]="
-            t('e.g. Chose another CRM, too expensive…', 'مثال: اختار CRM آخر، السعر عالي…')
+            f.stage === 'lost'
+              ? t('e.g. Chose another CRM, too expensive…', 'مثال: اختار CRM آخر، السعر عالي…')
+              : t('e.g. A medical clinic system', 'مثال: سيستم لعيادة طبية')
           "
         ></textarea>
       </label>
@@ -778,11 +816,13 @@
       </button>
       <button
         type="button"
-        class="btn btn--danger"
+        class="btn"
+        [class.btn--danger]="f.stage === 'lost'"
+        [class.btn--dark]="f.stage !== 'lost'"
         [disabled]="saving() || lostReason.trim().length < 2"
         (click)="confirmLost()"
       >
-        {{ t('Mark lost', 'تسجيل خسارة') }}
+        {{ f.stage === 'lost' ? t('Mark lost', 'تسجيل خسارة') : t('Save', 'حفظ') }}
       </button>
     </div>
   </div>

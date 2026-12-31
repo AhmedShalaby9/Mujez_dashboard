@@ -73,7 +73,7 @@ const empty = () => ({
   selector: 'app-brokerage-deals',
   imports: [PersonPicker, FormsModule, DatePipe, DecimalPipe, RouterLink, PhoneInput, DocumentViewer],
   templateUrl: './deals.html',
-  styleUrls: ['../company-ui.scss', './deals.scss'],
+  styleUrls: ['../company-ui.scss', './deals.scss', './deals-pager.scss'],
 })
 export class Deals {
   readonly config = inject(RUNTIME_CONFIG);
@@ -131,6 +131,58 @@ export class Deals {
   agentFilter = signal<string>('');
   search = '';
   page = signal(1);
+  /** Rows per page: 25, 50 or 100 (the server's limit is 100). */
+  per = signal(25);
+  readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / this.per())));
+  readonly from = computed(() => (this.total() ? (this.page() - 1) * this.per() + 1 : 0));
+  readonly to = computed(() => Math.min(this.total(), this.page() * this.per()));
+  readonly nextTo = computed(() => Math.min(this.total(), this.to() + this.per()));
+  /** Page buttons: first, last, current ±1 (and the first/last four near the ends), with gaps. */
+  readonly pageNums = computed(() => {
+    const pages = this.pages(),
+      page = Math.min(this.page(), pages);
+    const set = new Set([1, pages, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pages));
+    if (page <= 3) [2, 3, 4].forEach((n) => n <= pages && set.add(n));
+    if (page >= pages - 2) [pages - 1, pages - 2, pages - 3].forEach((n) => n >= 1 && set.add(n));
+    const ns = [...set].sort((a, b) => a - b);
+    const out: (number | null)[] = [];
+    ns.forEach((n, i) => {
+      if (i && n - ns[i - 1] > 1) out.push(null);
+      out.push(n);
+    });
+    return out;
+  });
+  fmtN(n: number) {
+    return n.toLocaleString('en-US');
+  }
+  goPage(n: number) {
+    const p = Math.min(this.pages(), Math.max(1, n));
+    if (p === this.page()) return;
+    this.page.set(p);
+    void this.reload();
+    try {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      /* ignore */
+    }
+  }
+  /** 25 → 50 → 100 → 25, keeping the first row on screen. */
+  cyclePer() {
+    const first = this.from() || 1;
+    const n = this.per() === 25 ? 50 : this.per() === 50 ? 100 : 25;
+    this.per.set(n);
+    this.page.set(Math.max(1, Math.ceil(first / n)));
+    void this.reload();
+  }
+  /** ← / → change the page on the deals list (not while typing or in the wizard). */
+  @HostListener('document:keydown', ['$event'])
+  pageKeys(e: KeyboardEvent) {
+    const t = (e.target as HTMLElement | null)?.tagName;
+    if (this.dealId || this.step() > 0 || t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const fwd = (e.key === 'ArrowRight') !== this.ar();
+    this.goPage(this.page() + (fwd ? 1 : -1));
+  }
   step = signal(0);
   readonly stepDefs = [
     { n: 1, en: 'Client and deal', ar: 'العميل والصفقة', subEn: 'Lead, client, status', subAr: 'العميل والحالة' },
@@ -371,7 +423,7 @@ export class Deals {
     this.loading.set(true);
     this.error.set('');
     try {
-      const q: Record<string, string> = { page: String(this.page()), limit: '30' };
+      const q: Record<string, string> = { page: String(this.page()), limit: String(this.per()) };
       if (this.statusFilter().length) q['statuses'] = this.statusFilter().join(',');
       if (this.period()) q['period'] = this.period();
       if (this.mine()) q['mine'] = 'true';

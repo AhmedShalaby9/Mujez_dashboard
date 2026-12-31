@@ -867,13 +867,22 @@ export class Deals {
         this.rejected.update((r) => [...r, { kind, fileName: f.name, size: f.size, err: 'size' }]);
         continue;
       }
-      const data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(f);
-      });
-      this.form.documents.push({ kind, fileName: f.name, mimeType: f.type, data, size: f.size });
+      // Shown as a loading row until the file is read and attached.
+      const row = { kind, fileName: f.name, size: f.size };
+      this.reading.update((r) => [...r, row]);
+      try {
+        const data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(f);
+        });
+        this.form.documents.push({ kind, fileName: f.name, mimeType: f.type, data, size: f.size });
+      } catch {
+        this.rejected.update((r) => [...r, { kind, fileName: f.name, size: f.size, err: 'read' }]);
+      } finally {
+        this.reading.update((r) => r.filter((x) => x !== row));
+      }
     }
     this.serr.set(null);
   }
@@ -1018,7 +1027,9 @@ export class Deals {
   newLoc = '';
   readonly nextKind = signal('reservation');
   readonly dragging = signal(false);
-  readonly rejected = signal<{ kind: string; fileName: string; size: number; err: 'size' | 'type' }[]>([]);
+  readonly rejected = signal<{ kind: string; fileName: string; size: number; err: 'size' | 'type' | 'read' }[]>([]);
+  /** Files being read and attached right now (a spinner row each). */
+  readonly reading = signal<{ kind: string; fileName: string; size: number }[]>([]);
   private resetWizard() {
     this.done.set(null);
     this.tried.set(false);
@@ -1084,6 +1095,7 @@ export class Deals {
         none: this.fileCount() < 1,
         contract: this.contractMissing(),
         bad: this.rejected().length > 0,
+        busy: this.reading().length > 0,
         limit: this.form.documents.length > 10 || this.newMb() > 10,
       };
     return {};

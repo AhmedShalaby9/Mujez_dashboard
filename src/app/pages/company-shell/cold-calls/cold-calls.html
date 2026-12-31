@@ -524,7 +524,6 @@
     }
   }
   @if (detail(); as d) {
-    <div class="scrim" (click)="closeDetail()"></div>
     <aside
       class="drawer cold-drawer"
       role="dialog"
@@ -1364,7 +1363,7 @@
           @for (r of rows(); track r.id) {
             <tr
               class="row"
-              [class.row--open]="detail()?.item.id === r.id"
+              [attr.data-st]="rowSel.st(r.id)"
               [class.row--pipeline]="!!r.pipelineStatus"
               (click)="openRow(r)"
             >

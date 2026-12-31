@@ -464,7 +464,7 @@
           </thead>
           <tbody>
             @for (l of leads(); track l.id) {
-              <tr [class.sel]="selected()?.id === l.id" (click)="open(l.id)">
+              <tr [attr.data-st]="rowSel.st(l.id)" (click)="open(l.id)">
                 <td (click)="$event.stopPropagation()">
                   <input
                     type="checkbox"
@@ -610,7 +610,6 @@
 }
 
 @if (selected() || detailLoading() || (detailError() && !newOpen())) {
-  <div class="scrim scrim--light" (click)="closeDrawer()"></div>
   <aside
     class="drawer panel"
     (click)="$event.stopPropagation()"

@@ -1,3 +1,4 @@
+import { RowSelection } from '../../../shared/row-selection';
 import { Pager } from '../../../shared/pager';
 import { EMBEDDED_PANEL } from '../embedded-panel';
 import { PersonPicker } from '../../../shared/person-picker';
@@ -213,6 +214,7 @@ export class Leads {
   @HostListener('document:keydown.escape')
   onEscapeForTagAdd() {
     if (this.tagAddOpenId()) this.closeTagAdd();
+    else if ((this.selected() || this.detailLoading()) && !this.newOpen() && !this.bulkPanel()) this.closeDrawer();
   }
   async addTag(l: SalesLead, raw: string) {
     const tag = raw.trim();
@@ -270,6 +272,8 @@ export class Leads {
     void this.reload();
   }
   readonly selected = signal<SalesLead | null>(null);
+  /** The lime row the drawer belongs to, and the fade after it closes. */
+  readonly rowSel = new RowSelection();
   readonly timeline = signal<SalesActivity[]>([]);
   readonly activityTotal = signal(0);
   readonly activityPage = signal(1);
@@ -449,6 +453,7 @@ export class Leads {
   }
   async open(id: string) {
     const serial = ++this.detailSerial;
+    this.rowSel.select(id);
     this.selected.set(null);
     this.detailLoading.set(true);
     this.detailError.set('');
@@ -517,6 +522,7 @@ export class Leads {
   }
   closeDrawer() {
     this.detailSerial++;
+    this.rowSel.clear();
     this.selected.set(null);
     this.detailLoading.set(false);
     this.detailError.set('');

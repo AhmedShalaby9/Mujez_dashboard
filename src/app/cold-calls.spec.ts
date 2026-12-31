@@ -407,6 +407,15 @@ describe('Cold call follow-ups and team assignment', () => {
     f.detectChanges();
     expect(panel()).toBeNull();
   });
+  it('panel uses the list row for owner and Mark as potential (the history item lacks them)', async () => {
+    const { f, c } = await setup();
+    c.rows.set([{ ...c.rows()[0], owner: 'Salma Fathy', ownerId: 'self', canMarkPotential: true }]);
+    await c.openDetail(c.rows()[0]);
+    f.detectChanges();
+    const panel = f.nativeElement.querySelector('.cold-drawer');
+    expect(panel.querySelector('.cp-dl').textContent).toContain('Salma Fathy');
+    expect(panel.querySelector('.cp-acts').textContent).toContain('Mark as potential');
+  });
   it('shows the next step and links to its tasks, like a lead', async () => {
     const { f, c, request } = await setup(true, true);
     await c.openDetail(c.rows()[0]);

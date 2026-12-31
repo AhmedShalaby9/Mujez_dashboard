@@ -544,7 +544,7 @@
               <span class="cp-mi" dir="ltr">{{ d.item.phone }}</span>
             </div>
           </div>
-          @if (coldMenu(d.item).length) {
+          @if (coldMenu(panelRow()).length) {
             <div class="cp-menuw">
               <button
                 type="button"
@@ -561,14 +561,14 @@
               </button>
               @if (menuOpen()) {
                 <div class="cp-menu" role="menu">
-                  @for (m of coldMenu(d.item); track m) {
+                  @for (m of coldMenu(panelRow()); track m) {
                     <button
                       type="button"
                       role="menuitem"
                       class="cp-mitem"
                       [attr.data-tone]="m === 'revoke' ? 'danger' : null"
                       [disabled]="saving()"
-                      (click)="coldMenuGo(m, d.item)"
+                      (click)="coldMenuGo(m, panelRow())"
                     >
                       {{ m === 'assign' ? t('Assign…', 'إسناد…') : t('Revoke', 'سحب') }}
                     </button>
@@ -596,7 +596,7 @@
         } @else if (d.item.leadId) {
           <div class="cp-note" data-tone="info" role="status">
             <span class="cp-dot"></span><span>{{ t('This cold call was converted to a lead.', 'المكالمة دي اتحوّلت لعميل.') }}</span>
-            @if (d.item.canOpenLead) {
+            @if (panelRow()?.canOpenLead) {
               <a class="cp-nlink" routerLink="/company/leads" [queryParams]="{ leadId: d.item.leadId }">{{ t('Open lead', 'افتح العميل') }}</a>
             }
           </div>
@@ -610,8 +610,8 @@
             {{ t('Call', 'اتصال') }}
           </a>
           <a class="cp-b" [href]="whatsappLink(d.item)" target="_blank" rel="noopener">WhatsApp</a>
-          @if (canManage() && d.item.canMarkPotential && !d.item.pipelineStatus && !d.item.leadId) {
-            <button type="button" class="cp-b" [disabled]="saving()" (click)="markPotential(d.item)">
+          @if (canManage() && panelRow()?.canMarkPotential && !d.item.pipelineStatus && !d.item.leadId) {
+            <button type="button" class="cp-b" [disabled]="saving()" (click)="markPotential(panelRow())">
               {{ t('Mark as potential', 'تعليم كمحتمل') }}
             </button>
           }
@@ -676,7 +676,7 @@
                 <div class="cp-f"><dt>{{ t('Phone', 'الهاتف') }}</dt><dd class="mono" dir="ltr">{{ d.item.phone }}</dd></div>
                 <div class="cp-f"><dt>{{ t('Project', 'المشروع') }}</dt><dd>{{ d.item.project || '—' }}</dd></div>
                 <div class="cp-f"><dt>{{ t('Source', 'المصدر') }}</dt><dd>{{ d.item.source || '—' }}</dd></div>
-                <div class="cp-f"><dt>{{ t('Assigned to', 'مسند إلى') }}</dt><dd>{{ d.item.owner || t('Unassigned', 'بدون إسناد') }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Assigned to', 'مسند إلى') }}</dt><dd>{{ panelRow()?.owner || t('Unassigned', 'بدون إسناد') }}</dd></div>
                 <div class="cp-f"><dt>{{ t('Last outcome', 'آخر نتيجة') }}</dt><dd>{{ outcomeLabel(d.item.outcome) }}</dd></div>
                 <div class="cp-f"><dt>{{ t('Next callback', 'المعاودة القادمة') }}</dt><dd>{{ d.item.followUpAt ? date(d.item.followUpAt) : '—' }}</dd></div>
               </dl>

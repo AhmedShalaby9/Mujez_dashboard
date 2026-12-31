@@ -463,7 +463,7 @@ describe('deals pager', () => {
     (el.querySelector('.pg-next') as HTMLButtonElement).click();
     await f.whenStable();
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ page: '5', limit: '25' }));
-    c.cyclePer();
+    (el.querySelector('.pg-per') as HTMLButtonElement).click();
     await f.whenStable();
     // 101st row stays on screen: 50 per page → page 3.
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ page: '3', limit: '50' }));

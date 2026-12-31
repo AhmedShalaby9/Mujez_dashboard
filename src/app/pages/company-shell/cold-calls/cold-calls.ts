@@ -1,3 +1,4 @@
+import { Pager } from '../../../shared/pager';
 import { PersonPicker } from '../../../shared/person-picker';
 import { Component, HostListener, computed, inject, output, signal } from '@angular/core';
 import { EMBEDDED_PANEL } from '../embedded-panel';
@@ -26,7 +27,7 @@ type ImportSheet = {
 
 @Component({
   selector: 'app-cold-calls',
-  imports: [PersonPicker, FormsModule, RouterLink, VoiceNote],
+  imports: [Pager, PersonPicker, FormsModule, RouterLink, VoiceNote],
   templateUrl: './cold-calls.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

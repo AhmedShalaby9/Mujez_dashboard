@@ -546,20 +546,7 @@
           }}
         </section>
       }
-      <div class="office-pagination">
-        <span>{{ total() }} · {{ t('Page', 'صفحة') }} {{ page() }}</span>
-        <div class="office-actions">
-          <button class="btn" [disabled]="loading() || page() === 1" (click)="paginate(-1)">
-            {{ t('Previous', 'السابق') }}</button
-          ><button
-            class="btn"
-            [disabled]="loading() || page() * 24 >= total()"
-            (click)="paginate(1)"
-          >
-            {{ t('Next', 'التالي') }}
-          </button>
-        </div>
-      </div>
+      <app-pager [page]="page()" [total]="total()" [per]="24" [ar]="ar()" [disabled]="loading()" (go)="paginate($event - page())" />
     }
   }
 </div>

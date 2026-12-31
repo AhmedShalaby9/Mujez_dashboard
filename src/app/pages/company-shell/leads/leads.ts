@@ -1,3 +1,4 @@
+import { Pager } from '../../../shared/pager';
 import { EMBEDDED_PANEL } from '../embedded-panel';
 import { PersonPicker } from '../../../shared/person-picker';
 import { CompactAmountDirective } from '../../../compact-amount.directive';
@@ -38,7 +39,7 @@ import { VoiceNote } from '../../../shared/voice-note';
 import { VoiceRecorder, clock } from '../../../shared/voice-recorder';
 @Component({
   selector: 'app-leads',
-  imports: [PersonPicker, CompactAmountDirective, PhoneInput, FormsModule, VoiceNote],
+  imports: [Pager, PersonPicker, CompactAmountDirective, PhoneInput, FormsModule, VoiceNote],
   templateUrl: './leads.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

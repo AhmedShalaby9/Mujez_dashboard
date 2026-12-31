@@ -1,3 +1,4 @@
+import { Pager } from '../../../shared/pager';
 import { PersonPicker } from '../../../shared/person-picker';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -20,7 +21,7 @@ const emptyRow = (): EntryRow => ({ userId: '', amount: '', note: '' });
 
 @Component({
   selector: 'app-deal-commissions',
-  imports: [PersonPicker, FormsModule, DatePipe, CompactAmountDirective],
+  imports: [Pager, PersonPicker, FormsModule, DatePipe, CompactAmountDirective],
   templateUrl: './deal-commissions.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
@@ -29,6 +30,7 @@ const emptyRow = (): EntryRow => ({ userId: '', amount: '', note: '' });
   ],
 })
 export class DealCommissions {
+  readonly pageLimit = LIMIT;
   readonly ui = inject(CompanyUiState);
   private readonly api = inject(DealCommissionsApi);
   private readonly route = inject(ActivatedRoute);

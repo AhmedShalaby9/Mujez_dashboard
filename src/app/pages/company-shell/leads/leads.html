@@ -595,25 +595,7 @@
           <strong>{{ t('No leads match these filters.', 'لا يوجد عملاء مطابقون.') }}</strong>
         </div>
       }
-      <div class="pager">
-        <span>{{ leads().length }} / {{ total() }} · {{ t('Page', 'صفحة') }} {{ page() }}</span>
-        <button
-          type="button"
-          class="btn btn--sm"
-          [disabled]="loading() || page() === 1"
-          (click)="reload(page() - 1)"
-        >
-          {{ t('Previous', 'السابق') }}
-        </button>
-        <button
-          type="button"
-          class="btn btn--sm"
-          [disabled]="loading() || page() * pageSize >= total()"
-          (click)="reload(page() + 1)"
-        >
-          {{ t('Next', 'التالي') }}
-        </button>
-      </div>
+      <app-pager [page]="page()" [total]="total()" [per]="pageSize" [ar]="ar()" [disabled]="loading()" (go)="reload($event)" />
     </section>
     @if (loading()) {
       <p class="muted" role="status">{{ t('Loading leads…', 'جار تحميل العملاء…') }}</p>

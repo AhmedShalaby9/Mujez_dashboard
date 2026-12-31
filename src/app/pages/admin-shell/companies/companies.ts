@@ -1,3 +1,4 @@
+import { Pager } from '../../../shared/pager';
 import { compactMajor, compactNumber } from '../../../compact-numbers';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -438,11 +439,12 @@ const PAGE_SIZE = 8;
 
 @Component({
   selector: 'app-companies',
-  imports: [FormsModule],
+  imports: [Pager, FormsModule],
   templateUrl: './companies.html',
   styleUrls: ['../admin-ui.scss', '../admin-table.scss', './companies.scss'],
 })
 export class Companies {
+  readonly pageSize = PAGE_SIZE;
   authDefaults() {
     return this.auth.request('/admin/api/v1/platform-defaults');
   }
@@ -850,14 +852,6 @@ export class Companies {
     return this.sorted().slice(start, start + PAGE_SIZE);
   });
 
-  readonly pagerText = computed(() => {
-    const total = this.sorted().length;
-    if (total === 0) return this.L().pager(0, 0, 0);
-    const p = Math.min(this.page(), this.totalPages());
-    const from = (p - 1) * PAGE_SIZE + 1;
-    const to = Math.min(p * PAGE_SIZE, total);
-    return this.L().pager(from, to, total);
-  });
 
   typeLabel(t: CompanyType): string {
     return TYPE_LABEL[this.lang()][t];
@@ -1048,13 +1042,7 @@ export class Companies {
     }
   }
 
-  prevPage(): void {
-    this.page.set(Math.max(1, this.page() - 1));
-  }
 
-  nextPage(): void {
-    this.page.set(Math.min(this.totalPages(), this.page() + 1));
-  }
 
   readonly successManagers = signal<Array<{ id: string; name: string }>>([]);
   async assignManager(c: Company, id: string) {

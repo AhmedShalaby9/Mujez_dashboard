@@ -1,3 +1,4 @@
+import { Pager } from '../../../shared/pager';
 import { compactMoney, compactMajor, parseCompactAmount } from '../../../compact-numbers';
 import { FormsModule } from '@angular/forms';
 import { SubscriptionsApi } from '../../../subscriptions-api.service';
@@ -273,11 +274,12 @@ const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-subscriptions',
-  imports: [FormsModule],
+  imports: [Pager, FormsModule],
   templateUrl: './subscriptions.html',
   styleUrls: ['../admin-ui.scss', '../admin-table.scss', './subscriptions.scss'],
 })
 export class Subscriptions {
+  readonly pageSize = PAGE_SIZE;
   private readonly ui = inject(AdminUiState);
   private readonly route = inject(ActivatedRoute);
 
@@ -555,14 +557,6 @@ export class Subscriptions {
     return this.sorted().slice(start, start + PAGE_SIZE);
   });
 
-  readonly pagerText = computed(() => {
-    const total = this.sorted().length;
-    if (total === 0) return this.L().pager(0, 0, 0);
-    const p = Math.min(this.page(), this.totalPages());
-    const from = (p - 1) * PAGE_SIZE + 1;
-    const to = Math.min(p * PAGE_SIZE, total);
-    return this.L().pager(from, to, total);
-  });
 
   isPlanAvailable(key: Plan) {
     return this.activePlans().some((p) => p.key === key);
@@ -815,13 +809,7 @@ export class Subscriptions {
     }
   }
 
-  prevPage(): void {
-    this.page.set(Math.max(1, this.page() - 1));
-  }
 
-  nextPage(): void {
-    this.page.set(Math.min(this.totalPages(), this.page() + 1));
-  }
 
   openView(s: Subscription): void {
     this.viewing.set(s);

@@ -28,6 +28,8 @@ export interface SalesLead {
   campaign: string | null;
   stage: SalesStage;
   lostReason: string | null;
+  /** What they need when it is not a real estate CRM (e.g. a medical clinic system). */
+  otherNeed?: string | null;
   notes: string | null;
   ownerId: string | null;
   ownerName: string | null;

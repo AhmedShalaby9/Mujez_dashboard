@@ -1092,7 +1092,7 @@
                       <button type="button" class="nd-chip" [attr.aria-pressed]="nextKind() === k" (click)="nextKind.set(k)">{{ kindName(k) }}</button>
                     }
                   </div>
-                  @if (oldDocs().length || form.documents.length || rejected().length) {
+                  @if (oldDocs().length || form.documents.length || rejected().length || reading().length) {
                     <div class="nd-tablew">
                       <table class="nd-table">
                         <thead>
@@ -1120,6 +1120,16 @@
                               <td class="nd-end"><button type="button" class="dd-ghost" (click)="removeFile($index)">{{ t('Remove', 'إزالة') }}</button></td>
                             </tr>
                           }
+                          @for (x of reading(); track $index) {
+                            <tr class="nd-reading" aria-busy="true">
+                              <td><span class="nd-fn"><span class="nd-ext">{{ ext(x.fileName) }}</span><b>{{ x.fileName }}</b></span></td>
+                              <td><span class="dd-pill nd-pill--grey">{{ kindName(x.kind) }}</span></td>
+                              <td>
+                                <span class="nd-loading"><span class="nd-spin" aria-hidden="true"></span>{{ t('Uploading…', 'جارٍ الرفع…') }}</span>
+                              </td>
+                              <td></td>
+                            </tr>
+                          }
                           @for (x of rejected(); track $index) {
                             <tr>
                               <td><span class="nd-fn"><span class="nd-ext nd-ext--bad">{{ ext(x.fileName) }}</span><b>{{ x.fileName }}</b></span></td>
@@ -1128,7 +1138,9 @@
                                 {{
                                   x.err === 'type'
                                     ? t('This type isn’t allowed · use PDF, Word, PNG or JPG', 'هذه الصيغة غير مسموحة · استخدم PDF أو Word أو PNG أو JPG')
-                                    : t('Too large · 5 MB max', 'كبير جدًا · الحد 5 ميجا')
+                                    : x.err === 'read'
+                                      ? t('Couldn’t read this file · try again', 'تعذّرت قراءة الملف · حاول مجددًا')
+                                      : t('Too large · 5 MB max', 'كبير جدًا · الحد 5 ميجا')
                                 }}
                               </td>
                               <td class="nd-end"><button type="button" class="dd-ghost" (click)="removeRejected($index)">{{ t('Remove', 'إزالة') }}</button></td>
@@ -1148,6 +1160,9 @@
                       </span>
                     }
                   </div>
+                  @if (reading().length) {
+                    <div class="nd-ban">{{ t('Wait for the files to finish uploading.', 'انتظر حتى ينتهي رفع الملفات.') }}</div>
+                  }
                   @if (tried() && rejected().length) {
                     <div class="nd-ban nd-ban--bad">{{ t('Remove the file that failed before you continue.', 'أزل الملف المرفوض قبل المتابعة.') }}</div>
                   }

@@ -64,6 +64,16 @@ export class Leads {
   readonly canManageTasks = computed(
     () => this.auth.user()?.permissions.includes('tasks.manage') ?? false,
   );
+  readonly canSchedule = computed(
+    () => this.auth.user()?.permissions.includes('calendar.manage') ?? false,
+  );
+  /** Schedule: a new calendar meeting with this lead already picked (a task if no calendar access). */
+  scheduleMeeting() {
+    const id = this.selected()?.id;
+    if (!id) return;
+    if (!this.canSchedule()) return this.goTasks(true);
+    void this.router?.navigate(['/company/calendar'], { queryParams: { new: 'meeting', leadId: id } });
+  }
   readonly canMarketing = computed(
     () => this.auth.user()?.permissions.includes('marketing.read') ?? false,
   );

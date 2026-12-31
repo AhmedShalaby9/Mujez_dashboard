@@ -107,6 +107,15 @@ export class ColdCalls {
   readonly detail = signal<any>(null);
   /** The lime row the drawer belongs to, and the fade after it closes. */
   readonly rowSel = new RowSelection();
+  /** The row the panel was opened from (the history endpoint's item lacks owner and permission flags). */
+  private openedRow: any = null;
+  /** Panel item: the list row (owner, canMarkPotential, canOpenLead…) overlaid with the fresh detail. */
+  readonly panelRow = computed(() => {
+    const d = this.detail();
+    if (!d) return null;
+    const row = this.rows().find((r: any) => r.id === d.item.id) ?? (this.openedRow?.id === d.item.id ? this.openedRow : {});
+    return { ...row, ...d.item };
+  });
   // ---- side panel v2: tabs, docked composer, ⋯ menu ----
   readonly ar = computed(() => this.ui.lang() === 'ar');
   readonly panelTab = signal<'overview' | 'activity' | 'tasks'>('overview');
@@ -474,6 +483,7 @@ export class ColdCalls {
     }
     this.menuOpen.set(false);
     if (row?.id) this.rowSel.select(row.id);
+    this.openedRow = row;
     this.historyLoading.set(true);
     this.error.set('');
     this.notice.set('');

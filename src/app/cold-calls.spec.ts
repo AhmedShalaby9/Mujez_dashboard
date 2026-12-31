@@ -360,6 +360,10 @@ describe('Cold call follow-ups and team assignment', () => {
     await c.openDetail(c.rows()[0]);
     f.detectChanges();
     const panel = f.nativeElement.querySelector('.cold-drawer');
+    // The composer is docked closed; opening it shows the one comment box.
+    expect(panel.querySelectorAll('textarea').length).toBe(0);
+    panel.querySelector('.cp-cbar').click();
+    f.detectChanges();
     expect(panel.querySelectorAll('textarea').length).toBe(1);
     expect(panel.querySelector('.composer')).toBeNull();
     c.setActivityMode('comment');
@@ -513,6 +517,7 @@ describe('Cold calls that go back to their manager', () => {
       return { items: [], total: 0 };
     });
     await c.openDetail({ id: 'cold-1' } as any);
+    c.panelTab.set('activity');
     f.detectChanges();
     const text = f.nativeElement.textContent;
     expect(text).toContain('Before it came back');

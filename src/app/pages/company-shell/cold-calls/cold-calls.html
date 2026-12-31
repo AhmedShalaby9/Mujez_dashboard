@@ -524,304 +524,207 @@
     }
   }
   @if (detail(); as d) {
-    <aside
-      class="drawer cold-drawer"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cold-history-title"
-    >
-      <div class="drawer__head">
-        <div class="drawer__title">
-          <span class="drawer__name" id="cold-history-title">{{ d.item.name }}</span>
-          <span class="muted">
-            <span dir="ltr">{{ d.item.phone }}</span> · {{ outcomeLabel(d.item.outcome) }}
-            @if (d.item.project) {
-              · {{ t('Project', 'المشروع') }}: {{ d.item.project }}
-            }
-            @if (d.item.source) {
-              · {{ t('Source', 'المصدر') }}: {{ d.item.source }}
-            }
+    <aside class="cp cold-drawer" [attr.dir]="ar() ? 'rtl' : 'ltr'" role="dialog" aria-modal="true" aria-labelledby="cold-history-title">
+      <div class="cp-top">
+        <div class="cp-hd">
+          <span class="cp-av cp-av-c" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path>
+            </svg>
           </span>
-        </div>
-        <button
-          type="button"
-          class="x"
-          [disabled]="saving()"
-          (click)="closeDetail()"
-          [attr.aria-label]="t('Close', 'إغلاق')"
-        >
-          ×
-        </button>
-      </div>
-      <div class="drawer__body" (scroll)="historyScrolled($event)">
-        @if (embedded && error()) {
-          <p class="note note--bad" role="alert">{{ error() }}</p>
-        }
-        @if (embedded && notice()) {
-          <p class="note" role="status">{{ notice() }}</p>
-        }
-        @if (error()) {
-          <p class="note note--bad" role="alert">{{ error() }}</p>
-        }
-        @if (notice()) {
-          <p class="note" role="status">{{ notice() }}</p>
-        }
-        <div class="quick">
-          <a class="btn btn--dark" [href]="'tel:' + d.item.phone">{{ t('Call', 'اتصال') }}</a>
-          <a class="btn" [href]="whatsappLink(d.item)" target="_blank" rel="noopener">WhatsApp</a>
-        </div>
-        @if (d.item.pipelineStatus) {
-          <p class="pipe-note" role="status">
-            <span class="pipe-badge">{{ t('On pipeline', 'في الـPipeline') }}</span>
-            {{
-              t(
-                'Marked as potential and moved to the pipeline as ',
-                'تم تحديده كمحتمل ونقله للـPipeline باعتباره '
-              )
-            }}<strong>{{ pipelineStatusLabel(d.item.pipelineStatus) }}</strong
-            >. {{ t('It stays a cold call.', 'ويظل كولد كول.') }}
-            <a routerLink="/company/pipeline">{{ t('Open pipeline', 'فتح الـPipeline') }}</a>
-          </p>
-        }
-        @if (canManage()) {
-          <div class="actions mode-tabs">
-            @if (!d.item.leadId && !d.item.pipelineStatus) {
-              <button
-                type="button"
-                class="btn"
-                [class.btn--dark]="activityMode === 'call'"
-                (click)="setActivityMode('call')"
-                [disabled]="saving()"
-              >
-                {{ t('Log call', 'تسجيل مكالمة') }}
-              </button>
-              <button
-                type="button"
-                class="btn"
-                [class.btn--dark]="activityMode === 'follow_up'"
-                (click)="setActivityMode('follow_up')"
-                [disabled]="saving()"
-              >
-                {{ t('Reschedule callback', 'تعديل موعد المتابعة') }}
-              </button>
-            }
-            <button
-              type="button"
-              class="btn"
-              [class.btn--dark]="activityMode === 'comment'"
-              (click)="setActivityMode('comment')"
-              [disabled]="saving()"
-            >
-              {{ t('Comment', 'تعليق') }}
-            </button>
-          </div>
-          <div class="import-fields">
-            @if (activityMode === 'call') {
-              <label class="field"
-                ><span>{{ t('Call outcome', 'نتيجة المكالمة') }}</span
-                ><select
-                  [(ngModel)]="callOutcome"
-                  (ngModelChange)="outcomeChanged()"
-                  [disabled]="saving()"
-                >
-                  @for (o of outcomes; track o.key) {
-                    <option [value]="o.key">{{ t(o.en, o.ar) }}</option>
-                  }
-                </select></label
-              >
-            }
-            @if (activityMode !== 'comment') {
-              <label class="field"
-                ><span>{{
-                  t('Next callback — Cairo time', 'المتابعة القادمة — بتوقيت القاهرة')
-                }}</span
-                ><input
-                  type="datetime-local"
-                  [(ngModel)]="followUpAt"
-                  [disabled]="
-                    saving() ||
-                    (activityMode === 'call' &&
-                      ['not_interested', 'closed_outside', 'wrong_number'].includes(callOutcome))
-                  "
-                /><small>{{
-                  t(
-                    'Required for Callback requested. A new call replaces the previous callback appointment.',
-                    'مطلوب عند طلب إعادة الاتصال. تسجيل مكالمة جديدة يستبدل موعد المتابعة السابق.'
-                  )
-                }}</small></label
-              >
-            }
-            <label class="field note-field"
-              ><span>{{
-                activityMode === 'call' && callOutcome === 'answered'
-                  ? t('What did the contact say? (required)', 'العميل قال إيه؟ (مطلوب)')
-                  : activityMode === 'comment'
-                    ? t('Comment', 'تعليق')
-                    : t('Comment (optional)', 'تعليق (اختياري)')
-              }}</span
-              ><textarea
-                [(ngModel)]="notes"
-                maxlength="2000"
-                rows="3"
-                [disabled]="saving()"
-                [placeholder]="
-                  activityMode === 'call' && callOutcome === 'answered'
-                    ? t(
-                        'e.g. Interested in a 2-bedroom in New Cairo, budget 5M, call back after Eid',
-                        'مثلًا: مهتم بشقة غرفتين في التجمع، ميزانيته 5 مليون، نكلمه بعد العيد'
-                      )
-                    : ''
-                "
-              ></textarea>
-            </label>
-          </div>
-          @if (voice.recording()) {
-            <div class="rec" role="status">
-              <span class="rec__dot" aria-hidden="true"></span>
-              <span class="rec__time"
-                >{{ t('Recording', 'جار التسجيل') }} {{ clock(voice.seconds()) }}</span
-              >
-              <button type="button" class="btn btn--sm" (click)="voice.cancel()">
-                {{ t('Cancel', 'إلغاء') }}
-              </button>
-              <button type="button" class="btn btn--sm btn--dark" (click)="sendVoice()">
-                {{ t('Send', 'إرسال') }}
-              </button>
-            </div>
-          } @else {
-            <div class="actions">
-              <button
-                type="button"
-                class="btn btn--dark"
-                (click)="saveActivity()"
-                [disabled]="
-                  saving() ||
-                  (activityMode === 'follow_up' && !followUpAt) ||
-                  (activityMode === 'comment' && !notes.trim())
-                "
-              >
-                {{
-                  activityMode === 'comment'
-                    ? t('Save comment', 'حفظ التعليق')
-                    : t('Save activity', 'حفظ المتابعة')
-                }}
-              </button>
-              @if (canRecord) {
-                <button
-                  type="button"
-                  class="btn mic-btn"
-                  [disabled]="saving()"
-                  [attr.aria-label]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-                  [title]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-                  (click)="startVoice()"
-                >
-                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                    <path
-                      fill="currentColor"
-                      d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"
-                    />
-                  </svg>
-                  {{ t('Voice comment', 'تعليق صوتي') }}
-                </button>
+          <div class="cp-id">
+            <div class="cp-name"><b id="cold-history-title">{{ d.item.name }}</b></div>
+            <div class="cp-meta">
+              @if (d.item.project) {
+                <span class="cp-mi">{{ d.item.project }}</span>
               }
-              @if (activityMode === 'follow_up' && d.item.followUpAt) {
-                <button
-                  type="button"
-                  class="btn"
-                  (click)="saveActivity(true)"
-                  [disabled]="saving()"
-                >
-                  {{ t('Cancel scheduled callback', 'إلغاء موعد المتابعة') }}
-                </button>
+              @if (d.item.source) {
+                <span class="cp-mi">{{ d.item.source }}</span>
+              }
+              <span class="cp-mi" dir="ltr">{{ d.item.phone }}</span>
+            </div>
+          </div>
+          @if (coldMenu(d.item).length) {
+            <div class="cp-menuw">
+              <button
+                type="button"
+                class="cp-ib"
+                [attr.aria-expanded]="menuOpen()"
+                [attr.aria-label]="t('More actions', 'إجراءات أخرى')"
+                (click)="menuOpen.set(!menuOpen())"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <circle cx="5" cy="12" r="2"></circle>
+                  <circle cx="12" cy="12" r="2"></circle>
+                  <circle cx="19" cy="12" r="2"></circle>
+                </svg>
+              </button>
+              @if (menuOpen()) {
+                <div class="cp-menu" role="menu">
+                  @for (m of coldMenu(d.item); track m) {
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="cp-mitem"
+                      [attr.data-tone]="m === 'revoke' ? 'danger' : null"
+                      [disabled]="saving()"
+                      (click)="coldMenuGo(m, d.item)"
+                    >
+                      {{ m === 'assign' ? t('Assign…', 'إسناد…') : t('Revoke', 'سحب') }}
+                    </button>
+                  }
+                </div>
               }
             </div>
           }
-        }
-        @if (canReadTasks() && !d.item.leadId) {
-          <div class="latest-comment next-step">
-            <span class="sect__label">{{ t('NEXT STEP', 'الخطوة التالية') }}</span>
-            @if (nextColdTask(); as nt) {
-              <span class="note-text"
-                >{{ taskTitle(nt) }} · {{ taskDay(nt.dueDate) }} ·
-                {{ nt.assignee?.name || t('Unassigned', 'دون مسؤول') }}</span
-              >
-            } @else {
-              <span class="sub">{{
-                t('No open task for this cold call.', 'لا توجد مهمة مفتوحة لهذه المكالمة.')
-              }}</span>
+          <button type="button" class="cp-ib" [disabled]="saving()" (click)="closeDetail()" [attr.aria-label]="t('Close', 'إغلاق')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18"></path>
+            </svg>
+          </button>
+        </div>
+
+        @if (error()) {
+          <div class="cp-note" data-tone="err" role="alert"><span class="cp-dot"></span><span>{{ error() }}</span></div>
+        } @else if (notice()) {
+          <div class="cp-note" data-tone="ok" role="status">
+            <span class="cp-dot"></span><span>{{ notice() }}</span>
+            @if (leadId()) {
+              <a class="cp-nlink" [routerLink]="'/company/leads'" [queryParams]="{ leadId: leadId() }">{{ t('Open lead', 'افتح العميل') }}</a>
             }
-            <div class="next-step__btns">
-              <a
-                class="link"
-                [routerLink]="['/company/tasks']"
-                [queryParams]="{ coldCallId: d.item.id }"
-                >{{ t('Linked tasks', 'المهام المرتبطة') }} ({{ coldTaskTotal() }})</a
-              >
-              @if (canManageTasks()) {
-                <a
-                  class="link"
-                  [routerLink]="['/company/tasks']"
-                  [queryParams]="{ coldCallId: d.item.id, new: '1' }"
-                  >{{ t('Add task', 'إضافة مهمة') }}</a
+          </div>
+        } @else if (d.item.leadId) {
+          <div class="cp-note" data-tone="info" role="status">
+            <span class="cp-dot"></span><span>{{ t('This cold call was converted to a lead.', 'المكالمة دي اتحوّلت لعميل.') }}</span>
+            @if (d.item.canOpenLead) {
+              <a class="cp-nlink" routerLink="/company/leads" [queryParams]="{ leadId: d.item.leadId }">{{ t('Open lead', 'افتح العميل') }}</a>
+            }
+          </div>
+        }
+
+        <div class="cp-acts">
+          <a class="cp-b cp-b1" [href]="'tel:' + d.item.phone">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path>
+            </svg>
+            {{ t('Call', 'اتصال') }}
+          </a>
+          <a class="cp-b" [href]="whatsappLink(d.item)" target="_blank" rel="noopener">WhatsApp</a>
+          @if (canManage() && d.item.canMarkPotential && !d.item.pipelineStatus && !d.item.leadId) {
+            <button type="button" class="cp-b" [disabled]="saving()" (click)="markPotential(d.item)">
+              {{ t('Mark as potential', 'تعليم كمحتمل') }}
+            </button>
+          }
+        </div>
+
+        <div class="cp-tabs" role="tablist">
+          <button type="button" role="tab" class="cp-tab" [attr.aria-selected]="panelTab() === 'overview'" (click)="panelTab.set('overview')">
+            {{ t('Overview', 'نظرة عامة') }}
+          </button>
+          <button type="button" role="tab" class="cp-tab" [attr.aria-selected]="panelTab() === 'activity'" (click)="panelTab.set('activity')">
+            {{ t('Activity', 'النشاط') }}<i class="cp-n">{{ d.total }}</i>
+          </button>
+          @if (canReadTasks() && !d.item.leadId) {
+            <button type="button" role="tab" class="cp-tab" [attr.aria-selected]="panelTab() === 'tasks'" (click)="panelTab.set('tasks')">
+              {{ t('Tasks', 'المهام') }}<i class="cp-n">{{ coldTaskTotal() }}</i>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="cp-body" (scroll)="panelTab() === 'activity' && historyScrolled($event)">
+        @if (panelTab() === 'overview') {
+          <div class="cp-stack">
+            @if (d.item.pipelineStatus) {
+              <div class="cp-pipe" role="status">
+                <span class="cp-pb">{{ t('On pipeline', 'في الـ pipeline') }}</span>
+                <span class="cp-pt"
+                  ><b>{{ pipelineStatusLabel(d.item.pipelineStatus) }}</b
+                  ><small>{{ t('It stays a cold call', 'هيفضل مكالمة باردة') }}</small></span
                 >
-              }
-            </div>
+                <a class="cp-plink" routerLink="/company/pipeline">{{ t('Open pipeline', 'افتح الـ pipeline') }} <span class="cp-arw">→</span></a>
+              </div>
+            }
+
+            @if (canReadTasks() && !d.item.leadId) {
+              <section class="cp-sec cp-next next-step" [attr.data-has]="!!nextColdTask()">
+                <div class="cp-lbl">{{ t('Next step', 'الخطوة التالية') }}</div>
+                @if (nextColdTask(); as nt) {
+                  <a class="cp-task" [routerLink]="['/company/tasks']" [queryParams]="{ coldCallId: d.item.id }">
+                    <span class="cp-chk"></span>
+                    <span
+                      ><b>{{ taskTitle(nt) }}</b
+                      ><small>{{ nt.assignee?.name || t('Unassigned', 'دون مسؤول') }}</small></span
+                    >
+                    <i class="cp-due" [attr.data-late]="nt.overdue">{{ taskDay(nt.dueDate) }}</i>
+                  </a>
+                } @else {
+                  <div class="cp-empty">{{ t('No open task for this cold call.', 'لا توجد مهمة مفتوحة لهذه المكالمة.') }}</div>
+                }
+                <div class="cp-links">
+                  <button type="button" (click)="panelTab.set('tasks')">{{ t('Linked tasks', 'المهام المرتبطة') }} ({{ coldTaskTotal() }})</button>
+                  @if (canManageTasks()) {
+                    <a [routerLink]="['/company/tasks']" [queryParams]="{ coldCallId: d.item.id, new: '1' }">{{ t('Add task', 'إضافة مهمة') }}</a>
+                  }
+                </div>
+              </section>
+            }
+
+            <section class="cp-sec">
+              <div class="cp-lbl">{{ t('Details', 'البيانات') }}</div>
+              <dl class="cp-dl">
+                <div class="cp-f"><dt>{{ t('Phone', 'الهاتف') }}</dt><dd class="mono" dir="ltr">{{ d.item.phone }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Project', 'المشروع') }}</dt><dd>{{ d.item.project || '—' }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Source', 'المصدر') }}</dt><dd>{{ d.item.source || '—' }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Assigned to', 'مسند إلى') }}</dt><dd>{{ d.item.owner || t('Unassigned', 'بدون إسناد') }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Last outcome', 'آخر نتيجة') }}</dt><dd>{{ outcomeLabel(d.item.outcome) }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Next callback', 'المعاودة القادمة') }}</dt><dd>{{ d.item.followUpAt ? date(d.item.followUpAt) : '—' }}</dd></div>
+              </dl>
+            </section>
+
+            @if (latestComment(); as latest) {
+              <section class="cp-sec cp-quote latest-comment">
+                <div class="cp-lbl">{{ t('Latest comment', 'آخر تعليق') }}</div>
+                <p>“{{ latest.notes }}”</p>
+                <small>{{ latest.actor || t('System', 'النظام') }} · {{ date(latest.createdAt) }}</small>
+              </section>
+            }
           </div>
         }
-        @if (latestComment(); as latest) {
-          <div class="latest-comment">
-            <span class="sect__label">{{ t('LATEST COMMENT', 'آخر تعليق') }}</span>
-            <span class="note-text">{{ latest.notes }}</span>
-            <span class="sub"
-              >{{ latest.actor || t('System', 'النظام') }} · {{ date(latest.createdAt) }}</span
-            >
-          </div>
-        }
-        <div class="sect">
-          <span class="sect__label">{{ t('ACTIVITY', 'النشاط') }}</span>
-          <div class="tl">
+
+        @if (panelTab() === 'activity') {
+          <div class="cp-tl">
             @for (a of d.history; track a.id; let i = $index) {
               @if (a.previous && !d.history[i - 1]?.previous) {
-                <p class="tl__divider">
-                  {{ t('Before it came back · managers only', 'قبل ما ترجع · للمديرين فقط') }}
-                </p>
+                <div class="cp-div"><span>{{ t('Before it came back · managers only', 'قبل ما ترجع · للمديرين فقط') }}</span></div>
               }
-              <article class="tl__row" [class]="'tl__row tl__row--' + tone(a.kind)">
-                <span class="tl__icon" aria-hidden="true"></span>
-                <div class="tl__card">
-                  <div class="tl__head">
-                    <span class="tl__title">{{ activityLabel(a.kind) }}</span>
+              <div class="cp-ev">
+                <span class="cp-evi" [attr.data-tone]="a.details?.voiceNoteId ? 'voice' : tone(a.kind)" aria-hidden="true">{{
+                  evIcon(a.details?.voiceNoteId ? 'voice' : tone(a.kind))
+                }}</span>
+                <div class="cp-evb">
+                  <div class="cp-evh">
+                    <b>{{ activityLabel(a.kind) }}</b>
                     @if (a.outcome) {
-                      <span class="tl__chip">{{ outcomeLabel(a.outcome) }}</span>
+                      <i class="cp-out" [style.background]="outcomeColor(a.outcome) + '22'">{{ outcomeLabel(a.outcome) }}</i>
                     }
-                    <time class="tl__time">{{ date(a.createdAt) }}</time>
+                    <time>{{ date(a.createdAt) }}</time>
                   </div>
-                  @if (a.notes) {
-                    <span class="tl__text">{{ a.notes }}</span>
-                  }
-                  @if (a.details?.voiceNoteId) {
-                    <app-voice-note
-                      [path]="voicePath(d.item.id, a)"
-                      [durationMs]="a.details?.durationMs"
-                      [ar]="t('en', 'ar') === 'ar'"
-                    />
-                  }
                   @if (a.kind === 'assigned' && a.details?.distribution) {
-                    <span class="tl__meta">
+                    <div class="cp-evd" dir="auto">
                       {{ a.details.ownerName }}
                       @if (a.details.teamName) {
                         ({{ a.details.teamName }})
                       }
                       · {{ t('Until', 'حتى') }} {{ date(a.details.expiresAt) }}
-                    </span>
+                    </div>
                   } @else if (a.kind === 'assigned' && a.details?.ownerName) {
-                    <span class="tl__meta">
-                      {{ a.details.previousOwnerName || t('Unassigned', 'بدون إسناد') }} →
-                      {{ a.details.ownerName }}
-                    </span>
+                    <div class="cp-evd" dir="auto">
+                      {{ a.details.previousOwnerName || t('Unassigned', 'بدون إسناد') }} → {{ a.details.ownerName }}
+                    </div>
                   }
                   @if (a.kind === 'unassigned') {
-                    <span class="tl__meta">
+                    <div class="cp-evd" dir="auto">
                       {{ a.details?.previousOwnerName }} ·
                       {{
                         a.details?.reason === 'expired'
@@ -833,35 +736,195 @@
                       @if (a.details?.returnedToName) {
                         → {{ a.details.returnedToName }}
                       }
-                    </span>
+                    </div>
                   }
                   @if (a.kind === 'follow_up' && !a.followUpAt) {
-                    <span class="tl__meta">{{
-                      t('Callback canceled', 'تم إلغاء موعد المتابعة')
-                    }}</span>
+                    <div class="cp-evd">{{ t('Callback canceled', 'تم إلغاء موعد المتابعة') }}</div>
                   }
                   @if (a.followUpAt) {
-                    <span class="tl__meta"
-                      >{{ t('Callback', 'متابعة') }}: {{ date(a.followUpAt) }}</span
-                    >
+                    <div class="cp-evd">{{ t('Callback', 'متابعة') }}: {{ date(a.followUpAt) }} · {{ t('Cairo time', 'بتوقيت القاهرة') }}</div>
                   }
-                  <span class="tl__by">{{ a.actor || t('System', 'النظام') }}</span>
+                  @if (a.notes) {
+                    <p class="cp-evn" dir="auto">{{ a.notes }}</p>
+                  }
+                  @if (a.details?.voiceNoteId) {
+                    <app-voice-note [path]="voicePath(d.item.id, a)" [durationMs]="a.details?.durationMs" [ar]="ar()" />
+                  }
+                  <small class="cp-by">{{ a.actor || t('System', 'النظام') }}</small>
                 </div>
-              </article>
+              </div>
             } @empty {
-              <p class="muted">{{ t('No recorded activity', 'لا توجد أنشطة مسجلة') }}</p>
+              <p class="cp-empty">{{ t('No recorded activity', 'لا توجد أنشطة مسجلة') }}</p>
+            }
+            @if (historyLoading()) {
+              <p class="cp-empty" role="status">{{ t('Loading…', 'جار التحميل…') }}</p>
+            } @else if (d.history.length < d.total) {
+              <!-- Scrolling loads more; the button covers lists too short to scroll. -->
+              <button type="button" class="cp-more" (click)="loadMoreHistory()">{{ t('Load more', 'تحميل المزيد') }}</button>
             }
           </div>
-          @if (historyLoading()) {
-            <p class="muted" role="status">{{ t('Loading…', 'جار التحميل…') }}</p>
-          } @else if (d.history.length < d.total) {
-            <!-- Scrolling loads more; the button covers lists too short to scroll. -->
-            <button type="button" class="link" (click)="loadMoreHistory()">
-              {{ t('Load more activity', 'تحميل المزيد') }}
+        }
+
+        @if (panelTab() === 'tasks') {
+          <div class="cp-stack">
+            @for (tk of coldTasks(); track tk.id) {
+              <a
+                class="cp-task cp-task2"
+                [attr.data-done]="tk.status !== 'open'"
+                [routerLink]="['/company/tasks']"
+                [queryParams]="{ coldCallId: d.item.id }"
+              >
+                <span class="cp-chk"></span>
+                <span
+                  ><b>{{ taskTitle(tk) }}</b
+                  ><small>{{ tk.assignee?.name || t('Unassigned', 'دون مسؤول') }}</small></span
+                >
+                <i class="cp-due" [attr.data-late]="tk.status === 'open' && tk.overdue">{{ taskDay(tk.dueDate) }}</i>
+              </a>
+            } @empty {
+              <p class="cp-empty">{{ t('No tasks for this cold call yet.', 'مافيش مهام للمكالمة دي لسه.') }}</p>
+            }
+            @if (coldTaskTotal() > coldTasks().length) {
+              <a class="cp-more" [routerLink]="['/company/tasks']" [queryParams]="{ coldCallId: d.item.id }"
+                >{{ t('See all tasks', 'كل المهام') }} ({{ coldTaskTotal() }})</a
+              >
+            }
+            @if (canManageTasks()) {
+              <a class="cp-add" style="display: grid; place-items: center; text-decoration: none" [routerLink]="['/company/tasks']" [queryParams]="{ coldCallId: d.item.id, new: '1' }"
+                >+ {{ t('Add task', 'إضافة مهمة') }}</a
+              >
+            }
+          </div>
+        }
+      </div>
+
+      @if (canManage()) {
+        <div class="cp-comp">
+          @if (!compOpen()) {
+            <button type="button" class="cp-cbar" (click)="openComposer(d.item)">
+              <span class="cp-plus">+</span>
+              <span>{{
+                d.item.leadId || d.item.pipelineStatus
+                  ? t('Add a comment…', 'اكتب تعليق…')
+                  : t('Log a call, reschedule or comment…', 'سجّل مكالمة أو غيّر الموعد أو علّق…')
+              }}</span>
+              <span class="cp-mic" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path>
+                </svg>
+              </span>
             </button>
+          } @else {
+            <div class="cp-modes" role="tablist">
+              @if (!d.item.leadId && !d.item.pipelineStatus) {
+                <button type="button" role="tab" class="cp-mode" [attr.aria-selected]="activityMode === 'call'" [disabled]="saving()" (click)="setActivityMode('call')">
+                  {{ t('Log call', 'تسجيل مكالمة') }}
+                </button>
+                <button type="button" role="tab" class="cp-mode" [attr.aria-selected]="activityMode === 'follow_up'" [disabled]="saving()" (click)="setActivityMode('follow_up')">
+                  {{ t('Reschedule callback', 'تغيير موعد المعاودة') }}
+                </button>
+              }
+              <button type="button" role="tab" class="cp-mode" [attr.aria-selected]="activityMode === 'comment'" [disabled]="saving()" (click)="setActivityMode('comment')">
+                {{ t('Comment', 'تعليق') }}
+              </button>
+              <button type="button" class="cp-ib cp-cx" (click)="closeComposer()" [attr.aria-label]="t('Close', 'إغلاق')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18"></path>
+                </svg>
+              </button>
+            </div>
+            @if (activityMode === 'call') {
+              <div class="cp-lbl cp-lbl2">{{ t('Call outcome', 'نتيجة المكالمة') }}</div>
+              <div class="cp-outs">
+                @for (o of outcomes; track o.key) {
+                  <button
+                    type="button"
+                    class="cp-o"
+                    [attr.aria-pressed]="callOutcome === o.key"
+                    [disabled]="saving()"
+                    (click)="callOutcome = o.key; outcomeChanged()"
+                  >
+                    <span class="cp-cd" [style.background]="outcomeColor(o.key)"></span>{{ t(o.en, o.ar) }}
+                  </button>
+                }
+              </div>
+            }
+            @if (activityMode === 'follow_up' || (activityMode === 'call' && !['not_interested', 'closed_outside', 'wrong_number'].includes(callOutcome))) {
+              <div class="cp-when">
+                <label
+                  ><span
+                    >{{ t('Next callback', 'المعاودة القادمة') }}
+                    @if (activityMode === 'call' && callOutcome === 'callback') {
+                      *
+                    }
+                    <i class="cp-tz">{{ t('Cairo time', 'بتوقيت القاهرة') }}</i></span
+                  ><input type="datetime-local" dir="ltr" [(ngModel)]="followUpAt" [disabled]="saving()"
+                /></label>
+              </div>
+              @if (activityMode === 'follow_up' && d.item.followUpAt) {
+                <div class="cp-sched">
+                  <span>{{ t('Scheduled:', 'محدد:') }} {{ date(d.item.followUpAt) }}</span>
+                  <button type="button" class="cp-link-d" [disabled]="saving()" (click)="saveActivity(true)">
+                    {{ t('Cancel scheduled callback', 'إلغاء موعد المعاودة') }}
+                  </button>
+                </div>
+              }
+            }
+            @if (voice.recording()) {
+              <div class="cp-rec" role="status">
+                <span class="cp-rdot" aria-hidden="true"></span>
+                <span>{{ t('Recording', 'جار التسجيل') }} {{ clock(voice.seconds()) }}</span>
+                <button type="button" class="cp-lb" (click)="voice.cancel()">{{ t('Cancel', 'إلغاء') }}</button>
+                <button type="button" class="cp-b cp-b1 cp-sm" (click)="sendVoice()">{{ t('Send', 'إرسال') }}</button>
+              </div>
+            } @else {
+              <textarea
+                class="cp-ta"
+                rows="2"
+                maxlength="2000"
+                [(ngModel)]="notes"
+                [disabled]="saving()"
+                [attr.aria-label]="t('What happened?', 'إيه اللي حصل؟')"
+                [placeholder]="
+                  activityMode === 'call' && callOutcome === 'answered'
+                    ? t('What did the contact say? e.g. 2-bedroom in New Cairo, budget 5M', 'العميل قال إيه؟ مثلًا: شقة غرفتين في التجمع، ميزانية 5 مليون')
+                    : t('What happened?', 'إيه اللي حصل؟')
+                "
+              ></textarea>
+              @if ((activityMode === 'call' && callOutcome === 'answered') || activityMode === 'comment') {
+                <div class="cp-req">{{ t('A comment is required for this.', 'التعليق مطلوب هنا.') }}</div>
+              }
+            }
+            <div class="cp-cft">
+              @if (canRecord && !voice.recording()) {
+                <button
+                  type="button"
+                  class="cp-ib cp-micb"
+                  [disabled]="saving()"
+                  [attr.aria-label]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
+                  [title]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
+                  (click)="startVoice()"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+                    <path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path>
+                  </svg>
+                </button>
+              }
+              <span class="cp-cnote">{{ t('Saved to Activity', 'بيتحفظ في النشاط') }}</span>
+              <button
+                type="button"
+                class="cp-log"
+                (click)="saveActivity()"
+                [disabled]="saving() || voice.recording() || (activityMode === 'follow_up' && !followUpAt) || (activityMode === 'comment' && !notes.trim())"
+              >
+                {{ activityMode === 'call' ? t('Log', 'تسجيل') : t('Save', 'حفظ') }}
+              </button>
+            </div>
           }
         </div>
-      </div>
+      }
     </aside>
   }
   @if (!embedded) {

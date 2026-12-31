@@ -1,3 +1,4 @@
+import { RowSelection } from '../../../shared/row-selection';
 import { Pager } from '../../../shared/pager';
 import { PersonPicker } from '../../../shared/person-picker';
 import { Component, HostListener, computed, inject, output, signal } from '@angular/core';
@@ -79,6 +80,8 @@ export class ColdCalls {
   readonly summary = signal<any>({});
   readonly options = signal<any>({ scope: 'own', canAssign: false });
   readonly detail = signal<any>(null);
+  /** The lime row the drawer belongs to, and the fade after it closes. */
+  readonly rowSel = new RowSelection();
   readonly selected = signal<string[]>([]);
   readonly historyLoading = signal(false);
   callback = 'all';
@@ -387,6 +390,7 @@ export class ColdCalls {
   }
   async openDetail(row: any, mode: 'call' | 'follow_up' = 'call') {
     const n = ++this.detailSerial;
+    if (row?.id) this.rowSel.select(row.id);
     this.historyLoading.set(true);
     this.error.set('');
     this.notice.set('');
@@ -442,6 +446,7 @@ export class ColdCalls {
   closeDetail() {
     if (this.saving()) return;
     this.detailSerial++;
+    this.rowSel.clear();
     this.detail.set(null);
     if (this.embedded) this.closed.emit();
   }
@@ -497,6 +502,7 @@ export class ColdCalls {
       // Not interested sends it back to the manager who handed it out.
       if (saved?.returned && !this.options().canDistribute) {
         this.detailSerial++;
+        this.rowSel.clear();
         this.detail.set(null);
         this.notice.set(
           this.t(

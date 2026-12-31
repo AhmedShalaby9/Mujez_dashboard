@@ -20,6 +20,62 @@
         </div>
       }
     </div>
+    @if (options().canImport && (importJobs().length || importStatusError())) {
+      <section class="import-jobs" aria-labelledby="cold-import-jobs-title">
+        <h2 id="cold-import-jobs-title">{{ t('Recent imports', 'عمليات الاستيراد الأخيرة') }}</h2>
+        @if (importStatusError()) {
+          <p role="status">
+            {{ t('Could not refresh import status.', 'تعذر تحديث حالة الاستيراد.') }}
+            <button type="button" class="btn" (click)="refreshImportJobs()">
+              {{ t('Retry', 'إعادة المحاولة') }}
+            </button>
+          </p>
+        }
+        @for (job of importJobs(); track job.id) {
+          <article class="import-job">
+            <bdi>{{ job.fileName }}</bdi>
+            @switch (job.status) {
+              @case ('queued') {
+                <span>{{ t('Queued', 'في الانتظار') }}</span>
+              }
+              @case ('processing') {
+                <span>{{ t('Processing', 'جار المعالجة') }} · {{ job.progress }}%</span>
+                <progress
+                  [value]="job.progress"
+                  max="100"
+                  [attr.aria-label]="t('Import progress', 'تقدم الاستيراد')"
+                ></progress>
+              }
+              @case ('failed') {
+                <span role="status"
+                  >{{ t('Import failed', 'فشل الاستيراد') }} · {{ job.error }}</span
+                >
+              }
+              @case ('completed') {
+                @if (job.result; as r) {
+                  <span role="status"
+                    >{{ t('Imported', 'تم استيراد') }} {{ r.imported }} ·
+                    {{ t('Duplicates skipped', 'مكرر تم تجاهله') }} {{ r.duplicates }} ·
+                    {{ t('Rejected', 'مرفوض') }} {{ r.rejected }}</span
+                  >
+                  @if (r.errors.length) {
+                    <details>
+                      <summary>{{ t('Validation errors', 'أخطاء التحقق') }}</summary>
+                      @for (e of r.errors.slice(0, 50); track $index) {
+                        <p>
+                          {{ e.sheet ? e.sheet + ' · ' : '' }}{{ t('Row', 'صف') }} {{ e.row }}:
+                          {{ e.reason }}
+                        </p>
+                      }
+                    </details>
+                  }
+                }
+              }
+            }
+          </article>
+        }
+      </section>
+    }
     @if (options().canConfigure) {
       <p class="muted settings-moved">
         {{
@@ -1225,6 +1281,14 @@
                   : t('Preview import', 'معاينة الاستيراد')
               }}
             </button>
+            <button
+              type="button"
+              class="btn btn--dark"
+              [disabled]="!file || !canContinue() || saving() || preview()?.valid === 0"
+              (click)="upload(true)"
+            >
+              {{ t('Start background import', 'ابدأ الاستيراد في الخلفية') }}
+            </button>
           </div>
         }
         @if (preview(); as p) {
@@ -1273,38 +1337,10 @@
               )
             }}
           </p>
-          <button
-            type="button"
-            class="btn btn--dark"
-            [disabled]="saving() || !p.valid"
-            (click)="upload(true)"
-          >
-            {{ t('Import valid contacts', 'استيراد السجلات الصالحة') }} ({{ p.valid }})
-          </button>
           @if (p.errors.length) {
             <details>
               <summary>{{ t('Validation errors', 'أخطاء التحقق') }} ({{ p.rejected }})</summary>
               @for (e of p.errors.slice(0, 50); track $index) {
-                <p>
-                  @if (e.sheet) {
-                    {{ e.sheet }} ·
-                  }
-                  {{ t('Row', 'صف') }} {{ e.row }}: {{ e.reason }}
-                </p>
-              }
-            </details>
-          }
-        }
-        @if (result(); as r) {
-          <p class="note" role="status">
-            {{ t('Imported', 'تم استيراد') }} {{ r.imported }} ·
-            {{ t('Duplicates skipped', 'مكرر تم تجاهله') }} {{ r.duplicates }} ·
-            {{ t('Rejected', 'مرفوض') }} {{ r.rejected }}
-          </p>
-          @if (r.errors.length) {
-            <details>
-              <summary>{{ t('Validation errors', 'أخطاء التحقق') }}</summary>
-              @for (e of r.errors.slice(0, 50); track $index) {
                 <p>
                   @if (e.sheet) {
                     {{ e.sheet }} ·

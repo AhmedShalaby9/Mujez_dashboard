@@ -179,8 +179,16 @@ export class Calendar {
       const start = this.weekStart();
       const end = new Date(start);
       end.setDate(end.getDate() + 7);
-      const r = await this.api.list({ from: start.toISOString(), to: end.toISOString() });
-      if (serial === this.serial) this.events.set(r.items);
+      const now = new Date();
+      const later = new Date(now.getTime() + 44 * 86400000);
+      const [r, u] = await Promise.all([
+        this.api.list({ from: start.toISOString(), to: end.toISOString() }),
+        this.api.list({ from: now.toISOString(), to: later.toISOString() }),
+      ]);
+      if (serial === this.serial) {
+        this.events.set(r.items);
+        this.upcoming.set(u.items);
+      }
     } catch (e) {
       if (serial === this.serial) this.error.set((e as Error).message);
     } finally {
@@ -287,9 +295,11 @@ export class Calendar {
     this.draft.startTime = hh + ':00';
     this.draft.endTime = String(Math.min(23, h + 1)).padStart(2, '0') + ':00';
   }
+  /** What's next from now (the coming weeks), whatever week is on screen. */
+  readonly upcoming = signal<CalendarEvent[]>([]);
   readonly upNext = computed(() => {
     const now = Date.now();
-    return this.events()
+    return this.upcoming()
       .filter((e) => e.status === 'scheduled' && new Date(e.endsAt).getTime() >= now)
       .filter((e) => this.typeFilter() === 'all' || e.type === this.typeFilter())
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt))

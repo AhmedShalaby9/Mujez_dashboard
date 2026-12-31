@@ -122,12 +122,20 @@ export class SalesCalendar {
     try {
       const to = new Date(this.weekStart());
       to.setDate(to.getDate() + 7);
-      const r = await this.api.calendar(
-        this.weekStart().toISOString(),
-        to.toISOString(),
-        this.owner() || undefined,
-      );
-      if (serial === this.serial) this.events.set(r.items);
+      const now = new Date();
+      const later = new Date(now.getTime() + 60 * 86400000);
+      const [r, u] = await Promise.all([
+        this.api.calendar(
+          this.weekStart().toISOString(),
+          to.toISOString(),
+          this.owner() || undefined,
+        ),
+        this.api.calendar(now.toISOString(), later.toISOString(), this.owner() || undefined),
+      ]);
+      if (serial === this.serial) {
+        this.events.set(r.items);
+        this.upcoming.set(u.items);
+      }
     } catch (e) {
       if (serial === this.serial) this.error.set((e as Error).message);
     } finally {
@@ -211,9 +219,12 @@ export class SalesCalendar {
     this.draft.startTime = String(Math.min(23, h)).padStart(2, '0') + ':00';
     this.draft.endTime = String(Math.min(23, h + 1)).padStart(2, '0') + ':00';
   }
+  /** What's next from now (the coming weeks), whatever week is on screen. */
+  readonly upcoming = signal<SalesActivity[]>([]);
   readonly upNext = computed(() => {
     const now = Date.now();
-    return this.visible()
+    return this.upcoming()
+      .filter((e) => this.typeFilter() === 'all' || e.kind === this.typeFilter())
       .filter((e) => e.status === 'open' && end(e).getTime() >= now)
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
       .slice(0, 5);

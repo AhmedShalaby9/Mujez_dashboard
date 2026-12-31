@@ -148,6 +148,26 @@
     </section>
 
     <div class="side">
+      <section class="card upnext">
+        <h2>{{ t('Up next', 'القادم') }}</h2>
+        @for (u of upNext(); track u.id) {
+          <button type="button" class="un" (click)="open(u)">
+            <span class="un__when"
+              ><b class="mono">{{ time(u.startsAt) }}</b
+              ><span>{{ dayShort(u.startsAt) }}</span></span
+            >
+            <span class="un__bar" [style.background]="typeColor[u.type]"></span>
+            <span class="un__text"
+              ><b>{{ title(u) }}</b
+              ><span>{{ u.place || typeNames()[u.type] }}</span></span
+            >
+          </button>
+        } @empty {
+          <p class="muted">
+            {{ t('Nothing scheduled in the coming weeks.', 'لا شيء مجدول في الأسابيع القادمة.') }}
+          </p>
+        }
+      </section>
       @if (selected(); as e) {
         <section class="card evcard">
           <div class="evcard__head">
@@ -258,26 +278,6 @@
           }
         </section>
       }
-      <section class="card upnext">
-        <h2>{{ t('Up next', 'القادم') }}</h2>
-        @for (u of upNext(); track u.id) {
-          <button type="button" class="un" (click)="open(u)">
-            <span class="un__when"
-              ><b class="mono">{{ time(u.startsAt) }}</b
-              ><span>{{ dayShort(u.startsAt) }}</span></span
-            >
-            <span class="un__bar" [style.background]="typeColor[u.type]"></span>
-            <span class="un__text"
-              ><b>{{ title(u) }}</b
-              ><span>{{ u.place || typeNames()[u.type] }}</span></span
-            >
-          </button>
-        } @empty {
-          <p class="muted">
-            {{ t('Nothing else scheduled this week.', 'لا شيء آخر مجدول هذا الأسبوع.') }}
-          </p>
-        }
-      </section>
     </div>
   </div>
 </div>

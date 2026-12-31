@@ -82,6 +82,59 @@ export class ColdCalls {
   readonly detail = signal<any>(null);
   /** The lime row the drawer belongs to, and the fade after it closes. */
   readonly rowSel = new RowSelection();
+  // ---- side panel v2: tabs, docked composer, ⋯ menu ----
+  readonly ar = computed(() => this.ui.lang() === 'ar');
+  readonly panelTab = signal<'overview' | 'activity' | 'tasks'>('overview');
+  readonly compOpen = signal(false);
+  readonly menuOpen = signal(false);
+  private readonly outcomeColors: Record<string, string> = {
+    answered: '#8DBA2E',
+    no_answer: '#A1A1A6',
+    whatsapp: '#25A55F',
+    busy: '#E0A23B',
+    switched_off: '#7A7A80',
+    wrong_number: '#E5533D',
+    not_interested: '#B4321F',
+    closed_outside: '#6B4A10',
+    interested: '#4A7BE0',
+    callback: '#E0A23B',
+  };
+  outcomeColor(key: string | null) {
+    return (key && this.outcomeColors[key]) || '#A1A1A6';
+  }
+  /** Glyph in the timeline dot, by activity tone. */
+  evIcon(tone: string) {
+    return (
+      ({ call: '✆', comment: '“', voice: '♪', callback: '◷', assign: '↻', status: '↻', task: '✓' } as Record<string, string>)[tone] ?? '•'
+    );
+  }
+  /** Manager actions in the panel's ⋯ menu, same rules as the row buttons. */
+  coldMenu(item: any): ('assign' | 'revoke')[] {
+    const out: ('assign' | 'revoke')[] = [];
+    if (item.leadId || item.pipelineStatus) return out;
+    if (this.options().canAssign) out.push('assign');
+    if (this.options().canDistribute && item.ownerId) out.push('revoke');
+    return out;
+  }
+  coldMenuGo(m: 'assign' | 'revoke', item: any) {
+    this.menuOpen.set(false);
+    if (m === 'assign') this.openAssignment(item);
+    else void this.revoke([item]);
+  }
+  openComposer(item: any) {
+    if ((item.leadId || item.pipelineStatus) && this.activityMode !== 'comment')
+      this.setActivityMode('comment');
+    this.compOpen.set(true);
+  }
+  closeComposer() {
+    if (this.voice.recording()) this.voice.cancel();
+    this.compOpen.set(false);
+  }
+  /** After a save from the composer: close it and show the timeline. */
+  private savedFromPanel() {
+    this.compOpen.set(false);
+    this.panelTab.set('activity');
+  }
   readonly selected = signal<string[]>([]);
   readonly historyLoading = signal(false);
   callback = 'all';
@@ -390,6 +443,11 @@ export class ColdCalls {
   }
   async openDetail(row: any, mode: 'call' | 'follow_up' = 'call') {
     const n = ++this.detailSerial;
+    if (row?.id && this.rowSel.open() !== row.id) {
+      this.panelTab.set(mode === 'follow_up' ? 'activity' : 'overview');
+      this.compOpen.set(mode === 'follow_up');
+    }
+    this.menuOpen.set(false);
     if (row?.id) this.rowSel.select(row.id);
     this.historyLoading.set(true);
     this.error.set('');
@@ -441,6 +499,7 @@ export class ColdCalls {
   }
   @HostListener('document:keydown.escape')
   closeOnEscape() {
+    if (this.menuOpen()) return this.menuOpen.set(false);
     if (this.detail() && !this.assignOpen() && !this.distributeOpen()) this.closeDetail();
   }
   closeDetail() {
@@ -519,6 +578,7 @@ export class ColdCalls {
       );
       this.historyPage = 1;
       this.setActivityMode(kind);
+      this.savedFromPanel();
       this.notice.set(this.t('Call activity saved.', 'تم حفظ المتابعة.'));
       this.leadId.set('');
       await this.load();
@@ -567,6 +627,7 @@ export class ColdCalls {
         await this.auth.request('/api/v1/cold-calls/' + d.item.id + '/history?page=1'),
       );
       this.historyPage = 1;
+      this.savedFromPanel();
       this.notice.set(this.t('Voice note saved.', 'تم حفظ الرسالة الصوتية.'));
       await this.load();
     } catch (e) {
@@ -597,6 +658,7 @@ export class ColdCalls {
         await this.auth.request('/api/v1/cold-calls/' + d.item.id + '/history?page=1'),
       );
       this.historyPage = 1;
+      this.savedFromPanel();
       this.notice.set(this.t('Comment saved.', 'تم حفظ التعليق.'));
       await this.load();
     } catch (e) {
@@ -977,6 +1039,11 @@ export class ColdCalls {
           'تم نقله إلى الـPipeline كـ"محتمل". يظل كولد كول ولا يتحول إلى عميل.',
         ),
       );
+      // Refresh the open panel so it shows the pipeline banner.
+      if (this.detail()?.item.id === row.id)
+        this.detail.set(
+          await this.auth.request('/api/v1/cold-calls/' + row.id + '/history?page=1'),
+        );
       await this.load();
     } catch (e) {
       this.potentialError.set((e as Error).message);

@@ -30,7 +30,7 @@ import { CompanyUiState } from '../company-ui-state';
 import { STAGE_NAMES, salesMoney } from '../../../sales-api.service';
 import { compactNumber } from '../../../compact-numbers';
 
-type Upload = { kind: string; fileName: string; mimeType: string; data: string };
+type Upload = { kind: string; fileName: string; mimeType: string; data: string; size?: number };
 const empty = () => ({
   leadId: '',
   agentId: '',
@@ -133,11 +133,11 @@ export class Deals {
   page = signal(1);
   step = signal(0);
   readonly stepDefs = [
-    { n: 1, en: 'Client & deal', ar: 'المشتري والصفقة' },
-    { n: 2, en: 'Project & unit', ar: 'المشروع والوحدة' },
-    { n: 3, en: 'Financials & reservation', ar: 'البيانات المالية والحجز' },
-    { n: 4, en: 'Documents', ar: 'المستندات' },
-    { n: 5, en: 'Review', ar: 'مراجعة' },
+    { n: 1, en: 'Client and deal', ar: 'العميل والصفقة', subEn: 'Lead, client, status', subAr: 'العميل والحالة' },
+    { n: 2, en: 'Project and unit', ar: 'المشروع والوحدة', subEn: 'Developer, project, unit', subAr: 'المطور والمشروع والوحدة' },
+    { n: 3, en: 'Unit, money and reservation', ar: 'الوحدة والمبلغ والحجز', subEn: 'Price, plan, dates', subAr: 'السعر والخطة والتواريخ' },
+    { n: 4, en: 'Documents', ar: 'المستندات', subEn: 'At least 1 file', subAr: 'ملف واحد على الأقل' },
+    { n: 5, en: 'Review', ar: 'المراجعة', subEn: 'Check and create', subAr: 'راجع وأنشئ' },
   ];
   editing = signal<string | null>(null);
   form = empty();
@@ -214,7 +214,6 @@ export class Deals {
       'As printed on the ID',
       'كما هو مكتوب بالبطاقة',
     ],
-    ['comment', 'Comment', 'ملاحظة', 'Optional notes', 'ملاحظات اختيارية'],
   ];
   constructor() {
     if (this.isBrokerage()) void this.refreshAll();
@@ -505,11 +504,14 @@ export class Deals {
     this.selected.set(null);
     if (this.isSales()) this.form.agentId = this.auth.user()?.id ?? '';
     this.editing.set(null);
+    this.resetWizard();
     this.step.set(1);
     this.error.set('');
   }
   closeWizard() {
+    if (this.saving()) return;
     this.step.set(0);
+    this.done.set(null);
     this.error.set('');
   }
   show(id: string) {
@@ -791,7 +793,11 @@ export class Deals {
       details: { ...empty().details, ...d.details },
       documents: [],
     };
+    this.devPct = this.devPctAuto = d.developerCommissionBps
+      ? bpsToPercent(d.developerCommissionBps)
+      : '';
     this.editing.set(d.id);
+    this.resetWizard();
     this.step.set(1);
     this.error.set('');
   }
@@ -814,119 +820,51 @@ export class Deals {
   }
   next() {
     this.error.set('');
-    if (this.step() === 1) {
-      if (
-        !this.form.leadId ||
-        !this.form.clientName.trim() ||
-        !/^\+[1-9][0-9]{7,14}$/.test(this.form.clientPhone) ||
-        !this.form.agentId
-      ) {
-        this.error.set(
-          this.t(
-            'Choose a lead and agent, then enter the buyer name and international phone number.',
-            'اختر العميل المحتمل والمندوب، ثم أدخل اسم المشتري ورقم هاتفه بصيغة دولية.',
-          ),
-        );
-        return;
-      }
-      if (this.form.sellingType === 'resale' && this.form.status === 'eoi')
-        this.form.status = 'reservation';
-    }
-    if (this.step() === 2) {
-      const d = this.form.details;
-      if (
-        !this.form.developerId ||
-        !this.form.projectId ||
-        !String(d['developerSalesperson'] ?? '').trim() ||
-        !String(d['developerSalespersonMobile'] ?? '').trim()
-      ) {
-        this.error.set(
-          this.t(
-            'Choose a developer and project, then enter the developer salesperson details.',
-            'اختر المطوّر والمشروع، ثم أدخل بيانات مندوب المطوّر.',
-          ),
-        );
-        return;
-      }
-    }
-    if (this.step() === 3) {
-      const d = this.form.details;
-      if (!this.form.unitValueMinor) {
-        this.error.set(this.t('Enter the unit total sale price.', 'أدخل سعر بيع الوحدة الإجمالي.'));
-        return;
-      }
-      const required = [
-        'area',
-        'finishing',
-        'deliveryYears',
-        'paymentPlanYears',
-        'downPaymentPercent',
-        'expectedContractDate',
-        'reservationPrice',
-        'reservationDate',
-      ];
-      if (
-        required.some((k) => !String(d[k] ?? '').trim()) ||
-        (this.form.sellingType === 'resale' && !d['sellerOwner']?.trim())
-      ) {
-        this.error.set(
-          this.t(
-            'Complete all required unit financial and reservation fields.',
-            'أكمل بيانات الوحدة المالية وبيانات الحجز المطلوبة.',
-          ),
-        );
-        return;
-      }
-    }
-    if (
-      this.step() === 4 &&
-      this.form.documents.length === 0 &&
-      !(this.editing() && this.selected()?.documents?.length)
-    ) {
-      this.error.set(this.t('Add at least one document.', 'ارفع مستندًا واحدًا على الأقل.'));
+    const n = this.step();
+    if (n === 1 && this.form.sellingType === 'resale' && this.form.status === 'eoi')
+      this.form.status = 'reservation';
+    if (this.stepBad(n)) {
+      this.tried.set(true);
       return;
     }
-    if (this.step() === 4 && this.contractMissing()) {
-      this.error.set(
-        this.t('Upload the contract document to continue.', 'ارفع مستند العقد للمتابعة.'),
-      );
-      return;
-    }
+    this.tried.set(false);
     this.step.update((x) => Math.min(x + 1, 5));
   }
   back() {
     this.error.set('');
+    this.tried.set(false);
     this.step.update((x) => Math.max(1, x - 1));
   }
   /** The stepper nav only ever jumps backward; each forward step is gated by next()'s validation. */
   goToStep(n: number) {
     if (n < this.step()) {
       this.error.set('');
+      this.tried.set(false);
+      this.serr.set(null);
       this.step.set(n);
     }
   }
   async addFiles(event: Event, kind: string) {
     const input = event.target as HTMLInputElement;
-    const files = Array.from(input.files ?? []);
+    await this.takeFiles(Array.from(input.files ?? []), kind);
+    input.value = '';
+  }
+  /** Adds picked or dropped files; too large or the wrong type stay listed with the reason. */
+  async takeFiles(files: File[], kind: string) {
+    const ok = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'image/png',
+      'image/jpeg',
+    ];
     for (const f of files) {
-      if (f.size > 5242880) {
-        this.error.set(
-          this.t('Each file must be 5 MB or less.', 'حجم كل ملف يجب ألا يتجاوز 5 ميجابايت.'),
-        );
+      if (!ok.includes(f.type)) {
+        this.rejected.update((r) => [...r, { kind, fileName: f.name, size: f.size, err: 'type' }]);
         continue;
       }
-      if (
-        ![
-          'application/pdf',
-          'application/msword',
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          'image/png',
-          'image/jpeg',
-        ].includes(f.type)
-      ) {
-        this.error.set(
-          this.t('Use PDF, Word, PNG or JPG files.', 'ارفع PDF أو Word أو PNG أو JPG.'),
-        );
+      if (f.size > 5242880) {
+        this.rejected.update((r) => [...r, { kind, fileName: f.name, size: f.size, err: 'size' }]);
         continue;
       }
       const data = await new Promise<string>((resolve, reject) => {
@@ -935,23 +873,33 @@ export class Deals {
         reader.onerror = () => reject(reader.error);
         reader.readAsDataURL(f);
       });
-      this.form.documents.push({ kind, fileName: f.name, mimeType: f.type, data });
+      this.form.documents.push({ kind, fileName: f.name, mimeType: f.type, data, size: f.size });
     }
-    input.value = '';
+    this.serr.set(null);
+  }
+  dropFiles(e: DragEvent) {
+    e.preventDefault();
+    this.dragging.set(false);
+    void this.takeFiles(Array.from(e.dataTransfer?.files ?? []), this.nextKind());
   }
   removeFile(index: number) {
     this.form.documents.splice(index, 1);
+    if (this.serr() === 'mismatch') this.serr.set(null);
+  }
+  removeRejected(index: number) {
+    this.rejected.update((r) => r.filter((_, i) => i !== index));
   }
   async save() {
     if (this.saving()) return;
     this.saving.set(true);
+    this.serr.set(null);
     this.error.set('');
     try {
       const id = this.editing();
       const body: Record<string, unknown> = {
         ...this.form,
         details: this.form.details,
-        documents: this.form.documents,
+        documents: this.form.documents.map(({ size: _size, ...d }) => d),
       };
       if (this.needsDevPct()) {
         const bps = this.devBps();
@@ -973,12 +921,25 @@ export class Deals {
         body['coldCallId'] = this.form.leadId;
         delete body['leadId'];
       }
-      const r = await this.api.save(body, id ?? undefined);
-      this.closeWizard();
-      if (r.id !== this.dealId) await this.show(r.id);
-      else await this.open(r.id);
+      this.savingPhase.set(this.form.documents.length ? 'upload' : 'save');
+      const phase = setTimeout(() => this.savingPhase.set('save'), 900);
+      let r: Deal;
+      try {
+        r = await this.api.save(body, id ?? undefined);
+      } finally {
+        clearTimeout(phase);
+        this.savingPhase.set(null);
+      }
+      this.doneColdCall = this.pickedColdCall();
+      this.doneExisting = this.pickedExistingLead()?.name ?? null;
+      this.doneFiles = this.form.documents.length + (id ? (this.selected()?.documents?.length ?? 0) : 0);
+      this.done.set(r);
+      void this.reload();
     } catch (e) {
-      this.error.set(this.message(e));
+      const m = this.message(e);
+      const kind = this.serverErrorKind(e, m);
+      if (kind) this.serr.set(kind);
+      else this.error.set(m);
     } finally {
       this.saving.set(false);
     }
@@ -1036,6 +997,479 @@ export class Deals {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  // ---------- New deal wizard (redesign) ----------
+  /** The saved deal: the wizard shows its result screen. */
+  readonly done = signal<Deal | null>(null);
+  doneColdCall = false;
+  doneExisting: string | null = null;
+  doneFiles = 0;
+  /** Continue was pressed on a step with problems: show the field errors. */
+  readonly tried = signal(false);
+  /** Save failed for a reason with its own screen. */
+  readonly serr = signal<'storage' | 'archived' | 'mismatch' | 'offline' | null>(null);
+  readonly savingPhase = signal<'upload' | 'save' | null>(null);
+  readonly buyerOpen = signal(false);
+  readonly utOpen = signal(false);
+  utq = '';
+  readonly adding = signal<'dev' | 'proj' | null>(null);
+  newName = '';
+  newLoc = '';
+  readonly nextKind = signal('reservation');
+  readonly dragging = signal(false);
+  readonly rejected = signal<{ kind: string; fileName: string; size: number; err: 'size' | 'type' }[]>([]);
+  private resetWizard() {
+    this.done.set(null);
+    this.tried.set(false);
+    this.serr.set(null);
+    this.buyerOpen.set(
+      this.fields.some(([k]) => String(this.form.details[k] ?? '').trim() !== ''),
+    );
+    this.utOpen.set(false);
+    this.utq = '';
+    this.adding.set(null);
+    this.newName = this.newLoc = '';
+    this.nextKind.set(this.form.status === 'contracted' ? 'contract' : 'reservation');
+    this.rejected.set([]);
+  }
+  readonly approver = computed(() => !!this.options()?.canApprove);
+  /** Saving waits for approval: a contract by a non-approver, or resubmitting an edit. */
+  pending() {
+    return this.form.status === 'contracted' ? !this.approver() : false;
+  }
+  private digits(v: unknown) {
+    return String(v ?? '').replace(/\D/g, '');
+  }
+  private num(v: unknown) {
+    const t = String(v ?? '').trim();
+    return t === '' ? NaN : Number(t);
+  }
+  /** Field problems per step; a true value blocks Continue. */
+  problems(n: number): Record<string, boolean> {
+    const f = this.form,
+      d = f.details;
+    if (n === 1)
+      return {
+        src: !f.leadId,
+        c: f.clientName.trim().length < 2 || f.clientName.trim().length > 200,
+        ph: !/^\+[1-9][0-9]{7,14}$/.test(f.clientPhone),
+        ag: !f.agentId,
+      };
+    if (n === 2)
+      return {
+        dev: !f.developerId,
+        proj: !f.projectId,
+        dsn: !String(d['developerSalesperson'] ?? '').trim(),
+        dsp: !String(d['developerSalespersonMobile'] ?? '').trim(),
+      };
+    if (n === 3) {
+      const dp = this.num(d['downPaymentPercent']);
+      return {
+        pr: !(Number(f.unitValueMinor) > 0),
+        area: !(this.num(d['area']) > 0),
+        fin: !String(d['finishing'] ?? '').trim(),
+        dly: !(this.num(d['deliveryYears']) >= 0),
+        ply: !(this.num(d['paymentPlanYears']) >= 0),
+        dp: !(dp >= 0 && dp <= 100),
+        dc: this.needsDevPct() && !this.devBps(),
+        ecd: !d['expectedContractDate'],
+        resP: !(this.num(d['reservationPrice']) > 0),
+        resD: !d['reservationDate'],
+        seller: f.sellingType === 'resale' && !String(d['sellerOwner'] ?? '').trim(),
+      };
+    }
+    if (n === 4)
+      return {
+        none: this.fileCount() < 1,
+        contract: this.contractMissing(),
+        bad: this.rejected().length > 0,
+        limit: this.form.documents.length > 10 || this.newMb() > 10,
+      };
+    return {};
+  }
+  stepBad(n: number) {
+    return Object.values(this.problems(n)).some(Boolean);
+  }
+  /** Show a field's error: only after Continue was pressed on its step. */
+  e(n: number, k: string) {
+    return this.tried() && this.step() === n && !!this.problems(n)[k];
+  }
+  fileCount() {
+    return this.form.documents.length + (this.editing() ? (this.selected()?.documents?.length ?? 0) : 0);
+  }
+  newMb() {
+    return this.form.documents.reduce((a, d) => a + (d.size ?? 0), 0) / 1048576;
+  }
+  oldDocs() {
+    return this.editing() ? (this.selected()?.documents ?? []) : [];
+  }
+  ext(name: string) {
+    return (name.split('.').pop() ?? '').toUpperCase().slice(0, 4);
+  }
+  mb(bytes: number | undefined) {
+    return ((bytes ?? 0) / 1048576).toFixed(1) + ' MB';
+  }
+  fileRules() {
+    const p = this.problems(4);
+    return [
+      { t: this.t('At least 1 file', 'ملف واحد على الأقل'), ok: !p['none'] },
+      ...(this.form.status === 'contracted'
+        ? [{ t: this.t('A Contract file (needed for Contracted)', 'ملف عقد (مطلوب للتعاقد)'), ok: !p['contract'] }]
+        : []),
+      {
+        t: this.t(
+          `${this.form.documents.length}/10 files · ${this.newMb().toFixed(1)} / 10 MB this save`,
+          `${this.form.documents.length}/10 ملفات · ${this.newMb().toFixed(1)} / 10 ميجا`,
+        ),
+        ok: !p['limit'],
+      },
+    ];
+  }
+  pickedLead() {
+    return this.leadOptions().find((x) => x.id === this.form.leadId) ?? null;
+  }
+  pickSource(id: string) {
+    const l = this.leadOptions().find((x) => x.id === id);
+    this.form.leadId = id;
+    if (l) {
+      this.form.clientName = l.name;
+      this.form.clientPhone = l.phone;
+      if (!this.isSales() && l.ownerId && this.options()?.agents.some((a) => a.id === l.ownerId))
+        this.form.agentId = l.ownerId;
+    }
+    this.chooseLead();
+    this.leadSearch = '';
+  }
+  clearSource() {
+    this.form.leadId = '';
+    void this.loadLeads(this.leadSearch);
+  }
+  setSelling(k: 'primary' | 'resale') {
+    this.form.sellingType = k;
+    if (k === 'resale' && this.form.status === 'eoi') this.form.status = 'reservation';
+  }
+  setStatus(k: DealStatus) {
+    this.form.status = k;
+    if (k === 'contracted' && this.needsDevPct() && !this.devPct) this.chooseDeveloperPct();
+  }
+  pickDeveloper(id: string) {
+    if (this.form.developerId === id) return;
+    this.form.developerId = id;
+    this.adding.set(null);
+    this.chooseDeveloper();
+  }
+  /** Fill the suggested % for the chosen developer without touching the project. */
+  private chooseDeveloperPct() {
+    const bps = this.developerSuggestion()?.suggestedCommissionBps;
+    if (bps && (!this.devPct || this.devPct === this.devPctAuto))
+      this.devPct = this.devPctAuto = bpsToPercent(bps);
+  }
+  unitTypes() {
+    const q = this.utq.trim().toLowerCase();
+    return (this.options()?.unitTypes ?? []).filter((u) => !q || u.toLowerCase().includes(q));
+  }
+  pickUnitType(u: string) {
+    this.form.details['unitType'] = u;
+    this.utOpen.set(false);
+    this.utq = '';
+  }
+  @HostListener('document:keydown.escape')
+  onEscapeForUnitTypes() {
+    if (this.utOpen()) this.utOpen.set(false);
+  }
+  /** Money inputs show 8,500,000 and keep plain digits. */
+  get priceText() {
+    const v = this.form.unitValueMinor ? Math.round(Number(this.form.unitValueMinor) / 100) : 0;
+    return v ? v.toLocaleString('en-US') : '';
+  }
+  set priceText(v: string) {
+    const n = Number(this.digits(v));
+    this.form.unitValueMinor = n > 0 ? String(n * 100) : '';
+  }
+  get resPriceText() {
+    const n = Number(this.digits(this.form.details['reservationPrice']));
+    return n ? n.toLocaleString('en-US') : '';
+  }
+  set resPriceText(v: string) {
+    this.form.details['reservationPrice'] = this.digits(v);
+  }
+  egpShort(egp: number) {
+    const ar = this.ar();
+    if (egp >= 1e6) {
+      const v = +(egp / 1e6).toFixed(2);
+      return ar ? `${v} مليون ج.م` : `EGP ${v}M`;
+    }
+    if (egp >= 1e3) {
+      const v = Math.round(egp / 1e3);
+      return ar ? `${v} ألف ج.م` : `EGP ${v}K`;
+    }
+    return ar ? `${egp} ج.م` : `EGP ${egp}`;
+  }
+  egpFull(egp: number) {
+    const v = Math.round(egp).toLocaleString('en-US');
+    return this.ar() ? `${v} ج.م` : `EGP ${v}`;
+  }
+  priceEgp() {
+    return Number(this.form.unitValueMinor || 0) / 100;
+  }
+  claimEgp() {
+    const b = this.devBps();
+    return b ? (this.priceEgp() * b) / 10000 : 0;
+  }
+  claimLine() {
+    const p = this.priceEgp(),
+      c = this.claimEgp();
+    return p && c
+      ? this.t(
+          `Developer claim ≈ ${this.egpShort(c)} on ${this.egpShort(p)}`,
+          `مطالبة المطور ≈ ${this.egpShort(c)} على ${this.egpShort(p)}`,
+        )
+      : this.t('Enter price and % to see the claim', 'أدخل السعر والنسبة لرؤية المطالبة');
+  }
+  dateText(v: unknown) {
+    const s = String(v ?? '');
+    if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return '—';
+    return new Intl.DateTimeFormat(this.ar() ? 'ar-EG-u-nu-latn' : 'en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date(s.slice(0, 10) + 'T00:00:00'));
+  }
+  kindName(k: string) {
+    return k === 'id_copy' ? this.t('ID copy', 'صورة البطاقة') : this.label(k);
+  }
+  startAdd(k: 'dev' | 'proj') {
+    this.adding.set(k);
+    this.newName = this.newLoc = '';
+    this.error.set('');
+  }
+  /** Owner only (the API allows the company admin): add a developer or project without leaving. */
+  async saveNew() {
+    const k = this.adding();
+    const name = this.newName.trim();
+    if (!k || name.length < 2 || this.saving()) return;
+    if (k === 'proj' && this.newLoc.trim().length < 2) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      if (k === 'dev') {
+        const r = await this.api.createDeveloper(name);
+        this.options.set(await this.api.options());
+        this.form.developerId = (r as { id: string }).id;
+        this.form.projectId = '';
+      } else {
+        const code =
+          name
+            .toUpperCase()
+            .replace(/[^A-Z0-9]+/g, '-')
+            .replace(/^-|-$/g, '')
+            .slice(0, 24) || 'P-' + Date.now().toString(36).toUpperCase();
+        const r = await this.api.createProject({
+          developerId: this.form.developerId,
+          name,
+          code: code.length < 2 ? code + '-1' : code,
+          location: this.newLoc.trim(),
+          segment: 'res',
+        });
+        this.options.set(await this.api.options());
+        this.form.projectId = r.id;
+      }
+      this.adding.set(null);
+    } catch (e) {
+      this.error.set(this.message(e));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+  /** Which error screen a failed save gets; null shows the plain message. */
+  private serverErrorKind(e: unknown, m: string): 'storage' | 'archived' | 'mismatch' | 'offline' | null {
+    if (e instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine)) return 'offline';
+    if (/storage limit/i.test(m)) return 'storage';
+    if (/active lead/i.test(m)) return 'archived';
+    if (/does not match its type/i.test(m)) return 'mismatch';
+    return null;
+  }
+  serrText() {
+    const k = this.serr();
+    const T = {
+      storage: [
+        this.t('Company storage is full', 'مساحة تخزين الشركة ممتلئة'),
+        this.t('Nothing was saved. Free up space or upgrade the plan, then try again.', 'لم يُحفظ شيء. أخلِ مساحة أو رقِّ الخطة ثم حاول مجددًا.'),
+        this.t('Try again', 'حاول مجددًا'),
+      ],
+      archived: [
+        this.t('This lead was archived', 'تمت أرشفة هذا العميل'),
+        this.t('Someone archived the lead while you were filling the form. Nothing was saved.', 'أرشف أحدهم العميل أثناء ملء النموذج. لم يُحفظ شيء.'),
+        this.t('Change lead', 'تغيير العميل'),
+      ],
+      mismatch: [
+        this.t('A file doesn’t match its type', 'ملف لا يطابق نوعه'),
+        this.t('One of the files isn’t really the type its name says. Nothing was saved. Remove it and upload the original.', 'أحد الملفات ليس من النوع المكتوب في اسمه. لم يُحفظ شيء. أزله وارفع الأصل.'),
+        this.t('Go to documents', 'الذهاب للمستندات'),
+      ],
+      offline: [
+        this.t('You’re offline', 'لا يوجد اتصال'),
+        this.t('Nothing was saved. Your answers are still here; try again when you’re back online.', 'لم يُحفظ شيء. بياناتك ما زالت هنا؛ حاول عند عودة الاتصال.'),
+        this.t('Try again', 'حاول مجددًا'),
+      ],
+    } as const;
+    return k ? T[k] : null;
+  }
+  serrGo() {
+    const k = this.serr();
+    if (k === 'archived') {
+      this.serr.set(null);
+      this.clearSource();
+      this.step.set(1);
+    } else if (k === 'mismatch') {
+      this.serr.set(null);
+      this.step.set(4);
+    } else {
+      void this.save();
+    }
+  }
+  nextLabel() {
+    if (this.savingPhase() === 'upload') return this.t('Uploading…', 'جارٍ الرفع…');
+    if (this.saving()) return this.t('Saving…', 'جارٍ الحفظ…');
+    if (this.step() < 5) return this.t('Continue', 'متابعة');
+    if (this.editing()) return this.approver() ? this.t('Save changes', 'حفظ التعديلات') : this.t('Resubmit for approval', 'إعادة الإرسال للاعتماد');
+    return this.pending() ? this.t('Submit for approval', 'إرسال للاعتماد') : this.t('Create deal', 'إنشاء الصفقة');
+  }
+  /** Before saving: does this need an admin's review? */
+  willWait() {
+    return this.pending() || (!!this.editing() && !this.approver() && this.form.status === 'contracted');
+  }
+  reviewSections() {
+    const f = this.form,
+      d = f.details;
+    const L = (rows: ([string, string] | null)[]) => rows.filter((x): x is [string, string] => !!x);
+    const lead = this.pickedLead();
+    return [
+      {
+        n: 1,
+        t: this.t('Client and deal', 'العميل والصفقة'),
+        rows: L([
+          [this.t('Lead', 'العميل'), (lead?.name ?? this.leadName(f.leadId)) + (this.pickedColdCall() ? this.t(' (cold call)', ' (مكالمة باردة)') : '')],
+          [this.t('Client', 'الاسم'), f.clientName],
+          [this.t('Mobile', 'الموبايل'), '\u2066' + f.clientPhone + '\u2069'],
+          [this.t('Agent', 'الاستشاري'), this.agentName(f.agentId)],
+          [this.t('Type and status', 'النوع والحالة'), this.label(f.sellingType) + ' · ' + this.label(f.status)],
+        ]),
+      },
+      {
+        n: 2,
+        t: this.t('Project and unit', 'المشروع والوحدة'),
+        rows: L([
+          [this.t('Developer', 'المطور'), this.developerSuggestion()?.name ?? '—'],
+          [this.t('Project', 'المشروع'), this.projectName(f.projectId)],
+          [this.t('Unit', 'الوحدة'), (d['unitNumber'] || '—') + ' · ' + (d['unitType'] || '—')],
+          [this.t('Developer salesperson', 'مندوب المطور'), (d['developerSalesperson'] || '—') + ' · \u2066' + (d['developerSalespersonMobile'] || '') + '\u2069'],
+        ]),
+      },
+      {
+        n: 3,
+        t: this.t('Unit, money and reservation', 'الوحدة والمبلغ والحجز'),
+        rows: L([
+          [this.t('Price', 'السعر'), this.priceEgp() ? this.egpFull(this.priceEgp()) : '—'],
+          [this.t('Area', 'المساحة'), (d['area'] || '—') + ' m²'],
+          [this.t('Finishing', 'التشطيب'), d['finishing'] || '—'],
+          [this.t('Delivery', 'التسليم'), this.readyToMove(d['deliveryYears']) ? this.t('Ready to move', 'جاهز للسكن') : this.t(`${d['deliveryYears']} years`, `${d['deliveryYears']} سنوات`)],
+          [this.t('Plan', 'الخطة'), this.t(`${d['downPaymentPercent']}% down · ${d['paymentPlanYears']} years`, `مقدم ${d['downPaymentPercent']}% · ${d['paymentPlanYears']} سنوات`)],
+          this.needsDevPct() ? [this.t('Developer commission', 'عمولة المطور'), `${this.devPct}% · ≈ ${this.egpShort(this.claimEgp())}`] : null,
+          [this.t('Reservation', 'الحجز'), this.egpFull(Number(this.digits(d['reservationPrice'])) || 0) + ' · ' + this.dateText(d['reservationDate'])],
+          [this.t('Expected contract', 'العقد المتوقع'), this.dateText(d['expectedContractDate'])],
+          d['tenPercentDate'] ? [this.t('10% date', 'تاريخ الـ10%'), this.dateText(d['tenPercentDate'])] : null,
+          f.sellingType === 'resale' ? [this.t('Seller', 'البائع'), d['sellerOwner'] || '—'] : null,
+          d['comment'] ? [this.t('Comment', 'تعليق'), d['comment']] : null,
+        ]),
+      },
+      {
+        n: 4,
+        t: this.t('Documents', 'المستندات'),
+        rows: [
+          ...this.oldDocs().map((x) => [this.kindName(x.kind), x.fileName + this.t(' · already uploaded', ' · مرفوع مسبقًا')] as [string, string]),
+          ...f.documents.map((x) => [this.kindName(x.kind), x.fileName] as [string, string]),
+        ],
+      },
+    ];
+  }
+  summaryRows() {
+    const d = this.form.details;
+    return [
+      [this.t('Agent', 'الاستشاري'), this.form.agentId ? this.agentName(this.form.agentId) : '—'],
+      [this.t('Developer', 'المطور'), this.developerSuggestion()?.name ?? '—'],
+      [this.t('Plan', 'الخطة'), d['paymentPlanYears'] ? this.t(`${d['downPaymentPercent'] || 0}% down · ${d['paymentPlanYears']} yrs`, `مقدم ${d['downPaymentPercent'] || 0}% · ${d['paymentPlanYears']} سنوات`) : '—'],
+      [this.t('Reservation', 'الحجز'), d['reservationPrice'] ? this.egpShort(Number(this.digits(d['reservationPrice']))) : '—'],
+      [this.t('Files', 'الملفات'), String(this.fileCount())],
+    ];
+  }
+  /** The result screen's "What happened" list. */
+  happened(r: Deal) {
+    const rows: { c: string; t: string; s: string }[] = [];
+    if (this.doneColdCall)
+      rows.push({
+        c: '#0F766E',
+        t: this.doneExisting
+          ? this.t(`Added to ${this.doneExisting}’s lead`, `أُضيفت لعميل ${this.doneExisting}`)
+          : this.t('Cold call became a lead', 'تحولت المكالمة إلى عميل'),
+        s: this.doneExisting
+          ? this.t('A lead with the same phone already existed', 'كان هناك عميل بنفس الرقم')
+          : this.t('Same owner and status · tasks moved', 'نفس المسؤول والحالة · نُقلت المهام'),
+      });
+    const ls = { eoi: this.t('EOI', 'إبداء اهتمام'), reservation: this.t('Reserved', 'محجوز'), contracted: this.t('Closed deal · stage Won', 'صفقة مغلقة · فوز'), cancelled: this.t('Cancelled', 'ملغاة') } as Record<string, string>;
+    if (r.approvalStatus === 'approved')
+      rows.push({
+        c: '#3F6212',
+        t: this.t('Lead status → ', 'حالة العميل ← ') + (ls[r.status] ?? r.status),
+        s: this.t('The lead follows its most advanced deal', 'يتبع العميل أكثر صفقاته تقدمًا'),
+      });
+    rows.push({
+      c: '#B42357',
+      t:
+        r.approvalStatus === 'pending'
+          ? this.t('Owner and Sales Admins notified', 'تم إبلاغ المالك ومسؤولي المبيعات')
+          : this.t('Logged in History and the audit log', 'سُجلت في السجل وسجل التغييرات'),
+      s: this.t(`${this.doneFiles} file${this.doneFiles === 1 ? '' : 's'} stored`, `تم حفظ ${this.doneFiles} ملف`),
+    });
+    if (r.approvalStatus === 'approved' && r.status === 'contracted') {
+      const claim = r.developerCommissionBps ? (Number(r.unitValueMinor) / 100) * (r.developerCommissionBps / 10000) : 0;
+      const note = r.financeNote ?? '';
+      const notBooked = this.t(
+        'The deal is approved. Finance can book the claim later from the deal.',
+        'الصفقة معتمدة. يمكن للمالية تسجيل المطالبة لاحقًا من الصفقة.',
+      );
+      if (r.developerClaimObligationId)
+        rows.push({
+          c: '#9A6412',
+          t: this.t('Developer claim booked in Finance', 'تم تسجيل مطالبة المطور في المالية'),
+          s: claim
+            ? this.t(`≈ ${this.egpShort(claim)} + VAT, due per Finance settings`, `≈ ${this.egpShort(claim)} + ض.ق.م، الاستحقاق حسب إعدادات المالية`)
+            : this.t('+ VAT, due per Finance settings', '+ ض.ق.م، الاستحقاق حسب إعدادات المالية'),
+        });
+      else if (note === 'finance_not_setup')
+        rows.push({ c: '#C2412D', t: this.t('Claim not booked · Finance isn’t set up', 'لم تُسجل المطالبة · المالية غير مُعدّة'), s: notBooked });
+      else if (note === 'no_developer_agreement')
+        rows.push({ c: '#C2412D', t: this.t('Claim not booked · no developer agreement', 'لم تُسجل المطالبة · لا توجد اتفاقية مع المطور'), s: notBooked });
+      else if (note === 'zero_commission')
+        rows.push({ c: '#C2412D', t: this.t('Claim not booked · commission is 0', 'لم تُسجل المطالبة · العمولة صفر'), s: this.t('Nothing to claim. Edit the commission if that’s wrong.', 'لا شيء للمطالبة. عدّل العمولة إن كان خطأ.') });
+      else if (note.startsWith('posting_failed'))
+        rows.push({ c: '#C2412D', t: this.t('Claim not booked · posting failed', 'لم تُسجل المطالبة · فشل الترحيل'), s: notBooked });
+    }
+    return rows;
+  }
+  doneTitle(r: Deal) {
+    if (r.approvalStatus === 'pending')
+      return this.editing() ? this.t('Resubmitted for approval', 'أُعيد إرسالها للاعتماد') : this.t('Sent for approval', 'أُرسلت للاعتماد');
+    return this.editing() ? this.t('Deal saved', 'تم حفظ الصفقة') : this.t('Deal saved and approved', 'تم حفظ الصفقة واعتمادها');
+  }
+  viewDone() {
+    const r = this.done();
+    if (!r) return;
+    this.step.set(0);
+    this.done.set(null);
+    if (r.id !== this.dealId) void this.show(r.id);
+    else void this.open(r.id);
   }
   private message(e: unknown) {
     const x = e as any;

@@ -23,6 +23,8 @@ export interface Deal {
   rejectionReason: string | null;
   /** Why finance did not book this deal; see financeNoteText(). */
   financeNote?: string | null;
+  /** Set when the developer claim was booked in Finance. */
+  developerClaimObligationId?: string | null;
   financeReversedAt?: string | null;
   developerId: string;
   developer: string;

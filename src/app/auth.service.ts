@@ -253,10 +253,32 @@ export class ApiError extends Error {
     );
   }
 }
+const SESSION_KEY = 'mujez.session';
+function readCachedSession(): User | null {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    return raw ? (JSON.parse(raw) as User) : null;
+  } catch {
+    return null;
+  }
+}
+function writeCachedSession(user: User | null) {
+  try {
+    if (user) localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    else localStorage.removeItem(SESSION_KEY);
+  } catch {
+    /* storage blocked: reloads just wait for the server, as before */
+  }
+}
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly config = inject(RUNTIME_CONFIG);
-  readonly user = signal<User | null>(null);
+  private readonly router = inject(Router);
+  /**
+   * The last session is kept in this browser so a page reload draws the shell and sidebar
+   * at once; restore() then checks it with the server in the background.
+   */
+  readonly user = signal<User | null>(readCachedSession());
   /** Number of in-flight GET requests (excluding session checks). */
   readonly pending = signal(0);
   /** Requests started while a navigation is being watched (page's initial data). */
@@ -312,19 +334,36 @@ export class AuthService {
   }
   async restore(allowCached = false) {
     if (allowCached && this.user()) {
-      void this.restore(); // refresh in background
+      void this.refreshInBackground();
       return true;
     }
     try {
       const user = await this.request('/api/v1/auth/session');
       if (!['platform', 'company_admin', 'company_user'].includes(user.pool))
         throw new Error('403');
-      this.user.set(user);
+      this.setUser(user);
       return true;
     } catch {
-      this.user.set(null);
+      this.setUser(null);
       return false;
     }
+  }
+  /** Re-checks a cached session. Signed out → back to login; a network blip keeps the page. */
+  private async refreshInBackground() {
+    try {
+      const user = await this.request('/api/v1/auth/session');
+      if (!['platform', 'company_admin', 'company_user'].includes(user.pool))
+        throw new ApiError(403, {});
+      this.setUser(user);
+    } catch (e) {
+      if (!(e instanceof ApiError) || (e.status !== 401 && e.status !== 403)) return;
+      this.setUser(null);
+      void this.router.navigateByUrl('/');
+    }
+  }
+  private setUser(user: User | null) {
+    this.user.set(user);
+    writeCachedSession(user);
   }
   async login(email: string, password: string, remember: boolean) {
     await this.request('/api/v1/auth/login', { email, password, remember });
@@ -339,7 +378,7 @@ export class AuthService {
   }
   async logout() {
     await this.request('/api/v1/auth/logout', {});
-    this.user.set(null);
+    this.setUser(null);
   }
 }
 /** First admin page this platform user may open (internal sales has no overview). */

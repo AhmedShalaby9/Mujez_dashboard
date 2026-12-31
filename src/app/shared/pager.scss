@@ -1,10 +1,12 @@
+/* Sticky on the host: a sticky child can only stick inside its parent, and the host is just the bar. */
 :host {
   display: block;
-}
-.pg-dockwrap {
   position: sticky;
   bottom: 0;
   z-index: 20;
+  pointer-events: none;
+}
+.pg-dockwrap {
   padding: 40px 0 22px;
   display: flex;
   justify-content: center;

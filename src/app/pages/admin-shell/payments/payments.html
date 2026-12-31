@@ -237,20 +237,7 @@
         ><span>{{ L().emptySub }}</span>
       </div>
     }
-    <div class="pager">
-      <span>{{ pagerText() }}</span>
-      <button type="button" class="btn btn--sm" [disabled]="page() <= 1" (click)="prevPage()">
-        {{ L().prev }}
-      </button>
-      <button
-        type="button"
-        class="btn btn--sm"
-        [disabled]="page() >= totalPages()"
-        (click)="nextPage()"
-      >
-        {{ L().next }}
-      </button>
-    </div>
+    <app-pager [page]="page()" [total]="sorted().length" [per]="pageSize" [ar]="lang() === 'ar'" (go)="page.set($event)" />
   </section>
   <span class="muted">{{
     lang() === 'ar'

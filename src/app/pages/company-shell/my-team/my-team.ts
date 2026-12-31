@@ -1,3 +1,4 @@
+import { Pager } from '../../../shared/pager';
 import { PersonPicker } from '../../../shared/person-picker';
 import { AuthService, aiModuleEnabled } from '../../../auth.service';
 import { TeamAiInsights } from './ai-insights/team-ai-insights';
@@ -15,7 +16,7 @@ import { salesMoney, STAGE_NAMES } from '../../../sales-api.service';
 import { CompanyUiState } from '../company-ui-state';
 @Component({
   selector: 'app-my-team',
-  imports: [PersonPicker, FormsModule, TeamAiInsights],
+  imports: [Pager, PersonPicker, FormsModule, TeamAiInsights],
   templateUrl: './my-team.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

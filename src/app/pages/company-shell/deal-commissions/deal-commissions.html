@@ -82,24 +82,7 @@
       </tbody>
     </table>
   </div>
-  <div class="pagination">
-    <span>{{ total() }} · {{ t('Page', 'صفحة') }} {{ page() }}</span
-    ><button
-      class="btn"
-      type="button"
-      [disabled]="page() === 1 || loading()"
-      (click)="nextPage(-1)"
-    >
-      {{ t('Previous', 'السابق') }}</button
-    ><button
-      class="btn"
-      type="button"
-      [disabled]="page() * 30 >= total() || loading()"
-      (click)="nextPage(1)"
-    >
-      {{ t('Next', 'التالي') }}
-    </button>
-  </div>
+  <app-pager [page]="page()" [total]="total()" [per]="pageLimit" [ar]="ar()" [disabled]="loading()" (go)="nextPage($event - page())" />
 </div>
 
 @if (dialogOpen()) {

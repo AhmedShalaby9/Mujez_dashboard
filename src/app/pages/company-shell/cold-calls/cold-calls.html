@@ -1496,18 +1496,6 @@
         </tbody>
       </table>
     </div>
-    <div class="pagination">
-      <span>{{ total() }} · {{ t('Page', 'صفحة') }} {{ page() }}</span
-      ><button class="btn" type="button" [disabled]="page() === 1 || loading()" (click)="next(-1)">
-        {{ t('Previous', 'السابق') }}</button
-      ><button
-        class="btn"
-        type="button"
-        [disabled]="page() * pageSize >= total() || loading()"
-        (click)="next(1)"
-      >
-        {{ t('Next', 'التالي') }}
-      </button>
-    </div>
+    <app-pager [page]="page()" [total]="total()" [per]="pageSize" [ar]="ui.lang() === 'ar'" [disabled]="loading()" (go)="next($event - page())" />
   }
 </div>

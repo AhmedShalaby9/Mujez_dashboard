@@ -73,3 +73,9 @@ body {
   margin: 0;
   background: var(--bg);
 }
+
+/* The floating pager (app-pager) is position: sticky. A card with overflow: hidden becomes its
+   own scroll box and stops it sticking; clip trims the corners the same way without that. */
+.card.card:has(> app-pager) {
+  overflow: clip;
+}

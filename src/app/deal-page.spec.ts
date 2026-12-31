@@ -447,3 +447,25 @@ describe('deal from a cold call', () => {
     expect(text).toContain('Lead status → Reserved');
   });
 });
+
+describe('deals pager', () => {
+  it('pages like the design: range, numbers with gaps, next cue, rows per page', async () => {
+    const { c, f, el, list } = await setup({});
+    c.total.set(312);
+    c.rows.set(Array.from({ length: 25 }, (_, i) => ({ ...(c.rows()[0] as any), id: 'd' + i })));
+    c.page.set(4);
+    f.detectChanges();
+    expect(el.querySelector('.pg-info')?.textContent).toContain('76–100 of 312');
+    const nums = [...el.querySelectorAll('.pg-n, .pg-gap')].map((x) => x.textContent!.trim());
+    expect(nums).toEqual(['1', '·', '3', '4', '5', '·', '13']);
+    expect(el.querySelector('.pg-n[aria-current="page"]')?.textContent?.trim()).toBe('4');
+    expect(el.querySelector('.pg-endcue')?.textContent).toContain('End of page 4 · 212 more deals');
+    (el.querySelector('.pg-next') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ page: '5', limit: '25' }));
+    c.cyclePer();
+    await f.whenStable();
+    // 101st row stays on screen: 50 per page → page 3.
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ page: '3', limit: '50' }));
+  });
+});

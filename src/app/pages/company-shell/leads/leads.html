@@ -701,8 +701,8 @@
               {{ t('Call', 'اتصال') }}
             </a>
             <a class="cp-b" [href]="waLink(l.phone)" target="_blank" rel="noopener">WhatsApp</a>
-            @if (canManageTasks()) {
-              <button type="button" class="cp-b" (click)="goTasks(true)">{{ t('Schedule', 'موعد') }}</button>
+            @if (canSchedule() || canManageTasks()) {
+              <button type="button" class="cp-b" (click)="scheduleMeeting()">{{ t('Schedule', 'موعد') }}</button>
             }
           </div>
         }

@@ -265,7 +265,15 @@
         <div class="facts">
           <span>{{ t('Company', 'الشركة') }}</span
           ><b>{{ l.companyName || '—' }}</b> <span>{{ t('Phone', 'الهاتف') }}</span
-          ><b class="mono" dir="ltr">{{ l.phone || '—' }}</b> <span>{{ t('Email', 'البريد') }}</span
+          ><b class="mono" dir="ltr">{{ l.phone || '—' }}</b>
+          @if (l.secondPhone) {
+            <span>{{ l.secondPhoneLabel || t('Second number', 'الرقم التاني') }}</span
+            ><b class="mono" dir="ltr"
+              ><a [href]="telLink(l.secondPhone)">{{ l.secondPhone }}</a> ·
+              <a [href]="waLink(l.secondPhone)" target="_blank" rel="noopener">WhatsApp</a></b
+            >
+          }
+          <span>{{ t('Email', 'البريد') }}</span
           ><b>{{ l.email || '—' }}</b> <span>{{ t('Type · team', 'النوع · الفريق') }}</span
           ><b>{{ typeName(l.companyType) || '—' }} · {{ l.teamSize ?? '—' }}</b>
           <span>{{ t('City', 'المدينة') }}</span
@@ -461,6 +469,27 @@
             ><input dir="ltr" type="email" maxlength="254" [(ngModel)]="form.email"
           /></label>
         </div>
+        <label class="checkline"
+          ><input type="checkbox" [(ngModel)]="form.hasSecond" />
+          <span>{{ t('Has a second number', 'عنده رقم تاني') }}</span></label
+        >
+        @if (form.hasSecond) {
+          <div class="row2">
+            <label class="field"
+              ><span>{{ t('Second number', 'الرقم التاني') }}</span
+              ><app-phone-input
+                [(ngModel)]="form.secondPhone"
+                [ariaLabel]="t('Second number', 'الرقم التاني')"
+            /></label>
+            <label class="field"
+              ><span>{{ t('Whose number?', 'رقم مين؟') }}</span
+              ><input
+                maxlength="60"
+                [(ngModel)]="form.secondPhoneLabel"
+                [placeholder]="t('e.g. Office, Manager', 'مثال: المكتب، المدير')"
+            /></label>
+          </div>
+        }
         <div class="row2">
           <label class="field"
             ><span>{{ t('Company type', 'نوع الشركة') }}</span
@@ -596,6 +625,27 @@
           ><input dir="ltr" type="email" maxlength="254" [(ngModel)]="newForm.email"
         /></label>
       </div>
+      <label class="checkline"
+        ><input type="checkbox" [(ngModel)]="newForm.hasSecond" />
+        <span>{{ t('Has a second number', 'عنده رقم تاني') }}</span></label
+      >
+      @if (newForm.hasSecond) {
+        <div class="row2">
+          <label class="field"
+            ><span>{{ t('Second number', 'الرقم التاني') }}</span
+            ><app-phone-input
+              [(ngModel)]="newForm.secondPhone"
+              [ariaLabel]="t('Second number', 'الرقم التاني')"
+          /></label>
+          <label class="field"
+            ><span>{{ t('Whose number?', 'رقم مين؟') }}</span
+            ><input
+              maxlength="60"
+              [(ngModel)]="newForm.secondPhoneLabel"
+              [placeholder]="t('e.g. Office, Manager', 'مثال: المكتب، المدير')"
+          /></label>
+        </div>
+      }
       <div class="row2">
         <label class="field"
           ><span>{{ t('Company type', 'نوع الشركة') }}</span

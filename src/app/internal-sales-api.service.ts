@@ -30,6 +30,9 @@ export interface SalesLead {
   lostReason: string | null;
   /** What they need when it is not a real estate CRM (e.g. a medical clinic system). */
   otherNeed?: string | null;
+  /** A second number (e.g. the office line) and its name. */
+  secondPhone?: string | null;
+  secondPhoneLabel?: string | null;
   notes: string | null;
   ownerId: string | null;
   ownerName: string | null;

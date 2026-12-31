@@ -308,3 +308,18 @@ dd {
   display: flex;
   gap: 12px;
 }
+
+.checkline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+  input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--ink, #111);
+  }
+}

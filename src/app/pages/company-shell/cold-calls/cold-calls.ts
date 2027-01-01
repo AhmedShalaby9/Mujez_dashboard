@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { EMBEDDED_PANEL } from '../embedded-panel';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../auth.service';
 import { RUNTIME_CONFIG } from '../../../runtime-config';
 import { CompanyUiState } from '../company-ui-state';
@@ -57,6 +57,7 @@ type ImportJob = {
     '../company-ui.scss',
     '../activity-feed.scss',
     './cold-calls.scss',
+    './cold-list.scss',
   ],
 })
 export class ColdCalls {
@@ -534,7 +535,11 @@ export class ColdCalls {
   }
   @HostListener('document:keydown.escape')
   closeOnEscape() {
+    if (this.pop() || this.rowMenu()) return this.closePops();
     if (this.menuOpen()) return this.menuOpen.set(false);
+    if (this.whatsappOpen()) return this.whatsappOpen.set(false);
+    if (this.potentialFor()) return this.closePotential();
+    if (this.uploading()) return this.closeImport();
     if (this.detail() && !this.assignOpen() && !this.distributeOpen()) this.closeDetail();
   }
   closeDetail() {
@@ -782,6 +787,351 @@ export class ColdCalls {
   private serial = 0;
   /** Hosted by another page (the pipeline) for its details sidebar only. */
   readonly embedded = inject(EMBEDDED_PANEL, { optional: true }) ?? false;
+  private readonly router = inject(Router, { optional: true });
+
+  // ---- List v2 (design: "Cold calls list - Web") ----
+  /** Open filter popover: owner | outcome | status. */
+  readonly pop = signal<string | null>(null);
+  readonly moreOpen = signal(false);
+  /** Row whose ⋯ menu is open. */
+  readonly rowMenu = signal<string | null>(null);
+  readonly errOpen = signal(false);
+  assignQuery = '';
+  readonly statuses = ['open', 'closed', 'pipeline', 'all'];
+  readonly skeleton = Array.from({ length: 10 }, (_, i) => ({
+    a: 90 + ((i * 37) % 60),
+    b: 70 + ((i * 23) % 50),
+    c: 120 + ((i * 41) % 90),
+  }));
+  @HostListener('document:click')
+  closePops() {
+    this.pop.set(null);
+    this.rowMenu.set(null);
+  }
+  togglePop(key: string, event: Event) {
+    event.stopPropagation();
+    this.rowMenu.set(null);
+    this.pop.set(this.pop() === key ? null : key);
+  }
+  toggleRowMenu(id: string, event: Event) {
+    event.stopPropagation();
+    this.pop.set(null);
+    this.rowMenu.set(this.rowMenu() === id ? null : id);
+  }
+  anyDialog() {
+    return (
+      this.uploading() ||
+      this.distributeOpen() ||
+      this.assignOpen() ||
+      this.whatsappOpen() ||
+      !!this.potentialFor()
+    );
+  }
+  subtitle() {
+    const n = (this.summary().open ?? 0).toLocaleString('en-US');
+    return this.options().scope === 'own'
+      ? this.t(`${n} open, assigned to you · Cairo time`, `${n} مفتوحة ومسندة ليك · بتوقيت القاهرة`)
+      : this.t(`${n} open contacts · Cairo time`, `${n} رقم مفتوح · بتوقيت القاهرة`);
+  }
+  queues() {
+    const s = this.summary();
+    return [
+      { key: 'all', tone: 'open', label: this.t('Open contacts', 'أرقام مفتوحة'), n: s.open ?? 0, hint: this.t('Not closed, not converted', 'مش مقفولة ولا متحوّلة') },
+      { key: 'due', tone: 'due', label: this.t('Due / overdue', 'مستحقة / متأخرة'), n: s.due ?? 0, hint: this.t('Callback time has passed', 'ميعاد المعاودة عدّى') },
+      { key: 'today', tone: 'today', label: this.t('Callbacks today', 'معاودات النهارده'), n: s.today ?? 0, hint: this.t('Later today, Cairo time', 'باقي النهارده، بتوقيت القاهرة') },
+      { key: 'upcoming', tone: 'later', label: this.t('Later callbacks', 'معاودات لاحقة'), n: s.upcoming ?? 0, hint: this.t('Tomorrow and after', 'بكرة وبعده') },
+    ];
+  }
+  setView(v: string) {
+    this.view = v;
+    if (v === 'mine') {
+      this.filterOwner = '';
+      this.teamFilter = '';
+    }
+    this.apply();
+  }
+  setOwner(id: string) {
+    this.filterOwner = id;
+    this.pop.set(null);
+    this.apply();
+  }
+  setOutcome(key: string) {
+    this.outcomeFilter = key;
+    this.pop.set(null);
+    this.apply();
+  }
+  setStatus(s: string) {
+    this.status = s;
+    this.pop.set(null);
+    this.apply();
+  }
+  setTeam(id: string) {
+    this.teamFilter = id;
+    this.apply();
+  }
+  setSource(s: string) {
+    this.sourceFilter = s;
+    this.apply();
+  }
+  ownerLabel() {
+    const o = this.filterOwner;
+    if (!o) return this.t('All permitted owners', 'كل المسؤولين المتاحين');
+    if (o === 'unassigned') return this.t('Unassigned', 'بدون إسناد');
+    if (o === 'returned') return this.t('Returned to managers', 'رجعت للمديرين');
+    return this.owners().find((x) => x.id === o)?.name ?? this.t('Agent', 'مندوب');
+  }
+  statusLabel(s: string, long = false) {
+    return (
+      {
+        open: this.t('Open', 'مفتوحة'),
+        closed: long
+          ? this.t('Closed — no interest / wrong number', 'مقفولة — غير مهتم أو رقم غلط')
+          : this.t('Closed', 'مقفولة'),
+        pipeline: this.t('On pipeline', 'في الـ pipeline'),
+        all: this.t('All', 'الكل'),
+      } as Record<string, string>
+    )[s];
+  }
+  moreFilters() {
+    const f: string[] = [];
+    if (this.view !== 'mine' && (this.options().filterTeams ?? []).length) f.push('team');
+    if (this.sources().length) f.push('source');
+    return f;
+  }
+  moreCount() {
+    return (this.teamFilter ? 1 : 0) + (this.sourceFilter ? 1 : 0);
+  }
+  activeChips() {
+    const c: { key: string; label: string }[] = [];
+    if (this.filterOwner) c.push({ key: 'owner', label: this.t('Owner', 'المسؤول') + ': ' + this.ownerLabel() });
+    if (this.outcomeFilter)
+      c.push({ key: 'outcome', label: this.t('Outcome', 'النتيجة') + ': ' + this.outcomeLabel(this.outcomeFilter) });
+    if (this.status !== 'open') c.push({ key: 'status', label: this.t('Status', 'الحالة') + ': ' + this.statusLabel(this.status) });
+    if (this.teamFilter)
+      c.push({
+        key: 'team',
+        label:
+          this.t('Team', 'الفريق') +
+          ': ' +
+          ((this.options().filterTeams ?? []).find((x: any) => x.id === this.teamFilter)?.name ?? ''),
+      });
+    if (this.sourceFilter) c.push({ key: 'source', label: this.t('Source', 'المصدر') + ': ' + this.sourceFilter });
+    if (this.search.trim()) c.push({ key: 'q', label: '“' + this.search.trim() + '”' });
+    return c;
+  }
+  clearChip(key: string) {
+    if (key === 'owner') this.filterOwner = '';
+    if (key === 'outcome') this.outcomeFilter = '';
+    if (key === 'status') this.status = 'open';
+    if (key === 'team') this.teamFilter = '';
+    if (key === 'source') this.sourceFilter = '';
+    if (key === 'q') this.search = '';
+    this.apply();
+  }
+  /** Clears every filter; with the queue too, for the "no matches" empty state. */
+  clearFilters(queue = false) {
+    this.filterOwner = this.outcomeFilter = this.teamFilter = this.sourceFilter = this.search = '';
+    this.status = 'open';
+    if (queue) this.callback = 'all';
+    this.apply();
+  }
+  noCallsAtAll() {
+    return this.callback === 'all' && !this.activeChips().length && this.view === 'all';
+  }
+  allState() {
+    const selectable = this.rows().filter((r) => !r.leadId && !r.pipelineStatus).length;
+    const n = this.selected().length;
+    return !n ? 'false' : selectable && n >= selectable ? 'true' : 'mixed';
+  }
+  private cairoDay(v: string | number | Date) {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(v));
+  }
+  private dayDiff(v: string) {
+    return Math.round((Date.parse(this.cairoDay(v)) - Date.parse(this.cairoDay(Date.now()))) / 864e5);
+  }
+  /** "Today, 12:00", "Wed, 09:00", "Mon 4 Jan, 15:00" — Cairo time. */
+  nextLabel(v: string | null) {
+    if (!v) return '—';
+    const loc = this.ar() ? 'ar-EG' : 'en-GB';
+    const time = new Intl.DateTimeFormat(loc, { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(v));
+    const d = this.dayDiff(v);
+    const day =
+      d === 0
+        ? this.t('Today', 'النهارده')
+        : d === 1
+          ? this.t('Tomorrow', 'بكرة')
+          : d === -1
+            ? this.t('Yesterday', 'امبارح')
+            : new Intl.DateTimeFormat(loc, {
+                timeZone: 'Africa/Cairo',
+                weekday: 'short',
+                ...(Math.abs(d) < 7 ? {} : { day: 'numeric', month: 'short' }),
+              }).format(new Date(v));
+    return day + (this.ar() ? '، ' : ', ') + time;
+  }
+  dueLabel(v: string | null) {
+    return v && this.dayDiff(v) < 0 ? this.t('Overdue', 'متأخرة') : this.t('Due now', 'مستحقة دلوقتي');
+  }
+  shortDay(v: string) {
+    return new Intl.DateTimeFormat(this.ar() ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short' }).format(new Date(v));
+  }
+  rowMenuItems(r: any) {
+    const m: string[] = ['history'];
+    if (r.leadId && r.canOpenLead) m.push('lead');
+    if (r.pipelineStatus) m.push('pipeline');
+    if (this.canManage() && r.canMarkPotential) m.push('potential');
+    if (this.options().canAssign && !r.leadId && !r.pipelineStatus) m.push('assign');
+    if (this.options().canDistribute && r.ownerId && !r.leadId && !r.pipelineStatus) m.push('revoke');
+    return m;
+  }
+  rowMenuLabel(m: string) {
+    return (
+      {
+        history: this.t('History / log call', 'السجل / تسجيل مكالمة'),
+        lead: this.t('Open lead', 'افتح العميل'),
+        pipeline: this.t('Open pipeline', 'افتح الـ pipeline'),
+        potential: this.t('Mark as potential', 'تعليم كمحتمل'),
+        assign: this.t('Assign…', 'إسناد…'),
+        revoke: this.t('Revoke assignment', 'سحب الإسناد'),
+      } as Record<string, string>
+    )[m];
+  }
+  rowMenuGo(m: string, r: any) {
+    this.rowMenu.set(null);
+    if (m === 'history') void this.openDetail(r);
+    if (m === 'lead') void this.router?.navigate(['/company/leads'], { queryParams: { leadId: r.leadId } });
+    if (m === 'pipeline') void this.router?.navigate(['/company/pipeline']);
+    if (m === 'potential') this.markPotential(r);
+    if (m === 'assign') this.openAssignment(r);
+    if (m === 'revoke') void this.revoke([r]);
+  }
+  ini(name: string) {
+    return (name || '?')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase();
+  }
+  assignPeople() {
+    const q = this.assignQuery.trim().toLowerCase();
+    return q ? this.owners().filter((o) => o.name.toLowerCase().includes(q)) : this.owners();
+  }
+  pullCount() {
+    const s = this.pullState();
+    return s ? Math.min(s.available ?? 0, s.batchSize ?? 0) : 0;
+  }
+  pullTitle() {
+    const s = this.pullState();
+    if (s?.canPull) return this.t(`${this.pullCount()} new calls ready`, `${this.pullCount()} مكالمة جديدة جاهزة`);
+    if (s?.reason === 'finish_batch') return this.t('Finish your last batch first', 'خلّص السحبة اللي فاتت الأول');
+    return this.t('Nothing to pull now', 'مفيش حاجة تتسحب دلوقتي');
+  }
+  howStep(delta: number) {
+    const max = this.availableFor(this.distributeSource);
+    const cur = Number(this.distributeCount) || max;
+    this.distributeCount = Math.max(1, Math.min(max, cur + delta));
+    this.distributeChanged();
+  }
+  daysValid() {
+    const d = Number(this.distributeDays);
+    return Number.isInteger(d) && d >= 1 && d <= 365;
+  }
+  splitOptions(): { key: 'leader' | 'members' | 'all'; label: string; hint: string }[] {
+    const team = (this.options().teams ?? []).find((x: any) => x.id === this.distributeTeam);
+    return [
+      {
+        key: 'leader',
+        label: this.t('All to the team leader', 'الكل لقائد الفريق'),
+        hint: team?.leadName
+          ? this.t(`${team.leadName} shares them out later`, `${team.leadName} يوزّعهم بعدين`)
+          : this.t('The leader shares them out later', 'القائد يوزّعهم بعدين'),
+      },
+      {
+        key: 'members',
+        label: this.t('Split between the members', 'تقسيم على الأعضاء'),
+        hint: this.t('Evenly and at random, not the leader', 'بالتساوي وعشوائي، من غير القائد'),
+      },
+      {
+        key: 'all',
+        label: this.t('Split between the members and the leader', 'تقسيم على الأعضاء والقائد'),
+        hint: this.t('Evenly and at random, the leader included', 'بالتساوي وعشوائي، والقائد معاهم'),
+      },
+    ];
+  }
+  distributePreview() {
+    const n = Number(this.distributeCount) || this.availableFor(this.distributeSource);
+    let to: string;
+    if (this.distributeTarget === 'agent')
+      to = this.owners().find((o) => o.id === this.distributeOwner)?.name ?? this.t('an agent', 'مندوب');
+    else {
+      const team = (this.options().teams ?? []).find((x: any) => x.id === this.distributeTeam);
+      const how =
+        this.distributeSplit === 'leader'
+          ? this.t('to the leader', 'للقائد')
+          : this.t('split', 'متقسمة');
+      to = (team?.name ?? this.t('a team', 'فريق')) + ', ' + how;
+    }
+    const d = Number(this.distributeDays) || 0;
+    return this.t(`${n} calls → ${to} · ${d} ${d === 1 ? 'day' : 'days'}`, `${n} مكالمة ← ${to} · ${d} يوم`);
+  }
+  closeImport() {
+    if (this.saving()) return;
+    this.uploading.set(false);
+    this.error.set('');
+  }
+  importSteps() {
+    const cur = this.importStep();
+    return [
+      this.t('Upload', 'رفع الملف'),
+      this.t('Map your columns', 'تحديد الأعمدة'),
+      this.t('Review and import', 'مراجعة واستيراد'),
+    ].map((label, i) => ({ n: i + 1, label, st: i + 1 < cur ? 'done' : i + 1 === cur ? 'on' : null }));
+  }
+  fileExt() {
+    return /\.csv$/i.test(this.file?.name ?? '') ? 'CSV' : 'XLSX';
+  }
+  fileMeta() {
+    const rows = this.sheets()
+      .reduce((n, s) => n + s.totalRows, 0)
+      .toLocaleString('en-US');
+    const n = this.sheets().length;
+    return n > 1
+      ? this.t(`${n} sheets · ${rows} rows`, `${n} أوراق · ${rows} صف`)
+      : this.t(`${rows} rows`, `${rows} صف`);
+  }
+  sheetColumns(sh: ImportSheet) {
+    return sh.columns
+      .slice(0, 3)
+      .map((c) => this.columnLabel(c))
+      .join(' · ');
+  }
+  limitPct() {
+    return Math.min(100, (this.chosenRows() / this.maxRows()) * 100);
+  }
+  unmappedNames(sep: string) {
+    return this.unmappedSheets()
+      .map((s) => s.name)
+      .join(sep);
+  }
+  colRole(index: number) {
+    const i = String(index);
+    return i === this.nameColumn ? 'name' : i === this.phoneColumn ? 'phone' : i === this.projectColumn ? 'project' : null;
+  }
+  roleLabel(role: string) {
+    return ({ name: this.t('Name', 'الاسم'), phone: this.t('Phone', 'الهاتف'), project: this.t('Project', 'المشروع') } as Record<string, string>)[role];
+  }
+  importOwnerLabel() {
+    if (!this.ownerId) return this.t('Me', 'أنا');
+    if (this.ownerId === 'unassigned') return this.t('Unassigned', 'بدون إسناد');
+    return this.owners().find((o) => o.id === this.ownerId)?.name ?? '';
+  }
+  chosenNames() {
+    return this.chosenSheets()
+      .map((s) => s.name)
+      .join(this.ar() ? '، ' : ', ');
+  }
   /** Embedded: the sidebar closed. */
   readonly closed = output<void>();
   /** Embedded: something was saved (the host refreshes its own list). */
@@ -925,7 +1275,7 @@ export class ColdCalls {
       (c) => String(c.index) !== this.nameColumn && String(c.index) !== this.phoneColumn,
     );
   }
-  private sheetReady(s: ImportSheet) {
+  sheetReady(s: ImportSheet) {
     return !!s.nameColumn && !!s.phoneColumn && s.nameColumn !== s.phoneColumn;
   }
   /** Chosen sheets still missing their name or phone column. */

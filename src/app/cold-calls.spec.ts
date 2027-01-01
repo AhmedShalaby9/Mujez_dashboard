@@ -286,7 +286,10 @@ describe('Cold calls', () => {
     expect(c.potentialFor()).toBeNull();
   });
   it('keeps read-only access free of import and pipeline-placement controls', async () => {
-    const { f } = await setup(false);
+    const { f, c } = await setup(false);
+    c.rowMenu.set(c.rows()[0].id);
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.cc-rmenu')).toBeTruthy();
     const labels = [...f.nativeElement.querySelectorAll('button')].map((b: any) => b.textContent);
     expect(labels.some((x) => x.includes('Import file'))).toBe(false);
     expect(labels.some((x) => x.includes('Mark as potential'))).toBe(false);
@@ -299,7 +302,10 @@ describe('Cold calls', () => {
     c.options.set({ scope: 'own', canAssign: false, canImport: false });
     f.detectChanges();
     expect(labels().some((x) => x.includes('Import file'))).toBe(false);
-    expect(labels().some((x) => x.includes('Download Excel template'))).toBe(false);
+    expect(labels().some((x) => x.includes('Excel template'))).toBe(false);
+    // Mark as potential lives in the row's ⋯ menu.
+    c.rowMenu.set(c.rows()[0].id);
+    f.detectChanges();
     expect(labels().some((x) => x.includes('Mark as potential'))).toBe(true);
   });
 });
@@ -623,7 +629,9 @@ describe('Pulling cold calls from the Team Leader', () => {
     expect(c.notice()).toContain('Pulled 25 cold calls from Ali Ayman');
     f.detectChanges();
     expect(text()).toContain('25 of 25 not called yet');
-    expect(bar().querySelector('button').disabled).toBe(true);
+    // Waiting: the bar explains why and offers no Pull button.
+    expect(bar().getAttribute('data-wait')).toBe('true');
+    expect(bar().querySelector('button')).toBeNull();
   });
   it('hides the pull bar when the company does not pull', async () => {
     const { f, c, request } = await setup();
@@ -634,5 +642,74 @@ describe('Pulling cold calls from the Team Leader', () => {
     await c.load();
     f.detectChanges();
     expect(f.nativeElement.querySelector('.pull-bar')).toBeNull();
+  });
+});
+
+describe('Cold calls list v2', () => {
+  it('filters from the bar: owner popover, chips and clear', async () => {
+    const { f, c, request } = await setup();
+    await vi.waitFor(() => expect(c.options().canAssign).toBe(true));
+    c.options.update((o) => ({ ...o, canDistribute: true }));
+    f.detectChanges();
+    const btn = (label: string) =>
+      [...f.nativeElement.querySelectorAll('button')].find((b: any) => b.textContent.includes(label)) as HTMLButtonElement;
+    btn('All permitted owners').click();
+    f.detectChanges();
+    expect(c.pop()).toBe('owner');
+    btn('Unassigned').click();
+    await vi.waitFor(() =>
+      expect(request.mock.calls.some(([p]) => p.startsWith('/api/v1/cold-calls?') && p.includes('assignment=unassigned'))).toBe(true),
+    );
+    f.detectChanges();
+    expect(c.pop()).toBeNull();
+    expect(f.nativeElement.querySelector('.cc-active').textContent).toContain('Owner: Unassigned');
+    c.setStatus('closed');
+    f.detectChanges();
+    expect(c.activeChips().map((x) => x.key)).toEqual(['owner', 'status']);
+    btn('Clear filters').click();
+    expect(c.filterOwner).toBe('');
+    expect(c.status).toBe('open');
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.cc-active')).toBeNull();
+  });
+  it('row ⋯ menu follows the same rules as before', async () => {
+    const { c } = await setup();
+    await vi.waitFor(() => expect(c.options().canAssign).toBe(true));
+    c.options.update((o) => ({ ...o, canDistribute: true }));
+    const open = { id: 'a', ownerId: 'u1', canMarkPotential: true };
+    expect(c.rowMenuItems(open)).toEqual(['history', 'potential', 'assign', 'revoke']);
+    expect(c.rowMenuItems({ id: 'b', leadId: 'l1', canOpenLead: true })).toEqual(['history', 'lead']);
+    expect(c.rowMenuItems({ id: 'c', pipelineStatus: 'potential', ownerId: 'u1' })).toEqual(['history', 'pipeline']);
+  });
+  it('labels callbacks in Cairo time: today, overdue, due now', async () => {
+    const { c } = await setup();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-06T10:00:00Z')); // Wed 12:00 Cairo
+    expect(c.nextLabel('2027-01-06T13:00:00Z')).toBe('Today, 15:00');
+    expect(c.nextLabel('2027-01-07T07:00:00Z')).toBe('Tomorrow, 09:00');
+    expect(c.nextLabel('2027-01-04T07:00:00Z')).toBe('Mon, 09:00');
+    expect(c.nextLabel('2027-01-25T07:00:00Z')).toBe('Mon 25 Jan, 09:00');
+    expect(c.dueLabel('2027-01-05T07:00:00Z')).toBe('Overdue');
+    expect(c.dueLabel('2027-01-06T08:00:00Z')).toBe('Due now');
+    vi.useRealTimers();
+  });
+  it('queues the import from the dialog without requiring a preview', async () => {
+    const { f, c } = await setup();
+    await c.openImport();
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('[role="dialog"]').textContent).toContain('Import cold calls');
+    await c.fileChanged({ target: { files: [new File(['x'], 'old.xlsx')] } } as any);
+    c.source = 'Expo';
+    c.confirmMapping();
+    f.detectChanges();
+    const submit = Array.from<HTMLButtonElement>(
+      f.nativeElement.querySelectorAll('[role="dialog"] button'),
+    ).find((button) => button.textContent?.trim() === 'Start background import')!;
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    await f.whenStable();
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+    expect(f.nativeElement.querySelector('.import-jobs').textContent).toContain('Queued');
   });
 });

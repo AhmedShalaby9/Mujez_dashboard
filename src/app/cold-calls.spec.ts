@@ -8,6 +8,8 @@ import { CompanyUiState } from './pages/company-shell/company-ui-state';
 import { RUNTIME_CONFIG } from './runtime-config';
 afterEach(() => TestBed.resetTestingModule());
 async function setup(manage = true, tasks = false) {
+  const importJob = { id: 'job-1', fileName: 'contacts.csv', status: 'queued', progress: 0 };
+  let importQueued = false;
   const request = vi.fn(async (path: string, body?: any): Promise<any> => {
     if (path.includes('/columns'))
       return {
@@ -26,7 +28,24 @@ async function setup(manage = true, tasks = false) {
         errors: [],
         sample: [{ row: 2, name: 'Old contact', phone: '+12025550199' }],
       };
-    if (path.includes('/import')) return { imported: 1, duplicates: 1, rejected: 1, errors: [] };
+    if (path.endsWith('/import-jobs')) {
+      if (body) {
+        importQueued = true;
+        return importJob;
+      }
+      return {
+        items: importQueued
+          ? [
+              {
+                ...importJob,
+                status: 'completed',
+                progress: 100,
+                result: { imported: 1, duplicates: 1, rejected: 1, errors: [] },
+              },
+            ]
+          : [],
+      };
+    }
     if (path.includes('/pipeline-status')) return { id: 'cold-1', pipelineStatus: 'potential' };
     if (path.includes('options'))
       return {
@@ -106,7 +125,11 @@ describe('Cold calls', () => {
     const { f, c, request } = await setup();
     expect(f.nativeElement.textContent).toContain('Old contact');
     // The list asks for 100 per request (the API's maximum).
-    expect(request.mock.calls.some(([p]) => p.startsWith('/api/v1/cold-calls?') && p.includes('limit=100'))).toBe(true);
+    expect(
+      request.mock.calls.some(
+        ([p]) => p.startsWith('/api/v1/cold-calls?') && p.includes('limit=100'),
+      ),
+    ).toBe(true);
     await c.openImport();
     await c.fileChanged({
       target: { files: [new File(['name,phone\nOld contact,+12025550199'], 'contacts.csv')] },
@@ -122,11 +145,22 @@ describe('Cold calls', () => {
     expect(c.importStep()).toBe(3);
     await c.upload();
     expect(c.preview().valid).toBe(1);
-    expect(request.mock.calls.some(([p]) => p.endsWith('/import'))).toBe(false);
+    expect(
+      request.mock.calls.some(
+        ([p, body]) => p.endsWith('/import-jobs') && body instanceof FormData,
+      ),
+    ).toBe(false);
     await c.upload(true);
-    expect(c.result().imported).toBe(1);
+    expect(c.importJobs()[0].status).toBe('queued');
+    expect(c.uploading()).toBe(false);
+    await c.refreshImportJobs();
+    f.detectChanges();
+    expect(c.importJobs()[0].result?.imported).toBe(1);
+    expect(f.nativeElement.textContent).toContain('Imported 1');
     expect(request.mock.calls.some(([p]) => p === '/api/v1/leads')).toBe(false);
-    const form = request.mock.calls.find(([p]) => p.endsWith('/import'))![1] as FormData;
+    const form = request.mock.calls.find(
+      ([p, body]) => p.endsWith('/import-jobs') && body instanceof FormData,
+    )![1] as FormData;
     expect(form.get('requestId')).toBeTruthy();
     expect(JSON.parse(form.get('sheets') as string)).toEqual([
       { sheet: 1, nameColumn: 1, phoneColumn: 2 },
@@ -213,7 +247,9 @@ describe('Cold calls', () => {
 
     c.confirmMapping();
     await c.upload(true);
-    const form = request.mock.calls.find(([p]) => p.endsWith('/import'))![1] as FormData;
+    const form = request.mock.calls.find(
+      ([p, body]) => p.endsWith('/import-jobs') && body instanceof FormData,
+    )![1] as FormData;
     expect(JSON.parse(form.get('sheets') as string)).toEqual([
       { sheet: 1, nameColumn: 1, phoneColumn: 2, projectColumn: 3 },
       { sheet: 2, nameColumn: 2, phoneColumn: 1 },
@@ -426,7 +462,9 @@ describe('Cold call follow-ups and team assignment', () => {
     const { f, c, request } = await setup(true, true);
     await c.openDetail(c.rows()[0]);
     await vi.waitFor(() => expect(c.coldTaskTotal()).toBe(2));
-    expect(request.mock.calls.some(([p]) => p.includes('/api/v1/tasks?coldCallId=cold-1'))).toBe(true);
+    expect(request.mock.calls.some(([p]) => p.includes('/api/v1/tasks?coldCallId=cold-1'))).toBe(
+      true,
+    );
     f.detectChanges();
     const box = f.nativeElement.querySelector('.next-step');
     expect(box.textContent).toContain('Call back after 5');
@@ -655,7 +693,7 @@ describe('Cold calls list v2', () => {
     expect(c.dueLabel('2027-01-06T08:00:00Z')).toBe('Due now');
     vi.useRealTimers();
   });
-  it('import runs in a dialog and ends on a done step', async () => {
+  it('queues the import from the dialog without requiring a preview', async () => {
     const { f, c } = await setup();
     await c.openImport();
     f.detectChanges();
@@ -663,14 +701,15 @@ describe('Cold calls list v2', () => {
     await c.fileChanged({ target: { files: [new File(['x'], 'old.xlsx')] } } as any);
     c.source = 'Expo';
     c.confirmMapping();
-    await c.upload();
-    await c.upload(true);
     f.detectChanges();
-    const dlg = f.nativeElement.querySelector('[role="dialog"]');
-    expect(dlg.textContent).toContain('Import finished');
-    expect(dlg.querySelectorAll('.cc-steps li[data-st="done"]').length).toBe(3);
-    c.closeImport();
+    const submit = Array.from<HTMLButtonElement>(
+      f.nativeElement.querySelectorAll('[role="dialog"] button'),
+    ).find((button) => button.textContent?.trim() === 'Start background import')!;
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    await f.whenStable();
     f.detectChanges();
     expect(f.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+    expect(f.nativeElement.querySelector('.import-jobs').textContent).toContain('Queued');
   });
 });

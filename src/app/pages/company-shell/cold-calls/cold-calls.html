@@ -63,6 +63,62 @@
       </div>
     }
 
+    @if (options().canImport && (importJobs().length || importStatusError())) {
+      <section class="import-jobs" aria-labelledby="cold-import-jobs-title">
+        <h2 id="cold-import-jobs-title">{{ t('Recent imports', 'عمليات الاستيراد الأخيرة') }}</h2>
+        @if (importStatusError()) {
+          <p role="status">
+            {{ t('Could not refresh import status.', 'تعذر تحديث حالة الاستيراد.') }}
+            <button type="button" class="cc-gb" (click)="refreshImportJobs()">
+              {{ t('Retry', 'إعادة المحاولة') }}
+            </button>
+          </p>
+        }
+        @for (job of importJobs(); track job.id) {
+          <article class="import-job">
+            <bdi>{{ job.fileName }}</bdi>
+            @switch (job.status) {
+              @case ('queued') {
+                <span>{{ t('Queued', 'في الانتظار') }}</span>
+              }
+              @case ('processing') {
+                <span>{{ t('Processing', 'جار المعالجة') }} · {{ job.progress }}%</span>
+                <progress
+                  [value]="job.progress"
+                  max="100"
+                  [attr.aria-label]="t('Import progress', 'تقدم الاستيراد')"
+                ></progress>
+              }
+              @case ('failed') {
+                <span role="status"
+                  >{{ t('Import failed', 'فشل الاستيراد') }} · {{ job.error }}</span
+                >
+              }
+              @case ('completed') {
+                @if (job.result; as r) {
+                  <span role="status"
+                    >{{ t('Imported', 'تم استيراد') }} {{ r.imported }} ·
+                    {{ t('Duplicates skipped', 'مكرر تم تجاهله') }} {{ r.duplicates }} ·
+                    {{ t('Rejected', 'مرفوض') }} {{ r.rejected }}</span
+                  >
+                  @if (r.errors.length) {
+                    <details>
+                      <summary>{{ t('Validation errors', 'أخطاء التحقق') }}</summary>
+                      @for (e of r.errors.slice(0, 50); track $index) {
+                        <p>
+                          {{ e.sheet ? e.sheet + ' · ' : '' }}{{ t('Row', 'صف') }} {{ e.row }}:
+                          {{ e.reason }}
+                        </p>
+                      }
+                    </details>
+                  }
+                }
+              }
+            }
+          </article>
+        }
+      </section>
+    }
     <div class="cc-q" role="tablist" [attr.aria-label]="t('Callback queue', 'قائمة المتابعة')">
       @for (c of queues(); track c.key) {
         <button
@@ -642,34 +698,7 @@
             <div class="cp-note" data-tone="err" role="alert"><span class="cp-dot"></span><span>{{ error() }}</span></div>
           }
 
-          @if (result(); as r) {
-            <div class="cc-done">
-              <span class="cc-ok">✓</span>
-              <b>{{ t('Import finished', 'الاستيراد خلص') }}</b>
-              <small>{{ r.imported }} {{ t('contacts were added to Cold calls', 'رقم اتضافوا للكولد كولز') }} · {{ t('Source', 'المصدر') }}: {{ source.trim() }}</small>
-            </div>
-            <div class="cc-sum">
-              <div data-tone="ok"><b>{{ r.imported }}</b><small>{{ t('Imported', 'تم استيراد') }}</small></div>
-              <div><b>{{ r.duplicates }}</b><small>{{ t('Duplicates skipped', 'مكرر تم تجاهله') }}</small></div>
-              <div [attr.data-tone]="r.rejected ? 'err' : null"><b>{{ r.rejected }}</b><small>{{ t('Rejected', 'مرفوض') }}</small></div>
-            </div>
-            @if (r.errors.length) {
-              <button type="button" class="cc-exp" [attr.aria-expanded]="errOpen()" (click)="errOpen.set(!errOpen())">
-                <span>{{ t('Validation errors', 'أخطاء التحقق') }} ({{ r.rejected }})</span><span aria-hidden="true">{{ errOpen() ? '▴' : '▾' }}</span>
-              </button>
-              @if (errOpen()) {
-                <ul class="cc-elist">
-                  @for (e of r.errors.slice(0, 50); track $index) {
-                    <li><b>{{ e.sheet ? e.sheet + ' · ' : '' }}{{ t('Row', 'صف') }} {{ e.row }}</b> {{ e.reason }}</li>
-                  }
-                </ul>
-              }
-            }
-            <div class="cc-dlgf">
-              <button type="button" class="cp-lb" (click)="restartImport()">{{ t('Import another file', 'استيراد ملف تاني') }}</button>
-              <button type="button" class="cp-log" (click)="closeImport()">{{ t('Done', 'تم') }}</button>
-            </div>
-          } @else if (importStep() === 1) {
+          @if (importStep() === 1) {
             <p class="cc-dlgp cc-dlgp0">
               {{ t('XLSX or UTF-8 CSV, up to 5 MB and 6,000 rows. A workbook can have several sheets — on the next step you choose the sheets to import and, on each, which column is the name and which is the phone number.', 'ملف XLSX أو CSV بترميز UTF-8، بحد أقصى 5 ميجابايت و6,000 صف. يمكن أن يحتوي الملف على أكثر من ورقة — في الخطوة التالية تختار الأوراق المطلوب استيرادها، وفي كل ورقة تحدد عمود الاسم وعمود رقم الهاتف.') }}
             </p>
@@ -890,8 +919,8 @@
             <div class="cc-dlgf">
               <button type="button" class="cp-lb cc-start" [disabled]="saving()" (click)="backToMapping()">{{ t('Back', 'رجوع') }}</button>
               <button type="button" class="cp-lb" [disabled]="saving()" (click)="closeImport()">{{ t('Close', 'إغلاق') }}</button>
-              <button type="button" class="cp-log" [disabled]="saving() || !preview()?.valid" (click)="upload(true)">
-                {{ t('Import valid contacts', 'استيراد السجلات الصالحة') }} ({{ preview()?.valid ?? 0 }})
+              <button type="button" class="cp-log" [disabled]="saving() || !file || !canContinue() || preview()?.valid === 0" (click)="upload(true)">
+                {{ t('Start background import', 'ابدأ الاستيراد في الخلفية') }}
               </button>
             </div>
           }

@@ -1,7 +1,15 @@
 import { RowSelection } from '../../../shared/row-selection';
 import { Pager } from '../../../shared/pager';
 import { PersonPicker } from '../../../shared/person-picker';
-import { Component, HostListener, computed, inject, output, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  HostListener,
+  computed,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
 import { EMBEDDED_PANEL } from '../embedded-panel';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -24,6 +32,19 @@ type ImportSheet = {
   nameColumn: string;
   phoneColumn: string;
   projectColumn: string;
+};
+type ImportJob = {
+  id: string;
+  fileName: string;
+  status: 'queued' | 'processing' | 'completed' | 'failed';
+  progress: number;
+  error?: string;
+  result?: {
+    imported: number;
+    duplicates: number;
+    rejected: number;
+    errors: { sheet?: string; row: number; reason: string }[];
+  };
 };
 
 @Component({
@@ -76,7 +97,11 @@ export class ColdCalls {
   readonly leadId = signal('');
   readonly uploading = signal(false);
   readonly preview = signal<any>(null);
-  readonly result = signal<any>(null);
+  readonly importJobs = signal<ImportJob[]>([]);
+  readonly importStatusError = signal(false);
+  private readonly destroyRef = inject(DestroyRef);
+  private importPoll?: ReturnType<typeof setTimeout>;
+  private importPollRunning = false;
   readonly owners = signal<any[]>([]);
   readonly summary = signal<any>({});
   readonly options = signal<any>({ scope: 'own', canAssign: false });
@@ -1056,13 +1081,8 @@ export class ColdCalls {
     this.uploading.set(false);
     this.error.set('');
   }
-  restartImport() {
-    this.resetImport();
-    this.errOpen.set(false);
-    this.error.set('');
-  }
   importSteps() {
-    const cur = this.result() ? 4 : this.importStep();
+    const cur = this.importStep();
     return [
       this.t('Upload', 'رفع الملف'),
       this.t('Map your columns', 'تحديد الأعمدة'),
@@ -1118,8 +1138,53 @@ export class ColdCalls {
   readonly changed = output<void>();
   constructor() {
     if (this.embedded) return;
+    this.destroyRef.onDestroy(() => clearTimeout(this.importPoll));
     void this.load();
-    void this.loadOptions();
+    void this.loadOptions().then(() => {
+      if (this.options().canImport) void this.refreshImportJobs();
+    });
+  }
+  private pollImportJobs() {
+    clearTimeout(this.importPoll);
+    if (
+      !this.destroyRef.destroyed &&
+      this.importJobs().some((job) => job.status === 'queued' || job.status === 'processing')
+    ) {
+      this.importPoll = setTimeout(() => void this.refreshImportJobs(), 2500);
+    }
+  }
+  async refreshImportJobs() {
+    if (this.importPollRunning || this.destroyRef.destroyed) return;
+    this.importPollRunning = true;
+    const tracked = this.importJobs();
+    try {
+      const { items }: { items: ImportJob[] } = await this.auth.request(
+        '/api/v1/cold-calls/import-jobs',
+      );
+      if (this.destroyRef.destroyed) return;
+      const trackedIds = new Set(tracked.map((job) => job.id));
+      const newDuringRequest = this.importJobs().filter((job) => !trackedIds.has(job.id));
+      const returnedIds = new Set(items.map((job) => job.id));
+      this.importJobs.set([
+        ...newDuringRequest.filter((job) => !returnedIds.has(job.id)),
+        ...items,
+      ]);
+      this.importStatusError.set(false);
+      const pending = new Set(
+        tracked
+          .filter((job) => job.status === 'queued' || job.status === 'processing')
+          .map((job) => job.id),
+      );
+      if (items.some((job) => job.status === 'completed' && pending.has(job.id))) {
+        this.page.set(1);
+        void Promise.all([this.load(), this.loadOptions()]);
+      }
+    } catch {
+      if (!this.destroyRef.destroyed) this.importStatusError.set(true);
+    } finally {
+      this.importPollRunning = false;
+      this.pollImportJobs();
+    }
   }
   async load() {
     if (this.embedded) {
@@ -1174,7 +1239,6 @@ export class ColdCalls {
   private resetImport() {
     this.importStep.set(1);
     this.preview.set(null);
-    this.result.set(null);
     this.sheets.set([]);
     this.sheetIndex.set(1);
     this.file = null;
@@ -1187,7 +1251,6 @@ export class ColdCalls {
   backToMapping() {
     this.importStep.set(2);
     this.preview.set(null);
-    this.result.set(null);
   }
   /** Column index guessed from common header names; the user can always override it. */
   private guessColumn(columns: { index: number; label: string | null }[], hints: string[]) {
@@ -1235,7 +1298,6 @@ export class ColdCalls {
   async fileChanged(event: Event) {
     this.file = (event.target as HTMLInputElement).files?.[0] ?? null;
     this.preview.set(null);
-    this.result.set(null);
     this.sheets.set([]);
     this.requestId = crypto.randomUUID();
     if (!this.file) return;
@@ -1328,13 +1390,18 @@ export class ColdCalls {
         b.append('source', this.source.trim());
         b.append('requestId', (this.requestId ||= crypto.randomUUID()));
       }
-      const r = await this.auth.request('/api/v1/cold-calls/' + (commit ? 'import' : 'preview'), b);
+      const r = await this.auth.request(
+        '/api/v1/cold-calls/' + (commit ? 'import-jobs' : 'preview'),
+        b,
+      );
       if (commit) {
-        this.result.set(r);
+        this.importJobs.update((jobs) =>
+          [r, ...jobs.filter((job) => job.id !== r.id)].slice(0, 10),
+        );
         this.preview.set(null);
         this.file = null;
-        this.page.set(1);
-        await Promise.all([this.load(), this.loadOptions()]);
+        this.uploading.set(false);
+        this.pollImportJobs();
       } else this.preview.set(r);
     } catch (e) {
       this.error.set((e as Error).message);

@@ -799,8 +799,17 @@
             @if (latestNote(); as n) {
               <section class="cp-sec cp-quote">
                 <div class="cp-lbl">{{ t('Latest comment', 'آخر تعليق') }}</div>
-                <p>“{{ n.text }}”</p>
-                <small>{{ n.by || t('System', 'النظام') }} · {{ date(n.at) }}</small>
+                <div class="cp-lc">
+                  <span class="cp-lcq" aria-hidden="true"></span>
+                  <p dir="auto">{{ n.text }}</p>
+                  <div class="cp-lcf">
+                    <span class="cp-rav">{{ ini(n.by || '?') }}</span>
+                    <span class="cp-lcw"><b>{{ n.by || t('System', 'النظام') }}</b><small>{{ date(n.at) }}</small></span>
+                    <button type="button" class="cp-lcl" (click)="panelTab.set('activity')">
+                      {{ t('All activity', 'كل النشاط') }} <span class="cp-arw">{{ ar() ? '←' : '→' }}</span>
+                    </button>
+                  </div>
+                </div>
               </section>
             }
 

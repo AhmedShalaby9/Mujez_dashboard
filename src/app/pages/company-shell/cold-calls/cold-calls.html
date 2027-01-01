@@ -1061,8 +1061,17 @@
             @if (latestComment(); as latest) {
               <section class="cp-sec cp-quote latest-comment">
                 <div class="cp-lbl">{{ t('Latest comment', 'آخر تعليق') }}</div>
-                <p>“{{ latest.notes }}”</p>
-                <small>{{ latest.actor || t('System', 'النظام') }} · {{ date(latest.createdAt) }}</small>
+                <div class="cp-lc">
+                  <span class="cp-lcq" aria-hidden="true"></span>
+                  <p dir="auto">{{ latest.notes }}</p>
+                  <div class="cp-lcf">
+                    <span class="cp-rav">{{ ini(latest.actor || '?') }}</span>
+                    <span class="cp-lcw"><b>{{ latest.actor || t('System', 'النظام') }}</b><small>{{ date(latest.createdAt) }}</small></span>
+                    <button type="button" class="cp-lcl" (click)="panelTab.set('activity')">
+                      {{ t('All activity', 'كل النشاط') }} <span class="cp-arw">{{ ar() ? '←' : '→' }}</span>
+                    </button>
+                  </div>
+                </div>
               </section>
             }
           </div>

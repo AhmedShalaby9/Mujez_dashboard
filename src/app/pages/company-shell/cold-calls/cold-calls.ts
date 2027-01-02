@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { RowSelection } from '../../../shared/row-selection';
 import { Pager } from '../../../shared/pager';
 import { PersonPicker } from '../../../shared/person-picker';
@@ -49,7 +50,7 @@ type ImportJob = {
 
 @Component({
   selector: 'app-cold-calls',
-  imports: [Pager, PersonPicker, FormsModule, RouterLink, VoiceNote],
+  imports: [DateTimePicker, Pager, PersonPicker, FormsModule, RouterLink, VoiceNote],
   templateUrl: './cold-calls.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

@@ -7,6 +7,7 @@
   aria-haspopup="dialog"
   [attr.aria-expanded]="open()"
   [attr.aria-label]="label() ? label() + ': ' + (shown()?.text || emptyText()) : null"
+  [attr.title]="look() === 'compact' ? shown()?.rel || null : null"
   (click)="toggle()"
   (keydown.escape)="escape($event)"
 >
@@ -94,60 +95,116 @@
       <div class="pk-body">
         @if (mode() !== 'time') {
           <section class="pk-date">
-            <div class="pk-chips">
-              @for (c of dateChips(); track c.o) {
-                <button type="button" class="pk-chip" [attr.aria-pressed]="c.on" (click)="pickDateChip(c.o)">{{ c.t }}</button>
-              }
-            </div>
+            @if (mode() === 'month') {
+              <div class="pk-chips">
+                @for (c of monthChips(); track c.k) {
+                  <button type="button" class="pk-chip" [attr.aria-pressed]="c.on" (click)="vm.set(c.k)">{{ c.t }}</button>
+                }
+              </div>
+            } @else if (view() === 'days') {
+              <div class="pk-chips">
+                @for (c of dateChips(); track c.o) {
+                  <button type="button" class="pk-chip" [attr.aria-pressed]="c.on" (click)="pickDateChip(c.o)">{{ c.t }}</button>
+                }
+              </div>
+            }
             @let mo = month();
             <div class="pk-mh">
               <button
                 type="button"
                 class="pk-nav"
                 [attr.aria-disabled]="prevOff()"
-                [attr.aria-label]="t('Previous month', 'الشهر اللي فات')"
-                (click)="prevOff() || vm.set(vm() - 1)"
+                [attr.aria-label]="view() === 'days' ? t('Previous month', 'الشهر اللي فات') : t('Previous', 'اللي فات')"
+                (click)="step(-1)"
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" class="pk-flip"><path d="M15 18l-6-6 6-6" /></svg>
               </button>
-              <b>{{ mo.label }}</b>
-              @if (vm() !== 0) {
-                <button type="button" class="pk-tod" (click)="goToday()">{{ t('Today', 'النهارده') }}</button>
+              <button
+                type="button"
+                class="pk-title"
+                [disabled]="view() === 'years'"
+                [attr.aria-label]="t('Choose month and year', 'اختار الشهر والسنة')"
+                (click)="zoomOut()"
+              >
+                {{ view() === 'days' ? mo.label : view() === 'months' ? mo.year : yearPage().label }}
+                @if (view() !== 'years') {
+                  <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                }
+              </button>
+              @if (vm() !== 0 || view() === 'years') {
+                <button type="button" class="pk-tod" (click)="goToday()">
+                  {{ mode() === 'month' ? t('This month', 'الشهر ده') : t('Today', 'النهارده') }}
+                </button>
               }
               <button
                 type="button"
                 class="pk-nav"
-                [attr.aria-label]="t('Next month', 'الشهر الجاي')"
-                (click)="vm.set(vm() + 1)"
+                [attr.aria-disabled]="nextOff()"
+                [attr.aria-label]="view() === 'days' ? t('Next month', 'الشهر الجاي') : t('Next', 'اللي جاي')"
+                (click)="step(1)"
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" class="pk-flip"><path d="M9 18l6-6-6-6" /></svg>
               </button>
             </div>
-            <div class="pk-grid" role="grid" [attr.aria-label]="mo.label">
-              @for (w of weekdays(); track $index) {
-                <span class="pk-wd" [attr.data-we]="w.we">{{ w.t }}</span>
-              }
-              @for (c of mo.cells; track c.o) {
-                <button
-                  type="button"
-                  role="gridcell"
-                  class="pk-d"
-                  [attr.data-st]="c.st"
-                  [attr.data-trail]="c.trail"
-                  [attr.data-we]="c.we"
-                  [attr.aria-selected]="c.sel"
-                  [attr.aria-disabled]="c.off"
-                  [attr.aria-label]="c.aria"
-                  (click)="pickDay(c)"
-                >
-                  <span>{{ c.t }}</span>
-                </button>
-              }
-            </div>
+            @if (view() === 'days') {
+              <div class="pk-grid" role="grid" [attr.aria-label]="mo.label">
+                @for (w of weekdays(); track $index) {
+                  <span class="pk-wd" [attr.data-we]="w.we">{{ w.t }}</span>
+                }
+                @for (c of mo.cells; track c.o) {
+                  <button
+                    type="button"
+                    role="gridcell"
+                    class="pk-d"
+                    [attr.data-st]="c.st"
+                    [attr.data-trail]="c.trail"
+                    [attr.data-we]="c.we"
+                    [attr.aria-selected]="c.sel"
+                    [attr.aria-disabled]="c.off"
+                    [attr.aria-label]="c.aria"
+                    (click)="pickDay(c)"
+                  >
+                    <span>{{ c.t }}</span>
+                  </button>
+                }
+              </div>
+            } @else if (view() === 'months') {
+              <div class="pk-mgrid" role="grid" [attr.aria-label]="mo.year">
+                @for (c of monthCells(); track c.mon) {
+                  <button
+                    type="button"
+                    role="gridcell"
+                    class="pk-mc"
+                    [attr.aria-selected]="c.on"
+                    [attr.aria-disabled]="c.off"
+                    [attr.data-now]="c.now"
+                    (click)="pickMonth(c)"
+                  >
+                    {{ c.t }}
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="pk-mgrid" role="grid" [attr.aria-label]="yearPage().label">
+                @for (c of yearPage().cells; track c.y) {
+                  <button
+                    type="button"
+                    role="gridcell"
+                    class="pk-mc"
+                    [attr.aria-selected]="c.on"
+                    [attr.aria-disabled]="c.off"
+                    [attr.data-now]="c.now"
+                    (click)="pickYear(c)"
+                  >
+                    {{ c.t }}
+                  </button>
+                }
+              </div>
+            }
           </section>
         }
 
-        @if (mode() !== 'date') {
+        @if (mode() === 'time' || mode() === 'datetime') {
           <section class="pk-time">
             <div class="pk-digits" dir="ltr">
               <button

@@ -870,8 +870,15 @@
       } @else {
         <label class="field"
           ><span>{{ lang() === 'ar' ? 'آخر يوم للاشتراك' : 'Last day of access' }}</span
-          ><input name="endsOn" type="date" [(ngModel)]="draft.endsOn" required
-        /></label>
+          ><app-date-time-picker
+            mode="date"
+            name="endsOn"
+            [(ngModel)]="draft.endsOn"
+            required
+            [lang]="ui.lang()"
+            [clearable]="false"
+            [label]="lang() === 'ar' ? 'آخر يوم للاشتراك' : 'Last day of access'"
+          /></label>
       }
       <p class="muted">
         {{

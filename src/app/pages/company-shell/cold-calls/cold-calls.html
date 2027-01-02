@@ -1273,8 +1273,12 @@
                       *
                     }
                     <i class="cp-tz">{{ t('Cairo time', 'بتوقيت القاهرة') }}</i></span
-                  ><input type="datetime-local" dir="ltr" [(ngModel)]="followUpAt" [disabled]="saving()"
-                /></label>
+                  ><app-date-time-picker
+                    mode="datetime"
+                    [(ngModel)]="followUpAt"
+                    [disabled]="saving()"
+                    [label]="t('Next callback', 'المعاودة القادمة')"
+                  /></label>
               </div>
               @if (activityMode === 'follow_up' && d.item.followUpAt) {
                 <div class="cp-sched">

@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { PersonPicker } from '../../../shared/person-picker';
 import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -35,7 +36,7 @@ function dateKey(d: Date): string {
 
 @Component({
   selector: 'app-calendar',
-  imports: [PersonPicker, FormsModule],
+  imports: [DateTimePicker, PersonPicker, FormsModule],
   templateUrl: './calendar.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

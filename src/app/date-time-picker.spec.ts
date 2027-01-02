@@ -115,4 +115,93 @@ describe('date time picker', () => {
     expect(f.componentInstance.value).toBe('16:15');
     expect(el.querySelector('.pk-fv b')?.textContent).toContain('4:15 PM');
   });
+  it('month mode: picks a month as YYYY-MM', async () => {
+    const { f, el, p, open } = await setup('month', '2027-01');
+    expect(el.querySelector('.pk-fv b')?.textContent).toContain('January 2027');
+    open();
+    expect(el.querySelectorAll('.pk-mc').length).toBe(12);
+    expect(el.querySelector('.pk-grid')).toBeNull();
+    [...el.querySelectorAll<HTMLButtonElement>('.pk-mc')].find((c) => c.textContent?.trim() === 'Mar')!.click();
+    f.detectChanges();
+    expect(el.querySelector('.pk-hl')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('In 2 months');
+    p.confirm();
+    await f.whenStable();
+    expect(f.componentInstance.value).toBe('2027-03');
+  });
+
+  it('past allowed, with a max: a birth date through the year view', async () => {
+    const { f, el, p, open } = await setup('date', '');
+    const picker = f.debugElement.children[0];
+    picker.componentInstance; // same instance as p
+    (p as any).allowPast = () => true;
+    (p as any).max = () => '2027-01-01';
+    f.detectChanges();
+    open();
+    expect(p.nextOff()).toBe(true);
+    (el.querySelector('.pk-title') as HTMLButtonElement).click();
+    f.detectChanges();
+    (el.querySelector('.pk-title') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(p.view()).toBe('years');
+    p.step(-1);
+    p.step(-1);
+    p.step(-1);
+    f.detectChanges();
+    [...el.querySelectorAll<HTMLButtonElement>('.pk-mc')].find((c) => c.textContent?.trim() === '1990')!.click();
+    f.detectChanges();
+    [...el.querySelectorAll<HTMLButtonElement>('.pk-mc')].find((c) => c.textContent?.trim() === 'May')!.click();
+    f.detectChanges();
+    const day = [...el.querySelectorAll<HTMLButtonElement>('.pk-d')].find((c) => c.getAttribute('aria-label') === 'Tuesday, 15 May 1990')!;
+    day.click();
+    f.detectChanges();
+    expect(el.querySelector('.pk-hl')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('37 years ago');
+    expect(p.pastBlock()).toBe(false);
+    p.confirm();
+    await f.whenStable();
+    expect(f.componentInstance.value).toBe('1990-05-15');
+  });
+});
+
+@Component({
+  imports: [DateTimePicker],
+  template: `<app-date-time-picker mode="time" [relative]="false" [value]="v()" (valueChange)="v.set($event)" [clearable]="false" />
+    <app-date-time-picker mode="date" min="2027-01-05" [value]="d()" (valueChange)="d.set($event)" />`,
+})
+class Bound {
+  readonly v = signal('09:00');
+  readonly d = signal('');
+}
+
+describe('date time picker without ngModel', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-01T08:50:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('[value] and (valueChange); a shift time has no "from now"; min blocks earlier days', async () => {
+    await TestBed.configureTestingModule({ imports: [Bound] }).compileComponents();
+    const f = TestBed.createComponent(Bound);
+    f.detectChanges();
+    const [time, date] = f.debugElement.children.map((c) => c.componentInstance as DateTimePicker);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.pk-fv b')?.textContent).toContain('9:00 AM');
+    expect(el.querySelector('.pk-fv small')).toBeNull();
+    time.toggle();
+    f.detectChanges();
+    expect(time.hero().key).toBe('9:00 AM');
+    expect(time.timeChips().map((c) => c.t)).toEqual(['9 AM', '12 PM', '3 PM', '6 PM']);
+    time.pickTimeChip(time.timeChips()[3]);
+    time.confirm();
+    f.detectChanges();
+    expect(f.componentInstance.v()).toBe('18:00');
+    date.toggle();
+    f.detectChanges();
+    expect(date.off()).toBe(4);
+    const cell = date.month().cells.find((c) => c.o === 3)!;
+    expect(cell.off).toBe(true);
+    expect(date.dateChips().map((c) => c.o)).toEqual([7, 14, 30]);
+    date.confirm();
+    expect(f.componentInstance.d()).toBe('2027-01-05');
+  });
 });

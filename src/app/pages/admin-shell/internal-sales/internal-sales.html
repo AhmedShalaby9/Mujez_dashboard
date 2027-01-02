@@ -949,8 +949,13 @@
       <div class="row2">
         <label class="field"
           ><span>{{ t('When *', 'الموعد *') }}</span
-          ><input type="datetime-local" [(ngModel)]="act.at"
-        /></label>
+          ><app-date-time-picker
+            mode="datetime"
+            [(ngModel)]="act.at"
+            [allowPast]="true"
+            [lang]="ui.lang()"
+            [label]="t('When *', 'الموعد *')"
+          /></label>
         <label class="field"
           ><span>{{ t('Duration', 'المدة') }}</span
           ><select [(ngModel)]="act.duration">

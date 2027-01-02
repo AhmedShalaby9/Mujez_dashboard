@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Pager } from '../../../shared/pager';
 import { compactMoney, compactMajor, parseCompactAmount } from '../../../compact-numbers';
 import { FormsModule } from '@angular/forms';
@@ -274,7 +275,7 @@ const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-subscriptions',
-  imports: [Pager, FormsModule],
+  imports: [DateTimePicker, Pager, FormsModule],
   templateUrl: './subscriptions.html',
   styleUrls: ['../admin-ui.scss', '../admin-table.scss', './subscriptions.scss'],
 })

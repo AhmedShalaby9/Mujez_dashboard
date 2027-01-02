@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PersonPicker } from '../../../shared/person-picker';
@@ -32,7 +33,7 @@ const end = (a: SalesActivity) =>
 /** Internal sales calendar: the company calendar's design, on the sales team's calls, meetings and demos. */
 @Component({
   selector: 'app-sales-calendar',
-  imports: [FormsModule, PersonPicker],
+  imports: [DateTimePicker, FormsModule, PersonPicker],
   templateUrl: './sales-calendar.html',
   styleUrls: [
     '../admin-ui.scss',

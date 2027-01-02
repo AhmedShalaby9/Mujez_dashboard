@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { CompactAmountDirective } from '../../../compact-amount.directive';
 import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -112,7 +113,7 @@ const COPY: Record<Lang, Copy> = {
 
 @Component({
   selector: 'app-contracts',
-  imports: [CompactAmountDirective, FormsModule, RouterLink],
+  imports: [DateTimePicker, CompactAmountDirective, FormsModule, RouterLink],
   templateUrl: './contracts.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

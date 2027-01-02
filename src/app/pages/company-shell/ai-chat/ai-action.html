@@ -195,8 +195,11 @@
           } @else {
             <label class="f"
               ><span>{{ t('Due date', 'تاريخ الاستحقاق') }}</span
-              ><input type="date" [(ngModel)]="dueDate"
-            /></label>
+              ><app-date-time-picker
+                mode="date"
+                [(ngModel)]="dueDate"
+                [label]="t('Due date', 'تاريخ الاستحقاق')"
+              /></label>
             @if (a.leadMatches.length) {
               <label class="f"
                 ><span>{{ t('Related lead', 'العميل المرتبط') }}</span>

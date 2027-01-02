@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { compactMoney, compactNumber, parseCompactAmount } from '../../../compact-numbers';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -89,6 +90,7 @@ const slugify = (v: string) =>
 
 @Component({
   selector: 'app-create-company',
+  imports: [DateTimePicker],
   templateUrl: './create-company.html',
   styleUrls: ['../admin-ui.scss', './create-company.scss'],
 })

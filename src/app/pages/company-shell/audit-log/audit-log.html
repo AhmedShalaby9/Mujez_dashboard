@@ -76,11 +76,25 @@
       </label>
       <label class="field">
         <span>{{ t('From', 'من') }}</span>
-        <input type="date" name="from" [(ngModel)]="from" />
+        <app-date-time-picker
+          mode="date"
+          name="from"
+          [(ngModel)]="from"
+          [allowPast]="true"
+          look="compact"
+          [label]="t('From', 'من')"
+        />
       </label>
       <label class="field">
         <span>{{ t('To', 'إلى') }}</span>
-        <input type="date" name="to" [(ngModel)]="to" />
+        <app-date-time-picker
+          mode="date"
+          name="to"
+          [(ngModel)]="to"
+          [allowPast]="true"
+          look="compact"
+          [label]="t('To', 'إلى')"
+        />
       </label>
       <button class="btn btn--dark" [disabled]="busy()">{{ t('Apply', 'تطبيق') }}</button>
     </form>

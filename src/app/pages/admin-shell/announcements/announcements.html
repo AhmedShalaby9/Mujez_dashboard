@@ -275,12 +275,22 @@
         </div>
         <label class="field"
           ><span>{{ L().fieldFrom }}</span
-          ><input type="datetime-local" dir="ltr" [(ngModel)]="draft.from"
-        /></label>
+          ><app-date-time-picker
+            mode="datetime"
+            [(ngModel)]="draft.from"
+            [allowPast]="true"
+            [lang]="ui.lang()"
+            [label]="L().fieldFrom"
+          /></label>
         <label class="field"
           ><span>{{ L().fieldTo }}</span
-          ><input type="datetime-local" dir="ltr" [(ngModel)]="draft.to"
-        /></label>
+          ><app-date-time-picker
+            mode="datetime"
+            [(ngModel)]="draft.to"
+            [allowPast]="true"
+            [lang]="ui.lang()"
+            [label]="L().fieldTo"
+          /></label>
         <div class="field full">
           <span
             >{{ lang() === 'ar' ? 'الأولوية' : 'Priority'

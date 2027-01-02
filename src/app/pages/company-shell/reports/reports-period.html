@@ -10,17 +10,26 @@
     @if (range() === 'custom') {
       <span class="rd-sel rp-custom"
         ><span>{{ t('From', 'من') }}</span
-        ><input
-          type="date"
+        ><app-date-time-picker
+          mode="date"
           [max]="today"
           [ngModel]="customFrom()"
-          (ngModelChange)="customFrom.set($event)" /><span>{{ t('to', 'إلى') }}</span
-        ><input
-          type="date"
+          (ngModelChange)="customFrom.set($event)"
+          [allowPast]="true"
+          look="compact"
+          [clearable]="false"
+          [label]="t('From', 'من')"
+        /><span>{{ t('to', 'إلى') }}</span
+        ><app-date-time-picker
+          mode="date"
           [max]="today"
           [ngModel]="customTo()"
           (ngModelChange)="customTo.set($event)"
-      /></span>
+          [allowPast]="true"
+          look="compact"
+          [clearable]="false"
+          [label]="t('To', 'إلى')"
+        /></span>
     }
     @if (data(); as d) {
       @if (d.scope === 'company') {

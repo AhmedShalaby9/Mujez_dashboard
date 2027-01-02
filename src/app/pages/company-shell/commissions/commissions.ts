@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { PersonPicker } from '../../../shared/person-picker';
 import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -87,7 +88,7 @@ const COPY: Record<Lang, Copy> = {
 
 @Component({
   selector: 'app-commissions',
-  imports: [PersonPicker, FormsModule, RouterLink],
+  imports: [DateTimePicker, PersonPicker, FormsModule, RouterLink],
   templateUrl: './commissions.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

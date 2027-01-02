@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { compactNumber } from '../../../compact-numbers';
 import { Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../auth.service';
@@ -117,7 +118,7 @@ const COPY: Record<Lang, Copy> = {
 
 @Component({
   selector: 'app-audit-logs',
-  imports: [FormsModule],
+  imports: [DateTimePicker, FormsModule],
   templateUrl: './audit-logs.html',
   styleUrls: ['../admin-ui.scss', '../admin-table.scss', './audit-logs.scss'],
 })

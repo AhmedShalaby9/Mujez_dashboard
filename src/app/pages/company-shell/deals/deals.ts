@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { PersonPicker } from '../../../shared/person-picker';
 import { Pager } from '../../../shared/pager';
 import {
@@ -72,7 +73,7 @@ const empty = () => ({
 });
 @Component({
   selector: 'app-brokerage-deals',
-  imports: [PersonPicker, FormsModule, DatePipe, DecimalPipe, RouterLink, PhoneInput, DocumentViewer, Pager],
+  imports: [DateTimePicker, PersonPicker, FormsModule, DatePipe, DecimalPipe, RouterLink, PhoneInput, DocumentViewer, Pager],
   templateUrl: './deals.html',
   styleUrls: ['../company-ui.scss', './deals.scss', './deals-pager.scss'],
 })

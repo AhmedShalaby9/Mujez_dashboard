@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { compactNumber } from '../../../compact-numbers';
 import { compactMinor } from '../../../compact-numbers';
 import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
@@ -104,7 +105,7 @@ const COPY = {
 };
 @Component({
   selector: 'app-dashboard',
-  imports: [FormsModule, RouterLink],
+  imports: [DateTimePicker, FormsModule, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })

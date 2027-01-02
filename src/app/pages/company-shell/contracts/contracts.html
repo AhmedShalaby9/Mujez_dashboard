@@ -506,12 +506,15 @@
           </label>
           <label class="field">
             <span>{{ t('Key / renewal date', 'التاريخ الرئيسي / التجديد') }}</span>
-            <input
-              type="date"
+            <app-date-time-picker
+              mode="date"
               [(ngModel)]="form.keyDate"
               name="date"
               required
               (ngModelChange)="changed()"
+              [allowPast]="true"
+              [clearable]="false"
+              [label]="t('Key / renewal date', 'التاريخ الرئيسي / التجديد')"
             />
           </label>
         </div>
@@ -656,7 +659,13 @@
         </p>
         <label class="field">
           <span>{{ t('Actual signature date', 'تاريخ التوقيع الفعلي') }}</span>
-          <input type="date" [(ngModel)]="signedDate" (ngModelChange)="changed()" />
+          <app-date-time-picker
+            mode="date"
+            [(ngModel)]="signedDate"
+            (ngModelChange)="changed()"
+            [allowPast]="true"
+            [label]="t('Actual signature date', 'تاريخ التوقيع الفعلي')"
+          />
         </label>
       }
       @if (action === 'record_signed' || action === 'attach') {

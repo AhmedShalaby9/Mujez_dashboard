@@ -311,20 +311,7 @@
         ><span>{{ L().emptySub }}</span>
       </div>
     }
-    <div class="pager">
-      <span>{{ pagerText() }}</span>
-      <button type="button" class="btn btn--sm" [disabled]="page() <= 1" (click)="prevPage()">
-        {{ L().prev }}
-      </button>
-      <button
-        type="button"
-        class="btn btn--sm"
-        [disabled]="page() >= totalPages()"
-        (click)="nextPage()"
-      >
-        {{ L().next }}
-      </button>
-    </div>
+    <app-pager [page]="page()" [total]="sorted().length" [per]="pageSize" [ar]="lang() === 'ar'" (go)="page.set($event)" />
   </section>
 </div>
 
@@ -883,8 +870,15 @@
       } @else {
         <label class="field"
           ><span>{{ lang() === 'ar' ? 'آخر يوم للاشتراك' : 'Last day of access' }}</span
-          ><input name="endsOn" type="date" [(ngModel)]="draft.endsOn" required
-        /></label>
+          ><app-date-time-picker
+            mode="date"
+            name="endsOn"
+            [(ngModel)]="draft.endsOn"
+            required
+            [lang]="ui.lang()"
+            [clearable]="false"
+            [label]="lang() === 'ar' ? 'آخر يوم للاشتراك' : 'Last day of access'"
+          /></label>
       }
       <p class="muted">
         {{

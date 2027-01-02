@@ -1,3 +1,4 @@
+import { Pager } from '../../../shared/pager';
 import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -7,7 +8,7 @@ import { salesMoney } from '../../../sales-api.service';
 import { clientStatuses } from './office-fields';
 @Component({
   selector: 'app-office-my-team',
-  imports: [FormsModule, RouterLink],
+  imports: [Pager, FormsModule, RouterLink],
   templateUrl: './office-my-team.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

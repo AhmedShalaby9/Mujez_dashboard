@@ -99,22 +99,28 @@
     </div>
     <label class="dt"
       ><span>{{ lang() === 'ar' ? 'من' : 'From' }}</span
-      ><input
-        type="datetime-local"
-        dir="ltr"
+      ><app-date-time-picker
+        mode="datetime"
         name="from"
         [value]="from()"
-        (input)="from.set($any($event.target).value)"
-    /></label>
+        (valueChange)="from.set($event)"
+        [allowPast]="true"
+        look="compact"
+        [lang]="ui.lang()"
+        [label]="lang() === 'ar' ? 'من' : 'From'"
+      /></label>
     <label class="dt"
       ><span>{{ lang() === 'ar' ? 'إلى' : 'Until' }}</span
-      ><input
-        type="datetime-local"
-        dir="ltr"
+      ><app-date-time-picker
+        mode="datetime"
         name="until"
         [value]="untilInput()"
-        (input)="untilInput.set($any($event.target).value)"
-    /></label>
+        (valueChange)="untilInput.set($event)"
+        [allowPast]="true"
+        look="compact"
+        [lang]="ui.lang()"
+        [label]="lang() === 'ar' ? 'إلى' : 'Until'"
+      /></label>
     <button class="btn" [disabled]="loading()">{{ lang() === 'ar' ? 'تطبيق' : 'Apply' }}</button>
     @if (search() || from() || untilInput() || filter() !== 'all') {
       <button type="button" class="link" (click)="clearFilters()">

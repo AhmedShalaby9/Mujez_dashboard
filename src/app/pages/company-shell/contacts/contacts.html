@@ -99,25 +99,7 @@
       @if (loading()) {
         <p class="muted pad" role="status">{{ t('Loading…', 'جار التحميل…') }}</p>
       }
-      <div class="pager">
-        <span>{{ contacts().length }} / {{ total() }}</span>
-        <button
-          type="button"
-          class="btn btn--sm"
-          [disabled]="loading() || page() === 1"
-          (click)="reload(page() - 1)"
-        >
-          {{ t('Previous', 'السابق') }}
-        </button>
-        <button
-          type="button"
-          class="btn btn--sm"
-          [disabled]="loading() || page() * 50 >= total()"
-          (click)="reload(page() + 1)"
-        >
-          {{ t('Next', 'التالي') }}
-        </button>
-      </div>
+      <app-pager [page]="page()" [total]="total()" [per]="50" [ar]="ar()" [disabled]="loading()" (go)="reload($event)" />
     </section>
 
     <section class="card profile">

@@ -288,25 +288,7 @@
           </div>
         }
         @if (tasks().length < total()) {
-          <div class="pager">
-            <span>{{ tasks().length }} / {{ total() }}</span>
-            <button
-              type="button"
-              class="btn btn--sm"
-              [disabled]="loading() || page() === 1"
-              (click)="reload(page() - 1)"
-            >
-              {{ t('Previous', 'السابق') }}
-            </button>
-            <button
-              type="button"
-              class="btn btn--sm"
-              [disabled]="loading() || page() * 50 >= total()"
-              (click)="reload(page() + 1)"
-            >
-              {{ t('Next', 'التالي') }}
-            </button>
-          </div>
+          <app-pager [page]="page()" [total]="total()" [per]="50" [ar]="ar()" [disabled]="loading()" (go)="reload($event)" />
         }
       </section>
       <div class="side">
@@ -509,10 +491,17 @@
           ><span>{{ t('Arabic title (optional)', 'العنوان بالعربية (اختياري)') }}</span
           ><input dir="rtl" name="titleAr" [(ngModel)]="draft.titleAr" maxlength="200"
         /></label>
-        <label class="field"
-          ><span>{{ t('Due date', 'تاريخ الاستحقاق') }}</span
-          ><input type="date" dir="ltr" name="dueDate" [(ngModel)]="draft.dueDate" required
-        /></label>
+        <div class="field">
+          <span>{{ t('Due date', 'تاريخ الاستحقاق') }}</span>
+          <app-date-time-picker
+            mode="date"
+            name="dueDate"
+            [(ngModel)]="draft.dueDate"
+            required
+            [clearable]="false"
+            [label]="t('Due date', 'تاريخ الاستحقاق')"
+          />
+        </div>
         <div class="field">
           <span>{{ t('Priority', 'الأولوية') }}</span>
           <div class="segs">

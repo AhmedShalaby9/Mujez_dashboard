@@ -1,828 +1,1144 @@
 <div class="pg">
   @if (!embedded) {
-    <div class="head">
-      <div class="head__text">
-        <h1>{{ t('Cold calls', 'كولد كولز') }}</h1>
+    <header class="cc-head">
+      <div>
+        <div class="cc-sub">{{ subtitle() }}</div>
+        <h1 class="cc-h1">{{ t('Cold calls', 'كولد كولز') }}</h1>
       </div>
-      @if (options().canImport) {
-        <div class="head__actions">
-          <button type="button" class="btn" (click)="template()">
-            {{ t('Download Excel template', 'تحميل قالب Excel') }}
+      <div class="cc-hr">
+        @if (showPull()) {
+          <div class="cc-pull pull-bar" [attr.data-wait]="!pullState()?.canPull">
+            <span class="cc-pullt"
+              ><b>{{ pullTitle() }}</b><small>{{ pullHint() }}</small></span
+            >
+            @if (pullState()?.canPull) {
+              <button type="button" class="cc-pullb" [disabled]="saving()" (click)="pull()">
+                {{ t('Pull', 'اسحب') }} {{ pullCount() }} {{ t('cold calls', 'مكالمة') }}
+              </button>
+            }
+          </div>
+        }
+        @if (options().canImport) {
+          <button type="button" class="cc-gb" [title]="t('Download Excel template', 'تحميل قالب Excel')" (click)="template()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+            {{ t('Excel template', 'قالب Excel') }}
+          </button>
+          <button type="button" class="cc-gb" (click)="openImport()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14" /></svg>
+            {{ t('Import file', 'استيراد ملف') }}
           </button>
           @if (options().canDistribute) {
-            <button type="button" class="btn" (click)="openDistribute()">
+            <button type="button" class="cc-pb" (click)="openDistribute()">
               {{ t('Distribute', 'توزيع') }}
             </button>
           }
-          <button type="button" class="btn btn--dark" (click)="openImport()">
-            {{ t('Import file', 'استيراد ملف') }}
+        }
+        @if (options().canConfigure) {
+          <a
+            class="cc-ib"
+            routerLink="/company/settings"
+            [attr.aria-label]="t('Cold call settings', 'إعدادات الكولد كولز')"
+            [title]="t('Cold call settings', 'إعدادات الكولد كولز')"
+            ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg
+          ></a>
+        }
+      </div>
+    </header>
+
+    @if (error() && !anyDialog()) {
+      <div class="cp-note cc-banner" data-tone="err" role="alert">
+        <span class="cp-dot"></span><span class="cc-grow">{{ error() }}</span>
+        <button type="button" class="cc-x" (click)="error.set('')" [attr.aria-label]="t('Dismiss', 'إخفاء')">×</button>
+      </div>
+    }
+    @if (notice()) {
+      <div class="cp-note cc-banner" data-tone="ok" role="status">
+        <span class="cp-dot"></span><span class="cc-grow">{{ notice() }}</span>
+        @if (leadId()) {
+          <a class="cp-nlink" [routerLink]="'/company/leads'" [queryParams]="{ leadId: leadId() }"
+            >{{ t('Open lead', 'فتح العميل') }} {{ ar() ? '←' : '→' }}</a
+          >
+        }
+        <button type="button" class="cc-x" (click)="notice.set(''); leadId.set('')" [attr.aria-label]="t('Dismiss', 'إخفاء')">×</button>
+      </div>
+    }
+
+    @if (options().canImport && (importJobs().length || importStatusError())) {
+      <section class="import-jobs" aria-labelledby="cold-import-jobs-title">
+        <h2 id="cold-import-jobs-title">{{ t('Recent imports', 'عمليات الاستيراد الأخيرة') }}</h2>
+        @if (importStatusError()) {
+          <p role="status">
+            {{ t('Could not refresh import status.', 'تعذر تحديث حالة الاستيراد.') }}
+            <button type="button" class="cc-gb" (click)="refreshImportJobs()">
+              {{ t('Retry', 'إعادة المحاولة') }}
+            </button>
+          </p>
+        }
+        @for (job of importJobs(); track job.id) {
+          <article class="import-job">
+            <bdi>{{ job.fileName }}</bdi>
+            @switch (job.status) {
+              @case ('queued') {
+                <span>{{ t('Queued', 'في الانتظار') }}</span>
+              }
+              @case ('processing') {
+                <span>{{ t('Processing', 'جار المعالجة') }} · {{ job.progress }}%</span>
+                <progress
+                  [value]="job.progress"
+                  max="100"
+                  [attr.aria-label]="t('Import progress', 'تقدم الاستيراد')"
+                ></progress>
+              }
+              @case ('failed') {
+                <span role="status"
+                  >{{ t('Import failed', 'فشل الاستيراد') }} · {{ job.error }}</span
+                >
+              }
+              @case ('completed') {
+                @if (job.result; as r) {
+                  <span role="status"
+                    >{{ t('Imported', 'تم استيراد') }} {{ r.imported }} ·
+                    {{ t('Duplicates skipped', 'مكرر تم تجاهله') }} {{ r.duplicates }} ·
+                    {{ t('Rejected', 'مرفوض') }} {{ r.rejected }}</span
+                  >
+                  @if (r.errors.length) {
+                    <details>
+                      <summary>{{ t('Validation errors', 'أخطاء التحقق') }}</summary>
+                      @for (e of r.errors.slice(0, 50); track $index) {
+                        <p>
+                          {{ e.sheet ? e.sheet + ' · ' : '' }}{{ t('Row', 'صف') }} {{ e.row }}:
+                          {{ e.reason }}
+                        </p>
+                      }
+                    </details>
+                  }
+                }
+              }
+            }
+          </article>
+        }
+      </section>
+    }
+    <div class="cc-q" role="tablist" [attr.aria-label]="t('Callback queue', 'قائمة المتابعة')">
+      @for (c of queues(); track c.key) {
+        <button
+          type="button"
+          role="tab"
+          class="cc-qt"
+          [attr.data-tone]="c.tone"
+          [attr.aria-selected]="callback === c.key"
+          [title]="c.hint"
+          (click)="setCallback(c.key)"
+        >
+          <i class="cc-cdot"></i>{{ c.label }}<b class="cc-qn">{{ loading() && !rows().length ? '—' : c.n.toLocaleString('en-US') }}</b>
+        </button>
+      }
+      @if (!loading() || rows().length) {
+        <span class="cc-res">{{ total().toLocaleString('en-US') }} {{ t('results', 'نتيجة') }}</span>
+      }
+    </div>
+
+    <div class="cc-bar">
+      @if (options().scope !== 'own') {
+        <div class="cc-seg" role="radiogroup" [attr.aria-label]="t('Visibility', 'نطاق العرض')">
+          <button type="button" role="radio" class="cc-sg" [attr.aria-checked]="view === 'all'" (click)="setView('all')">
+            {{ options().scope === 'team' ? t('My team', 'فريقي') : t('Company', 'الشركة') }}
+          </button>
+          <button type="button" role="radio" class="cc-sg" [attr.aria-checked]="view === 'mine'" (click)="setView('mine')">
+            {{ t('My calls', 'مكالماتي') }}
           </button>
         </div>
       }
-    </div>
-    @if (options().canConfigure) {
-      <p class="muted settings-moved">
-        {{
-          t(
-            'The comment rule for Potential and pulling from the Team Leader are in Settings.',
-            'قاعدة التعليق للمحتمل والسحب من التيم ليدر بقوا في الإعدادات.'
-          )
-        }}
-        <a routerLink="/company/settings">{{ t('Open Settings', 'افتح الإعدادات') }}</a>
-      </p>
-    }
-    @if (showPull()) {
-      <div class="pull-bar" [class.pull-bar--wait]="!pullState()?.canPull">
-        <span class="pull-bar__text">{{ pullHint() }}</span>
-        <button
-          type="button"
-          class="btn btn--dark"
-          [disabled]="saving() || !pullState()?.canPull"
-          (click)="pull()"
-        >
-          {{ t('Pull', 'اسحب') }}
-          @if (pullState()?.canPull) {
-            {{
-              (pullState()?.available < pullState()?.batchSize
-                ? pullState()?.available
-                : pullState()?.batchSize) + t(' cold calls', ' مكالمة')
-            }}
+      <form class="cc-search" (submit)="$event.preventDefault(); apply()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input
+          type="search"
+          name="q"
+          [(ngModel)]="search"
+          [placeholder]="t('Name, phone or project — e.g. Ahmed or 010…', 'الاسم أو الهاتف أو المشروع — مثال: أحمد أو 010…')"
+          [attr.aria-label]="t('Search name, phone or project', 'البحث بالاسم أو الهاتف أو المشروع')"
+        />
+        <button type="submit" class="cc-sb">{{ t('Search', 'بحث') }}</button>
+      </form>
+      <div class="cc-fl">
+        @if (options().canAssign && view !== 'mine') {
+          <div class="cc-fw">
+            <button type="button" class="cc-f" [attr.data-set]="!!filterOwner" [attr.aria-expanded]="pop() === 'owner'" (click)="togglePop('owner', $event)">
+              <span class="cc-fk">{{ t('Owner', 'المسؤول') }}</span><span class="cc-fv">{{ ownerLabel() }}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            @if (pop() === 'owner') {
+              <div class="cc-pop" role="listbox" (click)="$event.stopPropagation()">
+                <button type="button" role="option" class="cc-po" [attr.aria-selected]="!filterOwner" (click)="setOwner('')">
+                  <span class="cc-grow">{{ t('All permitted owners', 'كل المسؤولين المتاحين') }}</span>
+                </button>
+                @if (options().canDistribute) {
+                  <button type="button" role="option" class="cc-po" [attr.aria-selected]="filterOwner === 'unassigned'" (click)="setOwner('unassigned')">
+                    <span class="cc-grow">{{ t('Unassigned', 'بدون إسناد') }}</span>
+                  </button>
+                  <button type="button" role="option" class="cc-po" [attr.aria-selected]="filterOwner === 'returned'" (click)="setOwner('returned')">
+                    <span class="cc-grow">{{ t('Returned to managers', 'رجعت للمديرين') }}</span>
+                    @if (summary().returned) {
+                      <i>{{ summary().returned }}</i>
+                    }
+                  </button>
+                }
+                @if (owners().length) {
+                  <div class="cc-ph">{{ t('Agents', 'المندوبين') }}</div>
+                }
+                @for (o of owners(); track o.id) {
+                  <button type="button" role="option" class="cc-po" [attr.aria-selected]="filterOwner === o.id" (click)="setOwner(o.id)">
+                    <span class="cc-grow">{{ o.name }}</span>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+        <div class="cc-fw">
+          <button type="button" class="cc-f" [attr.data-set]="!!outcomeFilter" [attr.aria-expanded]="pop() === 'outcome'" (click)="togglePop('outcome', $event)">
+            <span class="cc-fk">{{ t('Outcome', 'النتيجة') }}</span><span class="cc-fv">{{ outcomeFilter ? outcomeLabel(outcomeFilter) : t('All outcomes', 'كل النتائج') }}</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+          @if (pop() === 'outcome') {
+            <div class="cc-pop" role="listbox" (click)="$event.stopPropagation()">
+              <button type="button" role="option" class="cc-po" [attr.aria-selected]="!outcomeFilter" (click)="setOutcome('')">
+                <span class="cp-cd"></span><span class="cc-grow">{{ t('All outcomes', 'كل النتائج') }}</span>
+              </button>
+              @for (o of outcomes; track o.key) {
+                <button type="button" role="option" class="cc-po" [attr.aria-selected]="outcomeFilter === o.key" (click)="setOutcome(o.key)">
+                  <span class="cp-cd" [style.background]="outcomeColor(o.key)"></span><span class="cc-grow">{{ t(o.en, o.ar) }}</span>
+                </button>
+              }
+            </div>
           }
-        </button>
+        </div>
+        <div class="cc-fw">
+          <button type="button" class="cc-f" [attr.data-set]="status !== 'open'" [attr.aria-expanded]="pop() === 'status'" (click)="togglePop('status', $event)">
+            <span class="cc-fk">{{ t('Status', 'الحالة') }}</span><span class="cc-fv">{{ statusLabel(status) }}</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+          @if (pop() === 'status') {
+            <div class="cc-pop" role="listbox" (click)="$event.stopPropagation()">
+              @for (s of statuses; track s) {
+                <button type="button" role="option" class="cc-po" [attr.aria-selected]="status === s" (click)="setStatus(s)">
+                  <span class="cc-grow">{{ statusLabel(s, true) }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+        @if (moreFilters().length) {
+          <button type="button" class="cc-more" [attr.aria-expanded]="moreOpen()" (click)="moreOpen.set(!moreOpen()); pop.set(null)">
+            {{ t('More filters', 'فلاتر أكتر') }}
+            @if (moreCount()) {
+              <i class="cp-n">{{ moreCount() }}</i>
+            }
+          </button>
+        }
+      </div>
+    </div>
+    @if (moreOpen()) {
+      <div class="cc-morep">
+        @if (moreFilters().includes('team')) {
+          <div>
+            <div class="cp-lbl">{{ t('Team', 'الفريق') }}</div>
+            <div class="cc-mchips">
+              <button type="button" class="cp-chip" [attr.aria-checked]="!teamFilter" (click)="setTeam('')">{{ t('All teams', 'كل الفرق') }}</button>
+              @for (team of options().filterTeams ?? []; track team.id) {
+                <button type="button" class="cp-chip" [attr.aria-checked]="teamFilter === team.id" (click)="setTeam(team.id)">{{ team.name }}</button>
+              }
+            </div>
+          </div>
+        }
+        @if (moreFilters().includes('source')) {
+          <div>
+            <div class="cp-lbl">{{ t('Source', 'المصدر') }}</div>
+            <div class="cc-mchips">
+              <button type="button" class="cp-chip" [attr.aria-checked]="!sourceFilter" (click)="setSource('')">{{ t('All sources', 'كل المصادر') }}</button>
+              @for (s of sources(); track s) {
+                <button type="button" class="cp-chip" [attr.aria-checked]="sourceFilter === s" (click)="setSource(s)">{{ s }}</button>
+              }
+            </div>
+          </div>
+        }
       </div>
     }
-    <p class="muted">
-      {{
-        t(
-          'All callback times use Cairo time. The queue follows the selected owner and visibility scope.',
-          'جميع المواعيد بتوقيت القاهرة. قائمة المتابعة حسب المسؤول ونطاق العرض المحددين.'
-        )
-      }}
-    </p>
-    @if (error()) {
-      <p class="note note--bad" role="alert">{{ error() }}</p>
-    }
-    @if (notice()) {
-      <p class="note" role="status">
-        {{ notice() }}
-        @if (leadId()) {
-          <a [routerLink]="'/company/leads'" [queryParams]="{ leadId: leadId() }">{{
-            t('Open lead', 'فتح العميل')
-          }}</a>
+    @if (activeChips().length) {
+      <div class="cc-active">
+        @for (a of activeChips(); track a.key) {
+          <button type="button" class="cc-ac" [attr.aria-label]="t('Remove filter', 'إزالة الفلتر') + ': ' + a.label" (click)="clearChip(a.key)">
+            {{ a.label }} <span aria-hidden="true">×</span>
+          </button>
         }
-      </p>
+        <button type="button" class="cc-clear" (click)="clearFilters()">{{ t('Clear filters', 'مسح الفلاتر') }}</button>
+      </div>
     }
-    <div class="callback-cards" aria-label="Callback queue">
-      <button type="button" [class.active]="callback === 'all'" (click)="setCallback('all')">
-        <span>{{ t('Open contacts', 'جهات الاتصال المفتوحة') }}</span
-        ><b>{{ summary().open ?? 0 }}</b>
-      </button>
-      <button type="button" [class.active]="callback === 'due'" (click)="setCallback('due')">
-        <span>{{ t('Due / overdue callbacks', 'متابعات مستحقة أو متأخرة') }}</span
-        ><b>{{ summary().due ?? 0 }}</b>
-      </button>
-      <button type="button" [class.active]="callback === 'today'" (click)="setCallback('today')">
-        <span>{{ t('Callbacks today', 'متابعات اليوم') }}</span
-        ><b>{{ summary().today ?? 0 }}</b>
-      </button>
-      <button
-        type="button"
-        [class.active]="callback === 'upcoming'"
-        (click)="setCallback('upcoming')"
-      >
-        <span>{{ t('Later callbacks', 'متابعات قادمة') }}</span
-        ><b>{{ summary().upcoming ?? 0 }}</b>
-      </button>
+
+    <div class="cc-table" [attr.data-mgr]="!!options().canAssign">
+      <table>
+        <thead>
+          <tr>
+            @if (options().canAssign) {
+              <th class="cc-cbc">
+                <input
+                  type="checkbox"
+                  class="cc-cb"
+                  [checked]="allState() === 'true'"
+                  [indeterminate]="allState() === 'mixed'"
+                  [attr.aria-label]="t('Select all on this page', 'تحديد كل الصفحة')"
+                  (change)="selectPage($any($event.target).checked)"
+                />
+              </th>
+            }
+            <th class="cc-w1">{{ t('Contact', 'الرقم') }}</th>
+            <th class="cc-w2">{{ t('Project · source', 'المشروع · المصدر') }}</th>
+            <th class="cc-w3">{{ t('Owner', 'المسؤول') }}</th>
+            <th class="cc-w4">{{ t('Last comment', 'آخر تعليق') }}</th>
+            <th class="cc-w5">{{ t('Last outcome', 'آخر نتيجة') }}</th>
+            <th class="cc-w6">{{ t('Next callback', 'المعاودة القادمة') }}</th>
+            <th class="cc-ah"><span class="sr-only">{{ t('Actions', 'الإجراءات') }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading() && !rows().length) {
+            @for (k of skeleton; track $index) {
+              <tr class="cc-sk" aria-hidden="true">
+                @if (options().canAssign) {
+                  <td><i style="width: 16px"></i></td>
+                }
+                <td><i [style.width.px]="k.a"></i><i style="width: 70px; height: 8px"></i></td>
+                <td><i [style.width.px]="k.b"></i></td>
+                <td><i style="width: 80px"></i></td>
+                <td><i [style.width.px]="k.c"></i></td>
+                <td><i style="width: 70px; border-radius: 99px"></i></td>
+                <td><i style="width: 84px"></i></td>
+                <td></td>
+              </tr>
+            }
+          }
+          @for (r of rows(); track r.id) {
+            <tr
+              class="row"
+              tabindex="0"
+              [attr.data-st]="rowSel.st(r.id)"
+              [attr.data-due]="r.callbackDue"
+              [class.cc-chk]="selected().includes(r.id)"
+              (click)="openRow(r)"
+              (keydown.enter)="openRow(r)"
+            >
+              @if (options().canAssign) {
+                <td class="cc-cbc" (click)="$event.stopPropagation()">
+                  <input
+                    type="checkbox"
+                    class="cc-cb"
+                    [disabled]="!!r.leadId || !!r.pipelineStatus"
+                    [title]="r.leadId || r.pipelineStatus ? t('Converted or on pipeline — can’t bulk edit', 'متحوّل أو في الـ pipeline — مينفعش يتعدّل جماعي') : ''"
+                    [attr.aria-label]="t('Select ', 'تحديد ') + r.name"
+                    [checked]="selected().includes(r.id)"
+                    (change)="toggleSelected(r.id, $any($event.target).checked)"
+                  />
+                </td>
+              }
+              <td>
+                <span class="cc-who">
+                  <b dir="auto">{{ r.name }}</b><small dir="ltr">{{ r.phone }}</small>
+                  @if (r.pipelineStatus) {
+                    <i class="cc-tag cc-tag-p">{{ t('On pipeline', 'في الـ pipeline') }} · {{ pipelineStatusLabel(r.pipelineStatus) }}</i>
+                  }
+                  @if (r.leadId) {
+                    <i class="cc-tag cc-tag-c">{{ t('Converted to lead', 'اتحوّل لعميل') }}</i>
+                  }
+                </span>
+              </td>
+              <td>
+                <span class="cc-two"><b dir="auto">{{ r.project || '—' }}</b><small dir="auto">{{ r.source || '—' }}</small></span>
+              </td>
+              <td>
+                <span class="cc-two">
+                  <b dir="auto" [attr.data-un]="!r.ownerId">{{ r.owner || t('Unassigned', 'بدون إسناد') }}</b>
+                  @if (r.assignmentExpiresAt) {
+                    <small>{{ t('Until', 'حتى') }} {{ shortDay(r.assignmentExpiresAt) }}</small>
+                  }
+                </span>
+              </td>
+              <td>
+                <span class="cc-cmt" dir="auto" [title]="r.lastComment ? (r.lastCommentBy ? r.lastCommentBy + ': ' : '') + r.lastComment : ''">{{ r.lastComment || '—' }}</span>
+              </td>
+              <td>
+                <span class="cc-oc">
+                  @if (r.outcome) {
+                    <i class="cc-out" [style.background]="outcomeColor(r.outcome) + '1F'"
+                      ><span class="cp-cd" [style.background]="outcomeColor(r.outcome)"></span>{{ outcomeLabel(r.outcome) }}</i
+                    >
+                  } @else {
+                    <span class="cc-dash">{{ t('Not called yet', 'لسه متكلمش') }}</span>
+                  }
+                  @if (r.returnedAt) {
+                    <i class="cc-tag cc-tag-r">{{ t('Returned', 'راجعة') }}</i>
+                  }
+                </span>
+              </td>
+              <td>
+                <span class="cc-two cc-next">
+                  <b>{{ nextLabel(r.followUpAt) }}</b>
+                  @if (r.callbackDue) {
+                    <small class="cc-due">{{ dueLabel(r.followUpAt) }}</small>
+                  }
+                </span>
+              </td>
+              <td (click)="$event.stopPropagation()">
+                <span class="cc-acts">
+                  <button
+                    type="button"
+                    class="cc-ab"
+                    [disabled]="historyLoading() || saving()"
+                    [title]="t('History / log call', 'السجل / تسجيل مكالمة')"
+                    [attr.aria-label]="t('History / log call', 'السجل / تسجيل مكالمة')"
+                    (click)="openDetail(r)"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></svg>
+                  </button>
+                  <span class="cc-amw">
+                    <button
+                      type="button"
+                      class="cc-ab"
+                      [attr.aria-expanded]="rowMenu() === r.id"
+                      [attr.aria-label]="t('More actions', 'إجراءات أخرى')"
+                      (click)="toggleRowMenu(r.id, $event)"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg>
+                    </button>
+                    @if (rowMenu() === r.id) {
+                      <div class="cp-menu cc-rmenu" role="menu">
+                        @for (m of rowMenuItems(r); track m) {
+                          <button
+                            type="button"
+                            role="menuitem"
+                            class="cp-mitem"
+                            [attr.data-tone]="m === 'revoke' ? 'danger' : null"
+                            [disabled]="saving()"
+                            (click)="rowMenuGo(m, r)"
+                          >
+                            {{ rowMenuLabel(m) }}
+                          </button>
+                        }
+                      </div>
+                    }
+                  </span>
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (!loading() && !rows().length) {
+        <div class="cc-empty">
+          <div class="cc-eart" aria-hidden="true"><span></span><span></span><span></span></div>
+          @if (noCallsAtAll()) {
+            <b>{{ options().canImport ? t('No cold calls yet', 'مافيش كولد كولز لسه') : t('Your list is empty', 'قايمتك فاضية') }}</b>
+            <p>
+              {{
+                options().canImport
+                  ? t('Import an Excel sheet to start, then distribute it to your agents.', 'استورد شيت Excel عشان تبدأ، وبعدين وزّعه على المندوبين.')
+                  : showPull()
+                    ? t('Pull a batch to start calling.', 'اسحب دفعة عشان تبدأ تتصل.')
+                    : t('New cold calls show here once they are assigned to you.', 'الكولد كولز الجديدة هتظهر هنا لما تتسند لك.')
+              }}
+            </p>
+            @if (options().canImport) {
+              <button type="button" class="cc-pb" (click)="openImport()">{{ t('Import file', 'استيراد ملف') }}</button>
+            } @else if (showPull() && pullState()?.canPull) {
+              <button type="button" class="cc-pb" [disabled]="saving()" (click)="pull()">
+                {{ t('Pull', 'اسحب') }} {{ pullCount() }} {{ t('cold calls', 'مكالمة') }}
+              </button>
+            }
+          } @else {
+            <b>{{ t('No calls match these filters', 'مافيش مكالمات تطابق الفلاتر دي') }}</b>
+            <p>{{ t('Try another queue, or clear the filters and search.', 'جرّب قائمة تانية، أو امسح الفلاتر والبحث.') }}</p>
+            <button type="button" class="cc-pb" (click)="clearFilters(true)">{{ t('Clear filters', 'مسح الفلاتر') }}</button>
+          }
+        </div>
+      }
     </div>
+
     @if (options().canAssign && selected().length) {
-      @if (whatsappOpen()) {
-        <div class="bulk-panel">
-          <div class="bulk-whatsapp">
-            <label class="field"
-              ><span>{{ t('Message', 'الرسالة') }}</span
-              ><textarea
-                rows="2"
-                maxlength="500"
-                [(ngModel)]="whatsappMessage"
-                [placeholder]="t('Optional message to prefill', 'رسالة اختيارية مسبقة')"
-              ></textarea>
-            </label>
-            <div class="bulk-whatsapp__list">
+      <div class="cc-bdock">
+        <div class="cc-bulk bulk-bar" role="toolbar" [attr.aria-label]="t('Bulk actions', 'إجراءات جماعية')">
+          <b class="cc-bn">{{ selected().length }} {{ t('selected', 'محدد') }}</b>
+          @if (bulkNotice()) {
+            <span class="cc-bmsg" role="status">✓ {{ bulkNotice() }}</span>
+          }
+          <span class="cc-bsep"></span>
+          <button type="button" class="cc-bb" data-tone="primary" (click)="bulkAssign()">{{ t('Assign agent', 'إسناد لمندوب') }}</button>
+          @if (options().canDistribute) {
+            <button type="button" class="cc-bb" (click)="openDistribute()">{{ t('Distribute', 'توزيع') }}</button>
+          }
+          <button type="button" class="cc-bb" (click)="toggleWhatsapp()">{{ t('Send WhatsApp', 'إرسال واتساب') }}</button>
+          <button type="button" class="cc-bb" (click)="copyRows()">{{ t('Copy rows', 'نسخ الصفوف') }}</button>
+          @if (options().canDistribute) {
+            <button type="button" class="cc-bb" data-tone="danger" [disabled]="saving()" (click)="revoke()">{{ t('Revoke', 'سحب') }}</button>
+          }
+          <button type="button" class="cc-bx" [attr.aria-label]="t('Clear selection', 'إلغاء التحديد')" (click)="clearSelection()">×</button>
+        </div>
+      </div>
+    }
+    @if (rows().length) {
+      <app-pager [page]="page()" [total]="total()" [per]="pageSize" [ar]="ar()" [disabled]="loading()" (go)="next($event - page())" />
+    }
+
+    @if (whatsappOpen()) {
+      <div class="cc-scrim" (click)="whatsappOpen.set(false)">
+        <div class="cc-dlg" role="dialog" aria-modal="true" aria-labelledby="cold-wa-title" (click)="$event.stopPropagation()">
+          <div class="cc-dlgh">
+            <b id="cold-wa-title">{{ t('Send WhatsApp', 'إرسال واتساب') }}</b>
+            <button type="button" class="cp-ib" (click)="whatsappOpen.set(false)" [attr.aria-label]="t('Close', 'إغلاق')">×</button>
+          </div>
+          <label class="cc-fld"
+            ><span>{{ t('Message', 'الرسالة') }}</span
+            ><textarea class="cc-ta" rows="3" maxlength="500" [(ngModel)]="whatsappMessage" [placeholder]="t('Optional message to prefill', 'رسالة اختيارية مسبقة')"></textarea>
+          </label>
+          <div class="cc-fld">
+            <span>{{ selected().length }} {{ t('numbers', 'رقم') }}</span>
+            <div class="cc-nums">
               @for (r of selectedRows(); track r.id) {
-                <a class="btn btn--sm" [href]="whatsappLink(r)" target="_blank" rel="noopener"
-                  >{{ r.name }} · <span dir="ltr">{{ r.phone }}</span></a
+                <span class="cc-numc"
+                  ><b>{{ r.name }}</b><i dir="ltr">{{ r.phone }}</i
+                  ><a [href]="whatsappLink(r)" target="_blank" rel="noopener">{{ t('Open', 'افتح') }}</a></span
                 >
               }
             </div>
           </div>
+          <div class="cc-dlgf">
+            <button type="button" class="cp-lb" (click)="copyRows()">{{ t('Copy rows', 'نسخ الصفوف') }}</button>
+            <button type="button" class="cp-log" (click)="whatsappOpen.set(false)">{{ t('Done', 'تم') }}</button>
+          </div>
         </div>
-      }
-      <div class="bulk-bar">
-        <b>{{ selected().length }} {{ t('selected', 'محدد') }}</b>
-        <button
-          type="button"
-          class="bulk-bar__item"
-          [class.on]="assignOpen()"
-          (click)="bulkAssign()"
-        >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="9" cy="8" r="3.5" />
-            <path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" />
-            <path d="M17 8h4M19 6v4" />
-          </svg>
-          {{ t('Assign agent', 'إسناد لمندوب') }}
-        </button>
-        @if (options().canDistribute) {
-          <button type="button" class="bulk-bar__item" (click)="openDistribute()">
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <circle cx="12" cy="5" r="2.5" />
-              <path d="M12 8v4M12 12H5v4M12 12h7v4M12 12v4" />
-              <circle cx="5" cy="19" r="2" />
-              <circle cx="12" cy="19" r="2" />
-              <circle cx="19" cy="19" r="2" />
-            </svg>
-            {{ t('Distribute', 'توزيع') }}
-          </button>
-          <button type="button" class="bulk-bar__item" [disabled]="saving()" (click)="revoke()">
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <circle cx="9" cy="8" r="3.5" />
-              <path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" />
-              <path d="M16 8h6" />
-            </svg>
-            {{ t('Revoke', 'سحب') }}
-          </button>
-        }
-        <button
-          type="button"
-          class="bulk-bar__item"
-          [class.on]="whatsappOpen()"
-          (click)="toggleWhatsapp()"
-        >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M21 11.5a8.5 8.5 0 1 1-3.8-7.1L21 3l-1.2 3.6a8.5 8.5 0 0 1 1.2 4.9Z" />
-          </svg>
-          {{ t('Send WhatsApp', 'إرسال واتساب') }}
-        </button>
-        <button type="button" class="bulk-bar__item" (click)="copyRows()">
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <rect x="9" y="9" width="11" height="11" rx="2" />
-            <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-          </svg>
-          {{ t('Copy rows', 'نسخ الصفوف') }}
-        </button>
-        @if (bulkNotice()) {
-          <span class="bulk-notice" role="status">{{ bulkNotice() }}</span>
-        }
-        <button
-          type="button"
-          class="bulk-bar__close"
-          [attr.aria-label]="t('Clear selection', 'إلغاء التحديد')"
-          (click)="clearSelection()"
-        >
-          ×
-        </button>
       </div>
     }
+
     @if (distributeOpen()) {
-      <div class="scrim scrim--top" (click)="closeDistribute()"></div>
-      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cold-distribute-title">
-        <div class="dialog__head">
-          <span class="dialog__title" id="cold-distribute-title">{{
-            t('Distribute cold calls', 'توزيع الكولد كولز')
-          }}</span>
-          <span class="dialog__body">{{
-            t(
-              "Choose how many of the source's open, unassigned or returned contacts to assign, or leave it empty for all of them. When the period ends, those not called, not answered or busy come back to you.",
-              'اختر عدد الأرقام المفتوحة غير المسندة أو الراجعة من المصدر، أو اتركه فارغًا لإسنادها كلها. عند انتهاء المدة ترجع لك الأرقام التي لم يتم الاتصال بها أو لا ترد أو المشغولة.'
-            )
-          }}</span>
-        </div>
-        <div class="dialog__main">
+      <div class="cc-scrim" (click)="closeDistribute()">
+        <div class="cc-dlg" role="dialog" aria-modal="true" aria-labelledby="cold-distribute-title" (click)="$event.stopPropagation()">
+          <div class="cc-dlgh">
+            <b id="cold-distribute-title">{{ t('Distribute cold calls', 'توزيع الكولد كولز') }}</b>
+            <button type="button" class="cp-ib" [disabled]="saving()" (click)="closeDistribute()" [attr.aria-label]="t('Close', 'إغلاق')">×</button>
+          </div>
           @if (error()) {
-            <p class="note note--bad" role="alert">{{ error() }}</p>
+            <div class="cp-note" data-tone="err" role="alert"><span class="cp-dot"></span><span>{{ error() }}</span></div>
           }
-          <label class="field"
-            ><span>{{ t('Source', 'المصدر') }}</span
-            ><select
-              [(ngModel)]="distributeSource"
-              (ngModelChange)="distributeChanged()"
-              [disabled]="saving()"
-            >
-              <option value="">{{ t('Select source', 'اختر المصدر') }}</option>
-              @for (s of options().distributable ?? []; track s.source) {
-                <option [value]="s.source">{{ s.source }} ({{ s.available }})</option>
+          <label class="cc-fld"
+            ><span>{{ t('Source', 'المصدر') }}</span>
+            <span class="cc-selw">
+              <select class="cc-sel" [(ngModel)]="distributeSource" (ngModelChange)="distributeChanged()" [disabled]="saving()">
+                <option value="">{{ t('Select source', 'اختر المصدر') }}</option>
+                @for (s of options().distributable ?? []; track s.source) {
+                  <option [value]="s.source">{{ s.source }} ({{ s.available }})</option>
+                }
+              </select>
+              @if (distributeSource) {
+                <i class="cc-pill">{{ availableFor(distributeSource) }} {{ t('available', 'متاح') }}</i>
               }
-            </select></label
-          >
+            </span>
+          </label>
+          @if (!(options().distributable ?? []).length) {
+            <small class="cc-hint">{{ t('No unassigned contacts with a source. Revoke contacts or upload a file as Unassigned.', 'لا توجد أرقام غير مسندة لها مصدر. اسحب أرقامًا أو ارفع ملفًا بدون إسناد.') }}</small>
+          }
           @if (distributeSource) {
-            <label class="field"
-              ><span>{{ t('How many', 'العدد') }}</span
-              ><input
-                type="number"
-                min="1"
-                [max]="availableFor(distributeSource)"
-                step="1"
-                [(ngModel)]="distributeCount"
-                (ngModelChange)="distributeChanged()"
-                [disabled]="saving()"
-                [placeholder]="t('All', 'الكل') + ' (' + availableFor(distributeSource) + ')'"
-            /></label>
+            <label class="cc-fld"
+              ><span>{{ t('How many', 'العدد') }}</span>
+              <span class="cc-num">
+                <button type="button" (click)="howStep(-10)" [disabled]="saving()" aria-label="−">−</button>
+                <input type="number" min="1" [max]="availableFor(distributeSource)" step="1" dir="ltr" [(ngModel)]="distributeCount" (ngModelChange)="distributeChanged()" [disabled]="saving()" [placeholder]="t('All', 'الكل')" [attr.aria-label]="t('How many', 'العدد')" />
+                <button type="button" (click)="howStep(10)" [disabled]="saving()" aria-label="+">+</button>
+                <small>1 – {{ availableFor(distributeSource) }}</small>
+              </span>
+            </label>
             @if (!countValid()) {
-              <p class="note note--bad">
-                {{
-                  t('Enter a number from 1 to ', 'أدخل رقمًا من 1 إلى ') +
-                    availableFor(distributeSource)
-                }}
-              </p>
+              <div class="cp-req">{{ t('Enter a number from 1 to ', 'أدخل رقمًا من 1 إلى ') + availableFor(distributeSource) }}</div>
             } @else {
-              <p class="muted">
-                {{
-                  distributeCount
-                    ? t(
-                        distributeCount +
-                          ' of ' +
-                          availableFor(distributeSource) +
-                          ' contacts, oldest uploads first. The rest stay unassigned for a later distribution.',
-                        distributeCount +
-                          ' من ' +
-                          availableFor(distributeSource) +
-                          ' رقم، الأقدم رفعًا أولًا. الباقي يفضل بدون إسناد لتوزيع لاحق.'
-                      )
-                    : t(
-                        'Leave empty to distribute all ' +
-                          availableFor(distributeSource) +
-                          ' contacts.',
-                        'اتركه فارغًا لتوزيع كل الـ' + availableFor(distributeSource) + ' رقم.'
-                      )
-                }}
-              </p>
+              <small class="cc-hint">{{ distributeCount ? t('Oldest uploads first. The rest stay unassigned for a later distribution.', 'الأقدم رفعًا أولًا. الباقي يفضل بدون إسناد لتوزيع لاحق.') : t('Leave empty to distribute all of them.', 'سيبه فاضي لتوزيعهم كلهم.') }}</small>
             }
           }
-          @if (!(options().distributable ?? []).length) {
-            <p class="muted">
-              {{
-                t(
-                  'No unassigned contacts with a source. Revoke contacts or upload a file as Unassigned.',
-                  'لا توجد أرقام غير مسندة لها مصدر. اسحب أرقامًا أو ارفع ملفًا بدون إسناد.'
-                )
-              }}
-            </p>
-          }
-          <label class="field"
-            ><span>{{ t('Assign to', 'إسناد إلى') }}</span
-            ><select
-              [(ngModel)]="distributeTarget"
-              (ngModelChange)="distributeChanged()"
-              [disabled]="saving()"
-            >
-              <option value="agent">{{ t('An agent', 'مندوب') }}</option>
-              <option value="team">{{ t('A team', 'فريق') }}</option>
-            </select></label
-          >
+          <div class="cc-fld">
+            <span>{{ t('Assign to', 'إسناد إلى') }}</span>
+            <div class="cp-modes">
+              <button type="button" class="cp-mode" [attr.aria-selected]="distributeTarget === 'agent'" (click)="distributeTarget = 'agent'; distributeChanged()">{{ t('An agent', 'مندوب') }}</button>
+              <button type="button" class="cp-mode" [attr.aria-selected]="distributeTarget === 'team'" (click)="distributeTarget = 'team'; distributeChanged()">{{ t('A team', 'فريق') }}</button>
+            </div>
+          </div>
           @if (distributeTarget === 'agent') {
-            <label class="field"
+            <label class="cc-fld"
               ><span>{{ t('Agent', 'المندوب') }}</span
-              ><app-person-picker
-                [(ngModel)]="distributeOwner"
-                (ngModelChange)="distributeChanged()"
-                [disabled]="saving()"
-                [people]="owners()"
-                [placeholder]="t('Select agent', 'اختر المندوب')"
+              ><app-person-picker [(ngModel)]="distributeOwner" (ngModelChange)="distributeChanged()" [disabled]="saving()" [people]="owners()" [placeholder]="t('Select agent', 'اختر المندوب')"
             /></label>
           } @else {
-            <label class="field"
-              ><span>{{ t('Team', 'الفريق') }}</span
-              ><select
-                [(ngModel)]="distributeTeam"
-                (ngModelChange)="distributeChanged()"
-                [disabled]="saving()"
-              >
+            <label class="cc-fld"
+              ><span>{{ t('Team', 'الفريق') }}</span>
+              <select class="cc-sel" [(ngModel)]="distributeTeam" (ngModelChange)="distributeChanged()" [disabled]="saving()">
                 <option value="">{{ t('Select team', 'اختر الفريق') }}</option>
                 @for (team of options().teams ?? []; track team.id) {
                   <option [value]="team.id">{{ team.name }} — {{ team.leadName }}</option>
                 }
-              </select></label
-            >
-            <label class="field"
-              ><span>{{ t('How', 'طريقة التوزيع') }}</span
-              ><select
-                [(ngModel)]="distributeSplit"
-                (ngModelChange)="distributeChanged()"
-                [disabled]="saving()"
-              >
-                <option value="leader">
-                  {{ t('All to the team leader', 'الكل لقائد الفريق') }}
-                </option>
-                <option value="members">
-                  {{
-                    t(
-                      'Split evenly among the members (not the leader)',
-                      'تقسيم بالتساوي على الأعضاء (بدون القائد)'
-                    )
-                  }}
-                </option>
-                <option value="all">
-                  {{
-                    t(
-                      'Split evenly among the members and the leader',
-                      'تقسيم بالتساوي على الأعضاء والقائد'
-                    )
-                  }}
-                </option>
-              </select></label
-            >
-            @if (distributeSplit !== 'leader') {
-              <p class="muted">
-                {{
-                  t(
-                    'Contacts are shuffled and dealt in turn, so each person gets an equal share at random.',
-                    'يتم خلط الأرقام وتوزيعها بالدور، فكل شخص ياخد نصيب متساوي بشكل عشوائي.'
-                  )
-                }}
-              </p>
-            }
+              </select>
+            </label>
+            <div class="cc-radio" role="radiogroup" [attr.aria-label]="t('How', 'طريقة التوزيع')">
+              @for (o of splitOptions(); track o.key) {
+                <button type="button" role="radio" class="cc-ro" [attr.aria-checked]="distributeSplit === o.key" [disabled]="saving()" (click)="distributeSplit = o.key; distributeChanged()">
+                  <i></i><span><b>{{ o.label }}</b><small>{{ o.hint }}</small></span>
+                </button>
+              }
+            </div>
           }
-          <label class="field"
-            ><span>{{ t('Days', 'عدد الأيام') }}</span
-            ><input
-              type="number"
-              min="1"
-              max="365"
-              step="1"
-              [(ngModel)]="distributeDays"
-              (ngModelChange)="distributeChanged()"
-              [disabled]="saving()"
-          /></label>
-        </div>
-        <div class="dialog__foot">
-          <button type="button" class="btn" [disabled]="saving()" (click)="closeDistribute()">
-            {{ t('Cancel', 'إلغاء') }}</button
-          ><button
-            type="button"
-            class="btn btn--dark"
-            [disabled]="saving() || !canDistributeNow()"
-            (click)="distribute()"
-          >
-            {{ t('Distribute', 'توزيع') }}
-          </button>
+          <div class="cc-fld">
+            <span>{{ t('Assignment length', 'مدة الإسناد') }}</span>
+            <div class="cc-days">
+              <label class="cc-dayin" [attr.data-bad]="!daysValid()"
+                ><input type="number" min="1" max="365" step="1" dir="ltr" [(ngModel)]="distributeDays" (ngModelChange)="distributeChanged()" [disabled]="saving()" [attr.aria-label]="t('Days', 'عدد الأيام')" /><span>{{ t('days', 'يوم') }}</span></label
+              >
+              <span class="cc-or">{{ t('or', 'أو') }}</span>
+              @for (d of [3, 7, 14, 30]; track d) {
+                <button type="button" class="cp-chip" [attr.aria-checked]="+distributeDays === d" (click)="distributeDays = d; distributeChanged()">
+                  {{ d }} {{ t('days', 'أيام') }}
+                </button>
+              }
+            </div>
+            <small class="cc-hint">{{ t('Not called, not answered or busy calls come back to you after this.', 'اللي ما اتكلمش أو ما ردش أو مشغول بيرجعلك بعد المدة دي.') }}</small>
+          </div>
+          @if (distributeSource) {
+            <div class="cc-prev">{{ distributePreview() }}</div>
+          }
+          <div class="cc-dlgf">
+            <button type="button" class="cp-lb" [disabled]="saving()" (click)="closeDistribute()">{{ t('Cancel', 'إلغاء') }}</button>
+            <button type="button" class="cp-log" [disabled]="saving() || !canDistributeNow()" (click)="distribute()">{{ t('Distribute', 'توزيع') }}</button>
+          </div>
         </div>
       </div>
     }
+
     @if (potentialFor(); as pr) {
-      <div class="scrim scrim--top" (click)="closePotential()"></div>
-      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cold-potential-title">
-        <div class="dialog__head">
-          <span class="dialog__title" id="cold-potential-title">{{
-            t('Mark as potential', 'وضعه كـ"محتمل"')
-          }}</span>
-          <span class="dialog__body"
-            >{{ pr.name }} · <span dir="ltr">{{ pr.phone }}</span></span
-          >
-        </div>
-        <div class="dialog__main">
-          @if (potentialError()) {
-            <p class="note note--bad" role="alert">{{ potentialError() }}</p>
-          }
-          <label class="field"
-            ><span>{{
-              potentialRequired()
-                ? t('Why is this contact potential? *', 'ليه العميل ده محتمل؟ *')
-                : t('Comment (optional)', 'تعليق (اختياري)')
-            }}</span
-            ><textarea
-              rows="3"
-              maxlength="2000"
-              [(ngModel)]="potentialComment"
-              [placeholder]="t('What did they say, what do they want?', 'قال إيه، وعايز إيه؟')"
-            ></textarea>
-          </label>
-          <p class="muted">
-            {{
-              t(
-                'It moves onto the pipeline as Potential and stays a cold call. The comment is saved on its history.',
-                'ينتقل للـPipeline كـ"محتمل" ويظل كولد كول. التعليق بيتحفظ في السجل.'
-              )
-            }}
+      <div class="cc-scrim" (click)="closePotential()">
+        <div class="cc-dlg" role="dialog" aria-modal="true" aria-labelledby="cold-potential-title" (click)="$event.stopPropagation()">
+          <div class="cc-dlgh">
+            <b id="cold-potential-title">{{ t('Mark as potential', 'تعليم كمحتمل') }}</b>
+            <button type="button" class="cp-ib" [disabled]="saving()" (click)="closePotential()" [attr.aria-label]="t('Close', 'إغلاق')">×</button>
+          </div>
+          <p class="cc-dlgp">
+            <b>{{ pr.name }}</b> · <span dir="ltr">{{ pr.phone }}</span><br />
+            {{ t('This adds the contact to the pipeline as Potential. It stays a cold call, so your team keeps calling it here.', 'ده هيضيف الرقم للـ pipeline كمحتمل. هيفضل كولد كول، وفريقك يكمل الاتصال من هنا.') }}
           </p>
-        </div>
-        <div class="dialog__foot">
-          <button type="button" class="btn" [disabled]="saving()" (click)="closePotential()">
-            {{ t('Cancel', 'إلغاء') }}</button
-          >@if (canRecord) {
-            <button
-              type="button"
-              class="btn mic-btn"
-              [disabled]="saving()"
-              [attr.aria-label]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-              [title]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-              (click)="startPotentialVoice()"
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path
-                  fill="currentColor"
-                  d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"
-                />
-              </svg>
+          <label class="cc-dlgl" for="cold-potential-comment"
+            >{{ potentialRequired() ? t('Why is this contact potential?', 'ليه العميل ده محتمل؟') : t('Comment (optional)', 'تعليق (اختياري)') }}
+            @if (potentialRequired()) {
+              <i class="cp-reqs">*</i>
+            }
+          </label>
+          <textarea id="cold-potential-comment" class="cc-ta" rows="3" maxlength="2000" [(ngModel)]="potentialComment" [placeholder]="t('What did they say, what do they want?', 'قال إيه، وعايز إيه؟')"></textarea>
+          @if (potentialError()) {
+            <div class="cp-req" role="alert">{{ potentialError() }}</div>
+          }
+          @if (canRecord) {
+            <button type="button" class="cc-voice" [disabled]="saving()" (click)="startPotentialVoice()">
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z" /></svg>
               {{ t('Voice comment', 'تعليق صوتي') }}
             </button>
-          }<button
-            type="button"
-            class="btn btn--dark"
-            [disabled]="saving()"
-            (click)="confirmPotential()"
-          >
-            {{ t('Mark as potential', 'وضعه كـ"محتمل"') }}
-          </button>
+          }
+          <div class="cc-dlgf">
+            <button type="button" class="cp-lb" [disabled]="saving()" (click)="closePotential()">{{ t('Cancel', 'إلغاء') }}</button>
+            <button type="button" class="cp-log" [disabled]="saving()" (click)="confirmPotential()">{{ t('Mark as potential', 'تعليم كمحتمل') }}</button>
+          </div>
         </div>
       </div>
     }
+
     @if (assignOpen()) {
-      <div class="scrim scrim--top" (click)="closeAssignment()"></div>
-      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cold-assign-title">
-        <div class="dialog__head">
-          <span class="dialog__title" id="cold-assign-title">{{
-            t('Assign cold calls', 'إسناد الكولد كولز')
-          }}</span>
-          <span class="dialog__body">{{
-            t(
-              'Existing call notes, outcomes and callback dates stay with the contact.',
-              'تظل نتائج المكالمات والملاحظات ومواعيد المتابعة محفوظة مع السجل.'
-            )
-          }}</span>
-        </div>
-        <div class="dialog__main">
+      <div class="cc-scrim" (click)="closeAssignment()">
+        <div class="cc-dlg" role="dialog" aria-modal="true" aria-labelledby="cold-assign-title" (click)="$event.stopPropagation()">
+          <div class="cc-dlgh">
+            <b id="cold-assign-title">{{ t('Assign cold calls', 'إسناد الكولد كولز') }}</b>
+            <button type="button" class="cp-ib" [disabled]="saving()" (click)="closeAssignment()" [attr.aria-label]="t('Close', 'إغلاق')">×</button>
+          </div>
+          <p class="cc-dlgp">{{ t('Existing call notes, outcomes and callback dates stay with the contact.', 'تظل نتائج المكالمات والملاحظات ومواعيد المتابعة محفوظة مع السجل.') }}</p>
           @if (error()) {
-            <p class="note note--bad" role="alert">{{ error() }}</p>
+            <div class="cp-note" data-tone="err" role="alert"><span class="cp-dot"></span><span>{{ error() }}</span></div>
           }
-          <label class="field"
-            ><span>{{ t('Salesperson', 'مسؤول المبيعات') }}</span
-            ><app-person-picker
-              [(ngModel)]="assignOwner"
-              [disabled]="saving()"
-              [people]="owners()"
-              [placeholder]="t('Select salesperson', 'اختر مسؤول المبيعات')"
-          /></label>
+          @if (owners().length > 8) {
+            <input class="cc-inp" type="search" [(ngModel)]="assignQuery" [placeholder]="t('Search agents', 'دوّر على مندوب')" [attr.aria-label]="t('Search agents', 'دوّر على مندوب')" />
+          }
+          <div class="cc-people" role="radiogroup" [attr.aria-label]="t('Salesperson', 'مسؤول المبيعات')">
+            @for (a of assignPeople(); track a.id) {
+              <button type="button" role="radio" class="cc-pr" [attr.aria-checked]="assignOwner === a.id" (click)="assignOwner = a.id">
+                <span class="cp-rav">{{ ini(a.name) }}</span><span class="cc-grow"><b>{{ a.name }}</b></span><i class="cc-rd"></i>
+              </button>
+            } @empty {
+              <p class="cc-hint">{{ t('No agents found.', 'مفيش مندوبين.') }}</p>
+            }
+          </div>
+          <div class="cc-dlgf">
+            <button type="button" class="cp-lb" [disabled]="saving()" (click)="closeAssignment()">{{ t('Cancel', 'إلغاء') }}</button>
+            <button type="button" class="cp-log" [disabled]="saving() || !assignOwner" (click)="assign()">{{ t('Save assignment', 'حفظ الإسناد') }}</button>
+          </div>
         </div>
-        <div class="dialog__foot">
-          <button type="button" class="btn" [disabled]="saving()" (click)="closeAssignment()">
-            {{ t('Cancel', 'إلغاء') }}</button
-          ><button
-            type="button"
-            class="btn btn--dark"
-            [disabled]="saving() || !assignOwner"
-            (click)="assign()"
-          >
-            {{ t('Save assignment', 'حفظ الإسناد') }}
-          </button>
+      </div>
+    }
+
+    @if (uploading()) {
+      <div class="cc-scrim" (click)="closeImport()">
+        <div class="cc-dlg cc-imp" role="dialog" aria-modal="true" aria-labelledby="cold-import-title" (click)="$event.stopPropagation()">
+          <div class="cc-dlgh">
+            <b id="cold-import-title">{{ t('Import cold calls', 'استيراد كولد كولز') }}</b>
+            <button type="button" class="cp-ib" [disabled]="saving()" (click)="closeImport()" [attr.aria-label]="t('Close', 'إغلاق')">×</button>
+          </div>
+          <ol class="cc-steps">
+            @for (s of importSteps(); track s.n) {
+              <li [attr.data-st]="s.st"><i>{{ s.st === 'done' ? '✓' : s.n }}</i>{{ s.label }}</li>
+            }
+          </ol>
+          @if (error()) {
+            <div class="cp-note" data-tone="err" role="alert"><span class="cp-dot"></span><span>{{ error() }}</span></div>
+          }
+
+          @if (importStep() === 1) {
+            <p class="cc-dlgp cc-dlgp0">
+              {{ t('XLSX or UTF-8 CSV, up to 5 MB and 6,000 rows. A workbook can have several sheets — on the next step you choose the sheets to import and, on each, which column is the name and which is the phone number.', 'ملف XLSX أو CSV بترميز UTF-8، بحد أقصى 5 ميجابايت و6,000 صف. يمكن أن يحتوي الملف على أكثر من ورقة — في الخطوة التالية تختار الأوراق المطلوب استيرادها، وفي كل ورقة تحدد عمود الاسم وعمود رقم الهاتف.') }}
+            </p>
+            @if (saving()) {
+              <div class="cc-drop" data-st="busy" role="status">
+                <span class="cc-spin" aria-hidden="true"></span><b>{{ t('Reading your file…', 'جارٍ قراءة الملف…') }}</b>
+              </div>
+            } @else {
+              <label class="cc-drop" [attr.data-st]="error() ? 'err' : null">
+                <input type="file" class="cc-filein" accept=".xlsx,.csv" (change)="fileChanged($event)" [attr.aria-label]="t('File', 'الملف')" />
+                <span class="cc-xls">XLSX</span>
+                <b>{{ t('Drop your file here, or click to choose', 'اسحب الملف هنا، أو دوس عشان تختاره') }}</b>
+                <small>{{ t('.xlsx or .csv · up to 5 MB · 6,000 rows', '.xlsx أو .csv · لحد 5 ميجا · 6,000 صف') }}</small>
+              </label>
+            }
+            <button type="button" class="cc-tpl" (click)="template()">↓ {{ t('Download Excel template', 'تحميل قالب Excel') }}</button>
+            <div class="cc-dlgf">
+              <button type="button" class="cp-lb" [disabled]="saving()" (click)="closeImport()">{{ t('Cancel', 'إلغاء') }}</button>
+            </div>
+          } @else if (importStep() === 2) {
+            <div class="cc-file">
+              <span class="cc-xls">{{ fileExt() }}</span>
+              <span class="cc-grow"><b>{{ file?.name }}</b><small>{{ fileMeta() }}</small></span>
+              <button type="button" class="cp-lb" (click)="backToFile()">{{ t('Replace', 'تغيير') }}</button>
+            </div>
+            <div class="cc-two-f">
+              <label class="cc-fld"
+                ><span>{{ t('Assign imported contacts to', 'إسناد السجلات المستوردة إلى') }}</span>
+                <select class="cc-sel" [(ngModel)]="ownerId" (ngModelChange)="ownerChanged()">
+                  <option value="">{{ t('Me', 'أنا') }}</option>
+                  @if (options().canDistribute) {
+                    <option value="unassigned">{{ t('Unassigned', 'بدون إسناد') }}</option>
+                  }
+                  @for (o of owners(); track o.id) {
+                    @if (o.id !== auth.user()?.id) {
+                      <option [value]="o.id">{{ o.name }}</option>
+                    }
+                  }
+                </select>
+              </label>
+              <label class="cc-fld"
+                ><span>{{ t('Source', 'المصدر') }} <i class="cp-reqs">*</i></span>
+                <input class="cc-inp" type="text" maxlength="120" [(ngModel)]="source" (ngModelChange)="sourceChanged()" [placeholder]="t('e.g. Exhibition 2026, Facebook campaign', 'مثال: معرض 2026، حملة فيسبوك')" />
+                <small class="cc-hint">{{ t('Saved on each contact. Used later to filter and distribute.', 'بيتحفظ على كل رقم، وبيستخدم بعدين في الفلترة والتوزيع.') }}</small>
+              </label>
+            </div>
+            @if (sheets().length > 1) {
+              <div class="cc-fld">
+                <span>{{ t('Sheets to import', 'الأوراق المطلوب استيرادها') }} <i class="cp-reqs">*</i></span>
+                <div class="cc-sheets">
+                  @for (sh of sheets(); track sh.index) {
+                    <button type="button" class="cc-sh" role="checkbox" [attr.aria-checked]="sh.on" [attr.aria-disabled]="!sh.usable" (click)="sh.usable && toggleSheet(sh.index, !sh.on)">
+                      <i class="cc-box" aria-hidden="true"></i>
+                      <span class="cc-grow"
+                        ><b>{{ sh.name }}</b
+                        ><small>{{ sh.usable ? sheetColumns(sh) : t('No name and phone columns', 'لا يوجد عمودا الاسم والهاتف') }}</small></span
+                      >
+                      <em dir="ltr">{{ sh.totalRows.toLocaleString('en-US') }} {{ t('rows', 'صف') }}</em>
+                    </button>
+                  }
+                </div>
+                <div class="cc-limit" [attr.data-over]="chosenRows() > maxRows()">
+                  <span class="cc-lt"><i [style.width.%]="limitPct()"></i></span>
+                  <b dir="ltr">{{ chosenRows().toLocaleString('en-US') }} / {{ maxRows().toLocaleString('en-US') }} {{ t('rows', 'صف') }}</b>
+                </div>
+                @if (chosenRows() > maxRows()) {
+                  <div class="cp-req">
+                    {{ t('The chosen sheets have more than ' + maxRows().toLocaleString('en-US') + ' rows. Choose fewer sheets, or split the file.', 'الأوراق المختارة بها أكثر من ' + maxRows().toLocaleString('en-US') + ' صف. اختر أوراقًا أقل أو قسّم الملف.') }}
+                  </div>
+                } @else if (!chosenSheets().length) {
+                  <div class="cp-req">{{ t('Choose at least one sheet to import.', 'اختر ورقة واحدة على الأقل للاستيراد.') }}</div>
+                }
+                <small class="cc-hint">{{ t('A number repeated across sheets is imported once.', 'الرقم المكرر في أكتر من ورقة بيتسجل مرة واحدة.') }}</small>
+              </div>
+            }
+            @if (sheet()?.on) {
+              <div class="cc-mapw">
+                @if (chosenSheets().length > 1) {
+                  <div class="cc-stabs" role="tablist">
+                    @for (sh of chosenSheets(); track sh.index) {
+                      <button type="button" role="tab" class="cc-stab" [attr.aria-selected]="sh.index === sheetIndex()" (click)="sheetIndex.set(sh.index)">
+                        {{ sh.name }}
+                        @if (!sheetReady(sh)) {
+                          <i class="cc-warn" [title]="t('Choose the name and phone columns', 'اختار عمود الاسم والهاتف')">!</i>
+                        }
+                      </button>
+                    }
+                  </div>
+                }
+                <div class="cp-lbl cc-colson">
+                  @if (sheets().length > 1) {
+                    {{ t('Columns on', 'الأعمدة في') }} “{{ sheet()?.name }}”
+                  } @else {
+                    {{ t('We read ' + columns().length + ' columns. Choose the name and the phone number — we ignore the rest.', 'قرينا ' + columns().length + ' أعمدة. اختار الاسم ورقم الهاتف — والباقي بنتجاهله.') }}
+                  }
+                </div>
+                <div class="cc-maps">
+                  <label class="cc-fld cc-fld0"
+                    ><span>{{ t('Name column', 'عمود الاسم') }} <i class="cp-reqs">*</i></span>
+                    <span class="cc-selw cc-mapsel" data-role="name"
+                      ><span class="cc-mtag" data-role="name"></span>
+                      <select class="cc-sel" [(ngModel)]="nameColumn" [attr.data-bad]="!nameColumn || nameColumn === phoneColumn">
+                        <option value="">{{ t('— Choose a column —', '— اختر عمودًا —') }}</option>
+                        @for (col of nameOptions(); track col.index) {
+                          <option [value]="col.index">{{ columnLabel(col) }}@if (columnHint(col.index)) { — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }} }</option>
+                        }
+                      </select></span
+                    >
+                  </label>
+                  <label class="cc-fld cc-fld0"
+                    ><span>{{ t('Phone number column', 'عمود رقم الهاتف') }} <i class="cp-reqs">*</i></span>
+                    <span class="cc-selw cc-mapsel" data-role="phone"
+                      ><span class="cc-mtag" data-role="phone"></span>
+                      <select class="cc-sel" [(ngModel)]="phoneColumn" [attr.data-bad]="!phoneColumn || nameColumn === phoneColumn">
+                        <option value="">{{ t('— Choose a column —', '— اختر عمودًا —') }}</option>
+                        @for (col of phoneOptions(); track col.index) {
+                          <option [value]="col.index">{{ columnLabel(col) }}@if (columnHint(col.index)) { — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }} }</option>
+                        }
+                      </select></span
+                    >
+                  </label>
+                  <label class="cc-fld cc-fld0"
+                    ><span>{{ t('Project column', 'عمود المشروع') }} <small class="cc-opt">{{ t('optional', 'اختياري') }}</small></span>
+                    <span class="cc-selw cc-mapsel" data-role="project"
+                      ><span class="cc-mtag" data-role="project"></span>
+                      <select class="cc-sel" [(ngModel)]="projectColumn">
+                        <option value="">{{ t('— None —', '— بدون —') }}</option>
+                        @for (col of projectOptions(); track col.index) {
+                          <option [value]="col.index">{{ columnLabel(col) }}@if (columnHint(col.index)) { — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }} }</option>
+                        }
+                      </select></span
+                    >
+                  </label>
+                </div>
+                <div class="cc-pv" role="table" [attr.aria-label]="t('File preview', 'معاينة الملف')">
+                  <div class="cc-pvi" [style.grid-template-columns]="'repeat(' + columns().length + ', minmax(120px, auto))'">
+                    @for (col of columns(); track col.index) {
+                      <span class="cc-pvh" role="columnheader" [attr.data-role]="colRole(col.index)">
+                        @if (colRole(col.index); as role) {
+                          <i class="cc-pvr" [attr.data-role]="role">{{ roleLabel(role) }}</i>
+                        }
+                        <b dir="auto">{{ columnLabel(col) }}</b>
+                      </span>
+                    }
+                    @for (row of columnSample(); track $index) {
+                      @for (col of columns(); track col.index; let i = $index) {
+                        <span class="cc-pvc" role="cell" dir="auto" [attr.data-role]="colRole(col.index)">{{ row[i] }}</span>
+                      }
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+            @if (chosenSheets().length && unmappedSheets().length) {
+              <div class="cp-req">
+                {{
+                  sheets().length > 1
+                    ? t('Choose the name and the phone number columns on: ' + unmappedNames(', '), 'حدد عمود الاسم وعمود رقم الهاتف في: ' + unmappedNames('، '))
+                    : t('Choose both the name and the phone number columns to continue.', 'حدد عمود الاسم وعمود رقم الهاتف للمتابعة.')
+                }}
+              </div>
+            }
+            <div class="cc-dlgf">
+              <button type="button" class="cp-lb cc-start" (click)="backToFile()">{{ t('Back', 'رجوع') }}</button>
+              <button type="button" class="cp-log" [disabled]="!canContinue()" (click)="confirmMapping()">{{ t('Continue', 'متابعة') }}</button>
+            </div>
+          } @else {
+            <div class="cc-sumline">
+              <span><b>{{ t('Source', 'المصدر') }}:</b> {{ source.trim() }}</span>
+              <span><b>{{ t('Assign to', 'إسناد إلى') }}:</b> {{ importOwnerLabel() }}</span>
+              <span><b>{{ t('Sheets', 'الأوراق') }}:</b> {{ chosenNames() }}</span>
+            </div>
+            @if (preview(); as p) {
+              <div class="cc-sum cc-sum4">
+                <div data-tone="ok"><b>{{ p.valid }}</b><small>{{ t('Ready', 'جاهز') }}</small></div>
+                <div><b>{{ p.duplicates }}</b><small>{{ t('Duplicates skipped', 'مكرر يتم تجاهله') }}</small></div>
+                <div [attr.data-tone]="p.rejected ? 'err' : null"><b>{{ p.rejected }}</b><small>{{ t('Rejected', 'مرفوض') }}</small></div>
+                <div><b>{{ p.empty }}</b><small>{{ t('Empty rows', 'صفوف فارغة') }}</small></div>
+              </div>
+              <div class="cp-lbl cc-colson">{{ t('First valid contacts', 'أول أرقام صالحة') }}</div>
+              <div class="cc-errs" role="table">
+                <div class="cc-er cc-erh cc-smp" role="row" [attr.data-multi]="chosenSheets().length > 1">
+                  @if (chosenSheets().length > 1) {
+                    <span>{{ t('Sheet', 'الورقة') }}</span>
+                  }
+                  <span>{{ t('Name', 'الاسم') }}</span><span>{{ t('Phone', 'الهاتف') }}</span><span>{{ t('Project', 'المشروع') }}</span>
+                </div>
+                @for (r of p.sample; track $index) {
+                  <div class="cc-er cc-smp" role="row" [attr.data-multi]="chosenSheets().length > 1">
+                    @if (chosenSheets().length > 1) {
+                      <span>{{ r.sheet }}</span>
+                    }
+                    <span>{{ r.name }}</span><span dir="ltr" class="cc-ltr">{{ r.phone }}</span><span>{{ r.project || '—' }}</span>
+                  </div>
+                }
+              </div>
+              <small class="cc-hint">{{ t('Numbers already in Cold calls or Leads are skipped.', 'الأرقام الموجودة في الكولد كولز أو العملاء بتتجاهل.') }}</small>
+              @if (p.errors.length) {
+                <button type="button" class="cc-exp" [attr.aria-expanded]="errOpen()" (click)="errOpen.set(!errOpen())">
+                  <span>{{ t('Validation errors', 'أخطاء التحقق') }} ({{ p.rejected }})</span><span aria-hidden="true">{{ errOpen() ? '▴' : '▾' }}</span>
+                </button>
+                @if (errOpen()) {
+                  <ul class="cc-elist">
+                    @for (e of p.errors.slice(0, 50); track $index) {
+                      <li><b>{{ e.sheet ? e.sheet + ' · ' : '' }}{{ t('Row', 'صف') }} {{ e.row }}</b> {{ e.reason }}</li>
+                    }
+                  </ul>
+                }
+              }
+            } @else {
+              <div class="cc-pvbox">
+                <p>{{ t('Check the file before importing: we count the valid rows, duplicates and errors.', 'راجع الملف قبل الاستيراد: بنعدّ الصفوف الصالحة والمكرر والأخطاء.') }}</p>
+                <button type="button" class="cc-pb" [disabled]="!file || saving()" (click)="upload(false)">
+                  {{ saving() ? t('Processing…', 'جار المعالجة…') : t('Preview import', 'معاينة الاستيراد') }}
+                </button>
+              </div>
+            }
+            <div class="cc-dlgf">
+              <button type="button" class="cp-lb cc-start" [disabled]="saving()" (click)="backToMapping()">{{ t('Back', 'رجوع') }}</button>
+              <button type="button" class="cp-lb" [disabled]="saving()" (click)="closeImport()">{{ t('Close', 'إغلاق') }}</button>
+              <button type="button" class="cp-log" [disabled]="saving() || !file || !canContinue() || preview()?.valid === 0" (click)="upload(true)">
+                {{ t('Start background import', 'ابدأ الاستيراد في الخلفية') }}
+              </button>
+            </div>
+          }
         </div>
       </div>
     }
   }
   @if (detail(); as d) {
-    <div class="scrim" (click)="closeDetail()"></div>
-    <aside
-      class="drawer cold-drawer"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cold-history-title"
-    >
-      <div class="drawer__head">
-        <div class="drawer__title">
-          <span class="drawer__name" id="cold-history-title">{{ d.item.name }}</span>
-          <span class="muted">
-            <span dir="ltr">{{ d.item.phone }}</span> · {{ outcomeLabel(d.item.outcome) }}
-            @if (d.item.project) {
-              · {{ t('Project', 'المشروع') }}: {{ d.item.project }}
-            }
-            @if (d.item.source) {
-              · {{ t('Source', 'المصدر') }}: {{ d.item.source }}
-            }
+    <aside class="cp cold-drawer" [attr.dir]="ar() ? 'rtl' : 'ltr'" role="dialog" aria-modal="true" aria-labelledby="cold-history-title">
+      <div class="cp-top">
+        <div class="cp-hd">
+          <span class="cp-av cp-av-c" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path>
+            </svg>
           </span>
-        </div>
-        <button
-          type="button"
-          class="x"
-          [disabled]="saving()"
-          (click)="closeDetail()"
-          [attr.aria-label]="t('Close', 'إغلاق')"
-        >
-          ×
-        </button>
-      </div>
-      <div class="drawer__body" (scroll)="historyScrolled($event)">
-        @if (embedded && error()) {
-          <p class="note note--bad" role="alert">{{ error() }}</p>
-        }
-        @if (embedded && notice()) {
-          <p class="note" role="status">{{ notice() }}</p>
-        }
-        @if (error()) {
-          <p class="note note--bad" role="alert">{{ error() }}</p>
-        }
-        @if (notice()) {
-          <p class="note" role="status">{{ notice() }}</p>
-        }
-        <div class="quick">
-          <a class="btn btn--dark" [href]="'tel:' + d.item.phone">{{ t('Call', 'اتصال') }}</a>
-          <a class="btn" [href]="whatsappLink(d.item)" target="_blank" rel="noopener">WhatsApp</a>
-        </div>
-        @if (d.item.pipelineStatus) {
-          <p class="pipe-note" role="status">
-            <span class="pipe-badge">{{ t('On pipeline', 'في الـPipeline') }}</span>
-            {{
-              t(
-                'Marked as potential and moved to the pipeline as ',
-                'تم تحديده كمحتمل ونقله للـPipeline باعتباره '
-              )
-            }}<strong>{{ pipelineStatusLabel(d.item.pipelineStatus) }}</strong
-            >. {{ t('It stays a cold call.', 'ويظل كولد كول.') }}
-            <a routerLink="/company/pipeline">{{ t('Open pipeline', 'فتح الـPipeline') }}</a>
-          </p>
-        }
-        @if (canManage()) {
-          <div class="actions mode-tabs">
-            @if (!d.item.leadId && !d.item.pipelineStatus) {
-              <button
-                type="button"
-                class="btn"
-                [class.btn--dark]="activityMode === 'call'"
-                (click)="setActivityMode('call')"
-                [disabled]="saving()"
-              >
-                {{ t('Log call', 'تسجيل مكالمة') }}
-              </button>
-              <button
-                type="button"
-                class="btn"
-                [class.btn--dark]="activityMode === 'follow_up'"
-                (click)="setActivityMode('follow_up')"
-                [disabled]="saving()"
-              >
-                {{ t('Reschedule callback', 'تعديل موعد المتابعة') }}
-              </button>
-            }
-            <button
-              type="button"
-              class="btn"
-              [class.btn--dark]="activityMode === 'comment'"
-              (click)="setActivityMode('comment')"
-              [disabled]="saving()"
-            >
-              {{ t('Comment', 'تعليق') }}
-            </button>
-          </div>
-          <div class="import-fields">
-            @if (activityMode === 'call') {
-              <label class="field"
-                ><span>{{ t('Call outcome', 'نتيجة المكالمة') }}</span
-                ><select
-                  [(ngModel)]="callOutcome"
-                  (ngModelChange)="outcomeChanged()"
-                  [disabled]="saving()"
-                >
-                  @for (o of outcomes; track o.key) {
-                    <option [value]="o.key">{{ t(o.en, o.ar) }}</option>
-                  }
-                </select></label
-              >
-            }
-            @if (activityMode !== 'comment') {
-              <label class="field"
-                ><span>{{
-                  t('Next callback — Cairo time', 'المتابعة القادمة — بتوقيت القاهرة')
-                }}</span
-                ><input
-                  type="datetime-local"
-                  [(ngModel)]="followUpAt"
-                  [disabled]="
-                    saving() ||
-                    (activityMode === 'call' &&
-                      ['not_interested', 'closed_outside', 'wrong_number'].includes(callOutcome))
-                  "
-                /><small>{{
-                  t(
-                    'Required for Callback requested. A new call replaces the previous callback appointment.',
-                    'مطلوب عند طلب إعادة الاتصال. تسجيل مكالمة جديدة يستبدل موعد المتابعة السابق.'
-                  )
-                }}</small></label
-              >
-            }
-            <label class="field note-field"
-              ><span>{{
-                activityMode === 'call' && callOutcome === 'answered'
-                  ? t('What did the contact say? (required)', 'العميل قال إيه؟ (مطلوب)')
-                  : activityMode === 'comment'
-                    ? t('Comment', 'تعليق')
-                    : t('Comment (optional)', 'تعليق (اختياري)')
-              }}</span
-              ><textarea
-                [(ngModel)]="notes"
-                maxlength="2000"
-                rows="3"
-                [disabled]="saving()"
-                [placeholder]="
-                  activityMode === 'call' && callOutcome === 'answered'
-                    ? t(
-                        'e.g. Interested in a 2-bedroom in New Cairo, budget 5M, call back after Eid',
-                        'مثلًا: مهتم بشقة غرفتين في التجمع، ميزانيته 5 مليون، نكلمه بعد العيد'
-                      )
-                    : ''
-                "
-              ></textarea>
-            </label>
-          </div>
-          @if (voice.recording()) {
-            <div class="rec" role="status">
-              <span class="rec__dot" aria-hidden="true"></span>
-              <span class="rec__time"
-                >{{ t('Recording', 'جار التسجيل') }} {{ clock(voice.seconds()) }}</span
-              >
-              <button type="button" class="btn btn--sm" (click)="voice.cancel()">
-                {{ t('Cancel', 'إلغاء') }}
-              </button>
-              <button type="button" class="btn btn--sm btn--dark" (click)="sendVoice()">
-                {{ t('Send', 'إرسال') }}
-              </button>
-            </div>
-          } @else {
-            <div class="actions">
-              <button
-                type="button"
-                class="btn btn--dark"
-                (click)="saveActivity()"
-                [disabled]="
-                  saving() ||
-                  (activityMode === 'follow_up' && !followUpAt) ||
-                  (activityMode === 'comment' && !notes.trim())
-                "
-              >
-                {{
-                  activityMode === 'comment'
-                    ? t('Save comment', 'حفظ التعليق')
-                    : t('Save activity', 'حفظ المتابعة')
-                }}
-              </button>
-              @if (canRecord) {
-                <button
-                  type="button"
-                  class="btn mic-btn"
-                  [disabled]="saving()"
-                  [attr.aria-label]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-                  [title]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-                  (click)="startVoice()"
-                >
-                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                    <path
-                      fill="currentColor"
-                      d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"
-                    />
-                  </svg>
-                  {{ t('Voice comment', 'تعليق صوتي') }}
-                </button>
+          <div class="cp-id">
+            <div class="cp-name"><b id="cold-history-title">{{ d.item.name }}</b></div>
+            <div class="cp-meta">
+              @if (d.item.project) {
+                <span class="cp-mi">{{ d.item.project }}</span>
               }
-              @if (activityMode === 'follow_up' && d.item.followUpAt) {
-                <button
-                  type="button"
-                  class="btn"
-                  (click)="saveActivity(true)"
-                  [disabled]="saving()"
-                >
-                  {{ t('Cancel scheduled callback', 'إلغاء موعد المتابعة') }}
-                </button>
+              @if (d.item.source) {
+                <span class="cp-mi">{{ d.item.source }}</span>
+              }
+              <span class="cp-mi" dir="ltr">{{ d.item.phone }}</span>
+            </div>
+          </div>
+          @if (coldMenu(panelRow()).length) {
+            <div class="cp-menuw">
+              <button
+                type="button"
+                class="cp-ib"
+                [attr.aria-expanded]="menuOpen()"
+                [attr.aria-label]="t('More actions', 'إجراءات أخرى')"
+                (click)="menuOpen.set(!menuOpen())"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <circle cx="5" cy="12" r="2"></circle>
+                  <circle cx="12" cy="12" r="2"></circle>
+                  <circle cx="19" cy="12" r="2"></circle>
+                </svg>
+              </button>
+              @if (menuOpen()) {
+                <div class="cp-menu" role="menu">
+                  @for (m of coldMenu(panelRow()); track m) {
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="cp-mitem"
+                      [attr.data-tone]="m === 'revoke' ? 'danger' : null"
+                      [disabled]="saving()"
+                      (click)="coldMenuGo(m, panelRow())"
+                    >
+                      {{ m === 'assign' ? t('Assign…', 'إسناد…') : t('Revoke', 'سحب') }}
+                    </button>
+                  }
+                </div>
               }
             </div>
           }
-        }
-        @if (canReadTasks() && !d.item.leadId) {
-          <div class="latest-comment next-step">
-            <span class="sect__label">{{ t('NEXT STEP', 'الخطوة التالية') }}</span>
-            @if (nextColdTask(); as nt) {
-              <span class="note-text"
-                >{{ taskTitle(nt) }} · {{ taskDay(nt.dueDate) }} ·
-                {{ nt.assignee?.name || t('Unassigned', 'دون مسؤول') }}</span
-              >
-            } @else {
-              <span class="sub">{{
-                t('No open task for this cold call.', 'لا توجد مهمة مفتوحة لهذه المكالمة.')
-              }}</span>
+          <button type="button" class="cp-ib" [disabled]="saving()" (click)="closeDetail()" [attr.aria-label]="t('Close', 'إغلاق')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18"></path>
+            </svg>
+          </button>
+        </div>
+
+        @if (error()) {
+          <div class="cp-note" data-tone="err" role="alert"><span class="cp-dot"></span><span>{{ error() }}</span></div>
+        } @else if (notice()) {
+          <div class="cp-note" data-tone="ok" role="status">
+            <span class="cp-dot"></span><span>{{ notice() }}</span>
+            @if (leadId()) {
+              <a class="cp-nlink" [routerLink]="'/company/leads'" [queryParams]="{ leadId: leadId() }">{{ t('Open lead', 'افتح العميل') }}</a>
             }
-            <div class="next-step__btns">
-              <a
-                class="link"
-                [routerLink]="['/company/tasks']"
-                [queryParams]="{ coldCallId: d.item.id }"
-                >{{ t('Linked tasks', 'المهام المرتبطة') }} ({{ coldTaskTotal() }})</a
-              >
-              @if (canManageTasks()) {
-                <a
-                  class="link"
-                  [routerLink]="['/company/tasks']"
-                  [queryParams]="{ coldCallId: d.item.id, new: '1' }"
-                  >{{ t('Add task', 'إضافة مهمة') }}</a
+          </div>
+        } @else if (d.item.leadId) {
+          <div class="cp-note" data-tone="info" role="status">
+            <span class="cp-dot"></span><span>{{ t('This cold call was converted to a lead.', 'المكالمة دي اتحوّلت لعميل.') }}</span>
+            @if (panelRow()?.canOpenLead) {
+              <a class="cp-nlink" routerLink="/company/leads" [queryParams]="{ leadId: d.item.leadId }">{{ t('Open lead', 'افتح العميل') }}</a>
+            }
+          </div>
+        }
+
+        <div class="cp-acts">
+          <a class="cp-b cp-b1" [href]="'tel:' + d.item.phone">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path>
+            </svg>
+            {{ t('Call', 'اتصال') }}
+          </a>
+          <a class="cp-b" [href]="whatsappLink(d.item)" target="_blank" rel="noopener">WhatsApp</a>
+          @if (canManage() && panelRow()?.canMarkPotential && !d.item.pipelineStatus && !d.item.leadId) {
+            <button type="button" class="cp-b" [disabled]="saving()" (click)="markPotential(panelRow())">
+              {{ t('Mark as potential', 'تعليم كمحتمل') }}
+            </button>
+          }
+        </div>
+
+        <div class="cp-tabs" role="tablist">
+          <button type="button" role="tab" class="cp-tab" [attr.aria-selected]="panelTab() === 'overview'" (click)="panelTab.set('overview')">
+            {{ t('Overview', 'نظرة عامة') }}
+          </button>
+          <button type="button" role="tab" class="cp-tab" [attr.aria-selected]="panelTab() === 'activity'" (click)="panelTab.set('activity')">
+            {{ t('Activity', 'النشاط') }}<i class="cp-n">{{ d.total }}</i>
+          </button>
+          @if (canReadTasks() && !d.item.leadId) {
+            <button type="button" role="tab" class="cp-tab" [attr.aria-selected]="panelTab() === 'tasks'" (click)="panelTab.set('tasks')">
+              {{ t('Tasks', 'المهام') }}<i class="cp-n">{{ coldTaskTotal() }}</i>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="cp-body" (scroll)="panelTab() === 'activity' && historyScrolled($event)">
+        @if (panelTab() === 'overview') {
+          <div class="cp-stack">
+            @if (d.item.pipelineStatus) {
+              <div class="cp-pipe" role="status">
+                <span class="cp-pb">{{ t('On pipeline', 'في الـ pipeline') }}</span>
+                <span class="cp-pt"
+                  ><b>{{ pipelineStatusLabel(d.item.pipelineStatus) }}</b
+                  ><small>{{ t('It stays a cold call', 'هيفضل مكالمة باردة') }}</small></span
                 >
-              }
-            </div>
+                <a class="cp-plink" routerLink="/company/pipeline">{{ t('Open pipeline', 'افتح الـ pipeline') }} <span class="cp-arw">→</span></a>
+              </div>
+            }
+
+            @if (canReadTasks() && !d.item.leadId) {
+              <section class="cp-sec cp-next next-step" [attr.data-has]="!!nextColdTask()">
+                <div class="cp-lbl">{{ t('Next step', 'الخطوة التالية') }}</div>
+                @if (nextColdTask(); as nt) {
+                  <a class="cp-task" [routerLink]="['/company/tasks']" [queryParams]="{ coldCallId: d.item.id }">
+                    <span class="cp-chk"></span>
+                    <span
+                      ><b>{{ taskTitle(nt) }}</b
+                      ><small>{{ nt.assignee?.name || t('Unassigned', 'دون مسؤول') }}</small></span
+                    >
+                    <i class="cp-due" [attr.data-late]="nt.overdue">{{ taskDay(nt.dueDate) }}</i>
+                  </a>
+                } @else {
+                  <div class="cp-empty">{{ t('No open task for this cold call.', 'لا توجد مهمة مفتوحة لهذه المكالمة.') }}</div>
+                }
+                <div class="cp-links">
+                  <button type="button" (click)="panelTab.set('tasks')">{{ t('Linked tasks', 'المهام المرتبطة') }} ({{ coldTaskTotal() }})</button>
+                  @if (canManageTasks()) {
+                    <a [routerLink]="['/company/tasks']" [queryParams]="{ coldCallId: d.item.id, new: '1' }">{{ t('Add task', 'إضافة مهمة') }}</a>
+                  }
+                </div>
+              </section>
+            }
+
+            <section class="cp-sec">
+              <div class="cp-lbl">{{ t('Details', 'البيانات') }}</div>
+              <dl class="cp-dl">
+                <div class="cp-f"><dt>{{ t('Phone', 'الهاتف') }}</dt><dd class="mono" dir="ltr">{{ d.item.phone }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Project', 'المشروع') }}</dt><dd>{{ d.item.project || '—' }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Source', 'المصدر') }}</dt><dd>{{ d.item.source || '—' }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Assigned to', 'مسند إلى') }}</dt><dd>{{ panelRow()?.owner || t('Unassigned', 'بدون إسناد') }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Last outcome', 'آخر نتيجة') }}</dt><dd>{{ outcomeLabel(d.item.outcome) }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Next callback', 'المعاودة القادمة') }}</dt><dd>{{ d.item.followUpAt ? date(d.item.followUpAt) : '—' }}</dd></div>
+              </dl>
+            </section>
+
+            @if (latestComment(); as latest) {
+              <section class="cp-sec cp-quote latest-comment">
+                <div class="cp-lbl">{{ t('Latest comment', 'آخر تعليق') }}</div>
+                <div class="cp-lc">
+                  <span class="cp-lcq" aria-hidden="true"></span>
+                  <p dir="auto">{{ latest.notes }}</p>
+                  <div class="cp-lcf">
+                    <span class="cp-rav">{{ ini(latest.actor || '?') }}</span>
+                    <span class="cp-lcw"><b>{{ latest.actor || t('System', 'النظام') }}</b><small>{{ date(latest.createdAt) }}</small></span>
+                    <button type="button" class="cp-lcl" (click)="panelTab.set('activity')">
+                      {{ t('All activity', 'كل النشاط') }} <span class="cp-arw">{{ ar() ? '←' : '→' }}</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+            }
           </div>
         }
-        @if (latestComment(); as latest) {
-          <div class="latest-comment">
-            <span class="sect__label">{{ t('LATEST COMMENT', 'آخر تعليق') }}</span>
-            <span class="note-text">{{ latest.notes }}</span>
-            <span class="sub"
-              >{{ latest.actor || t('System', 'النظام') }} · {{ date(latest.createdAt) }}</span
-            >
-          </div>
-        }
-        <div class="sect">
-          <span class="sect__label">{{ t('ACTIVITY', 'النشاط') }}</span>
-          <div class="tl">
+
+        @if (panelTab() === 'activity') {
+          <div class="cp-tl">
             @for (a of d.history; track a.id; let i = $index) {
               @if (a.previous && !d.history[i - 1]?.previous) {
-                <p class="tl__divider">
-                  {{ t('Before it came back · managers only', 'قبل ما ترجع · للمديرين فقط') }}
-                </p>
+                <div class="cp-div"><span>{{ t('Before it came back · managers only', 'قبل ما ترجع · للمديرين فقط') }}</span></div>
               }
-              <article class="tl__row" [class]="'tl__row tl__row--' + tone(a.kind)">
-                <span class="tl__icon" aria-hidden="true"></span>
-                <div class="tl__card">
-                  <div class="tl__head">
-                    <span class="tl__title">{{ activityLabel(a.kind) }}</span>
+              <div class="cp-ev">
+                <span class="cp-evi" [attr.data-tone]="a.details?.voiceNoteId ? 'voice' : tone(a.kind)" aria-hidden="true">{{
+                  evIcon(a.details?.voiceNoteId ? 'voice' : tone(a.kind))
+                }}</span>
+                <div class="cp-evb">
+                  <div class="cp-evh">
+                    <b>{{ activityLabel(a.kind) }}</b>
                     @if (a.outcome) {
-                      <span class="tl__chip">{{ outcomeLabel(a.outcome) }}</span>
+                      <i class="cp-out" [style.background]="outcomeColor(a.outcome) + '22'">{{ outcomeLabel(a.outcome) }}</i>
                     }
-                    <time class="tl__time">{{ date(a.createdAt) }}</time>
+                    <time>{{ date(a.createdAt) }}</time>
                   </div>
-                  @if (a.notes) {
-                    <span class="tl__text">{{ a.notes }}</span>
-                  }
-                  @if (a.details?.voiceNoteId) {
-                    <app-voice-note
-                      [path]="voicePath(d.item.id, a)"
-                      [durationMs]="a.details?.durationMs"
-                      [ar]="t('en', 'ar') === 'ar'"
-                    />
-                  }
                   @if (a.kind === 'assigned' && a.details?.distribution) {
-                    <span class="tl__meta">
+                    <div class="cp-evd" dir="auto">
                       {{ a.details.ownerName }}
                       @if (a.details.teamName) {
                         ({{ a.details.teamName }})
                       }
                       · {{ t('Until', 'حتى') }} {{ date(a.details.expiresAt) }}
-                    </span>
+                    </div>
                   } @else if (a.kind === 'assigned' && a.details?.ownerName) {
-                    <span class="tl__meta">
-                      {{ a.details.previousOwnerName || t('Unassigned', 'بدون إسناد') }} →
-                      {{ a.details.ownerName }}
-                    </span>
+                    <div class="cp-evd" dir="auto">
+                      {{ a.details.previousOwnerName || t('Unassigned', 'بدون إسناد') }} → {{ a.details.ownerName }}
+                    </div>
                   }
                   @if (a.kind === 'unassigned') {
-                    <span class="tl__meta">
+                    <div class="cp-evd" dir="auto">
                       {{ a.details?.previousOwnerName }} ·
                       {{
                         a.details?.reason === 'expired'
@@ -834,680 +1150,199 @@
                       @if (a.details?.returnedToName) {
                         → {{ a.details.returnedToName }}
                       }
-                    </span>
+                    </div>
                   }
                   @if (a.kind === 'follow_up' && !a.followUpAt) {
-                    <span class="tl__meta">{{
-                      t('Callback canceled', 'تم إلغاء موعد المتابعة')
-                    }}</span>
+                    <div class="cp-evd">{{ t('Callback canceled', 'تم إلغاء موعد المتابعة') }}</div>
                   }
                   @if (a.followUpAt) {
-                    <span class="tl__meta"
-                      >{{ t('Callback', 'متابعة') }}: {{ date(a.followUpAt) }}</span
-                    >
+                    <div class="cp-evd">{{ t('Callback', 'متابعة') }}: {{ date(a.followUpAt) }} · {{ t('Cairo time', 'بتوقيت القاهرة') }}</div>
                   }
-                  <span class="tl__by">{{ a.actor || t('System', 'النظام') }}</span>
+                  @if (a.notes) {
+                    <p class="cp-evn" dir="auto">{{ a.notes }}</p>
+                  }
+                  @if (a.details?.voiceNoteId) {
+                    <app-voice-note [path]="voicePath(d.item.id, a)" [durationMs]="a.details?.durationMs" [ar]="ar()" />
+                  }
+                  <small class="cp-by">{{ a.actor || t('System', 'النظام') }}</small>
                 </div>
-              </article>
+              </div>
             } @empty {
-              <p class="muted">{{ t('No recorded activity', 'لا توجد أنشطة مسجلة') }}</p>
+              <p class="cp-empty">{{ t('No recorded activity', 'لا توجد أنشطة مسجلة') }}</p>
             }
-          </div>
-          @if (historyLoading()) {
-            <p class="muted" role="status">{{ t('Loading…', 'جار التحميل…') }}</p>
-          } @else if (d.history.length < d.total) {
-            <!-- Scrolling loads more; the button covers lists too short to scroll. -->
-            <button type="button" class="link" (click)="loadMoreHistory()">
-              {{ t('Load more activity', 'تحميل المزيد') }}
-            </button>
-          }
-        </div>
-      </div>
-    </aside>
-  }
-  @if (!embedded) {
-    @if (uploading()) {
-      <section class="card import-panel" aria-labelledby="cold-import-title">
-        <div class="import-steps" aria-hidden="true">
-          @for (s of [1, 2, 3]; track s) {
-            <span
-              class="import-steps__dot"
-              [class.on]="importStep() === s"
-              [class.done]="importStep() > s"
-              >{{ s }}</span
-            >
-            @if (s < 3) {
-              <span class="import-steps__line" [class.done]="importStep() > s"></span>
+            @if (historyLoading()) {
+              <p class="cp-empty" role="status">{{ t('Loading…', 'جار التحميل…') }}</p>
+            } @else if (d.history.length < d.total) {
+              <!-- Scrolling loads more; the button covers lists too short to scroll. -->
+              <button type="button" class="cp-more" (click)="loadMoreHistory()">{{ t('Load more', 'تحميل المزيد') }}</button>
             }
-          }
-        </div>
-
-        @if (importStep() === 1) {
-          <h2 id="cold-import-title">
-            {{ t('Import old contacts', 'استيراد جهات الاتصال القديمة') }}
-          </h2>
-          <p>
-            {{
-              t(
-                'XLSX or UTF-8 CSV, up to 5 MB and 6,000 rows. A workbook can have several sheets — on the next step you choose the sheets to import and, on each, which column is the name and which is the phone number.',
-                'ملف XLSX أو CSV بترميز UTF-8، بحد أقصى 5 ميجابايت و6,000 صف. يمكن أن يحتوي الملف على أكثر من ورقة — في الخطوة التالية تختار الأوراق المطلوب استيرادها، وفي كل ورقة تحدد عمود الاسم وعمود رقم الهاتف.'
-              )
-            }}
-          </p>
-          <div class="import-fields">
-            <label class="field"
-              ><span>{{ t('File', 'الملف') }}</span
-              ><input
-                type="file"
-                accept=".xlsx,.csv"
-                (change)="fileChanged($event)"
-                [disabled]="saving()"
-            /></label>
-          </div>
-          @if (saving()) {
-            <p class="muted">{{ t('Reading your file…', 'جارٍ قراءة الملف…') }}</p>
-          }
-          <div class="actions">
-            <button type="button" class="btn" [disabled]="saving()" (click)="uploading.set(false)">
-              {{ t('Close', 'إغلاق') }}
-            </button>
           </div>
         }
 
-        @if (importStep() === 2) {
-          <h2 id="cold-import-title">{{ t('Map your columns', 'تحديد الأعمدة') }}</h2>
-          <p>
-            @if (sheets().length > 1) {
-              {{
-                t(
-                  'Your file has ' +
-                    sheets().length +
-                    ' sheets. Choose the sheets to import, then on each one which column has the name and which has the phone number — we will ignore the rest. A number repeated across sheets is imported once.',
-                  'ملفك به ' +
-                    sheets().length +
-                    ' أوراق. اختر الأوراق المطلوب استيرادها، ثم حدد في كل ورقة عمود الاسم وعمود رقم الهاتف — سيتم تجاهل باقي الأعمدة. الرقم المكرر في أكثر من ورقة يُستورد مرة واحدة.'
-                )
-              }}
-            } @else {
-              {{
-                t(
-                  'We read ' +
-                    columns().length +
-                    " columns from your file. Choose which one has the name and which has the phone number — we'll ignore the rest.",
-                  'قرأنا ' +
-                    columns().length +
-                    ' أعمدة من ملفك. حدد العمود الذي يحتوي على الاسم والعمود الذي يحتوي على رقم الهاتف — سيتم تجاهل باقي الأعمدة.'
-                )
-              }}
-            }
-          </p>
-          <div class="import-fields">
-            <label class="field"
-              ><span>{{ t('Assign imported contacts to', 'إسناد السجلات المستوردة إلى') }}</span
-              ><app-person-picker
-                [(ngModel)]="ownerId"
-                (ngModelChange)="ownerChanged()"
-                [people]="owners()"
-                [choices]="
-                  options().canDistribute
-                    ? [
-                        { id: '', name: t('Me', 'أنا') },
-                        { id: 'unassigned', name: t('Unassigned', 'بدون إسناد') },
-                      ]
-                    : [{ id: '', name: t('Me', 'أنا') }]
-                "
-            /></label>
-            <label class="field"
-              ><span>{{ t('Source', 'المصدر') }} <em>*</em></span
-              ><input
-                type="text"
-                maxlength="120"
-                [(ngModel)]="source"
-                (ngModelChange)="sourceChanged()"
-                [placeholder]="
-                  t('e.g. Exhibition 2026, Facebook campaign', 'مثال: معرض 2026، حملة فيسبوك')
-                "
-            /></label>
-          </div>
-          @if (sheets().length > 1) {
-            <fieldset class="import-sheets">
-              <legend>
-                {{ t('Sheets to import', 'الأوراق المطلوب استيرادها') }} <em>*</em>
-                <span class="muted"
-                  >· {{ chosenRows().toLocaleString('en-US') }} /
-                  {{ maxRows().toLocaleString('en-US') }} {{ t('rows', 'صف') }}</span
+        @if (panelTab() === 'tasks') {
+          <div class="cp-stack">
+            @for (tk of coldTasks(); track tk.id) {
+              <a
+                class="cp-task cp-task2"
+                [attr.data-done]="tk.status !== 'open'"
+                [routerLink]="['/company/tasks']"
+                [queryParams]="{ coldCallId: d.item.id }"
+              >
+                <span class="cp-chk"></span>
+                <span
+                  ><b>{{ taskTitle(tk) }}</b
+                  ><small>{{ tk.assignee?.name || t('Unassigned', 'دون مسؤول') }}</small></span
                 >
-              </legend>
-              @for (sh of sheets(); track sh.index) {
-                <label class="import-sheet" [class.off]="!sh.usable">
-                  <input
-                    type="checkbox"
-                    [checked]="sh.on"
-                    [disabled]="!sh.usable"
-                    (change)="toggleSheet(sh.index, $any($event.target).checked)"
-                  />
-                  <b>{{ sh.name }}</b>
-                  <span class="muted">
-                    @if (sh.usable) {
-                      {{ sh.totalRows.toLocaleString('en-US') }} {{ t('rows', 'صف') }}
-                    } @else {
-                      {{ t('No name and phone columns', 'لا يوجد عمودا الاسم والهاتف') }}
-                    }
-                  </span>
-                </label>
-              }
-            </fieldset>
-            @if (chosenRows() > maxRows()) {
-              <p class="note note--bad">
-                {{
-                  t(
-                    'The chosen sheets have more than ' +
-                      maxRows().toLocaleString('en-US') +
-                      ' rows. Choose fewer sheets, or split the file.',
-                    'الأوراق المختارة بها أكثر من ' +
-                      maxRows().toLocaleString('en-US') +
-                      ' صف. اختر أوراقًا أقل أو قسّم الملف.'
-                  )
-                }}
-              </p>
+                <i class="cp-due" [attr.data-late]="tk.status === 'open' && tk.overdue">{{ taskDay(tk.dueDate) }}</i>
+              </a>
+            } @empty {
+              <p class="cp-empty">{{ t('No tasks for this cold call yet.', 'مافيش مهام للمكالمة دي لسه.') }}</p>
             }
-            @if (chosenSheets().length > 1) {
-              <div class="import-sheet-tabs" role="tablist">
-                @for (sh of chosenSheets(); track sh.index) {
+            @if (coldTaskTotal() > coldTasks().length) {
+              <a class="cp-more" [routerLink]="['/company/tasks']" [queryParams]="{ coldCallId: d.item.id }"
+                >{{ t('See all tasks', 'كل المهام') }} ({{ coldTaskTotal() }})</a
+              >
+            }
+            @if (canManageTasks()) {
+              <a class="cp-add" style="display: grid; place-items: center; text-decoration: none" [routerLink]="['/company/tasks']" [queryParams]="{ coldCallId: d.item.id, new: '1' }"
+                >+ {{ t('Add task', 'إضافة مهمة') }}</a
+              >
+            }
+          </div>
+        }
+      </div>
+
+      @if (canManage()) {
+        <div class="cp-comp">
+          @if (!compOpen()) {
+            <button type="button" class="cp-cbar" (click)="openComposer(d.item)">
+              <span class="cp-plus">+</span>
+              <span>{{
+                d.item.leadId || d.item.pipelineStatus
+                  ? t('Add a comment…', 'اكتب تعليق…')
+                  : t('Log a call, reschedule or comment…', 'سجّل مكالمة أو غيّر الموعد أو علّق…')
+              }}</span>
+              <span class="cp-mic" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path>
+                </svg>
+              </span>
+            </button>
+          } @else {
+            <div class="cp-modes" role="tablist">
+              @if (!d.item.leadId && !d.item.pipelineStatus) {
+                <button type="button" role="tab" class="cp-mode" [attr.aria-selected]="activityMode === 'call'" [disabled]="saving()" (click)="setActivityMode('call')">
+                  {{ t('Log call', 'تسجيل مكالمة') }}
+                </button>
+                <button type="button" role="tab" class="cp-mode" [attr.aria-selected]="activityMode === 'follow_up'" [disabled]="saving()" (click)="setActivityMode('follow_up')">
+                  {{ t('Reschedule callback', 'تغيير موعد المعاودة') }}
+                </button>
+              }
+              <button type="button" role="tab" class="cp-mode" [attr.aria-selected]="activityMode === 'comment'" [disabled]="saving()" (click)="setActivityMode('comment')">
+                {{ t('Comment', 'تعليق') }}
+              </button>
+              <button type="button" class="cp-ib cp-cx" (click)="closeComposer()" [attr.aria-label]="t('Close', 'إغلاق')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18"></path>
+                </svg>
+              </button>
+            </div>
+            @if (activityMode === 'call') {
+              <div class="cp-lbl cp-lbl2">{{ t('Call outcome', 'نتيجة المكالمة') }}</div>
+              <div class="cp-outs">
+                @for (o of outcomes; track o.key) {
                   <button
                     type="button"
-                    role="tab"
-                    class="chip"
-                    [class.on]="sh.index === sheetIndex()"
-                    [attr.aria-selected]="sh.index === sheetIndex()"
-                    (click)="sheetIndex.set(sh.index)"
+                    class="cp-o"
+                    [attr.aria-pressed]="callOutcome === o.key"
+                    [disabled]="saving()"
+                    (click)="callOutcome = o.key; outcomeChanged()"
                   >
-                    {{ sh.name }}
-                    @if (!sh.nameColumn || !sh.phoneColumn || sh.nameColumn === sh.phoneColumn) {
-                      <span class="warning">•</span>
-                    }
+                    <span class="cp-cd" [style.background]="outcomeColor(o.key)"></span>{{ t(o.en, o.ar) }}
                   </button>
                 }
               </div>
             }
-          }
-          @if (sheet()?.on) {
-          @if (sheets().length > 1) {
-            <h3 class="import-sheet-title">
-              {{ t('Columns on', 'الأعمدة في') }} “{{ sheet()?.name }}”
-            </h3>
-          }
-          <div class="import-fields">
-            <label class="field"
-              ><span>{{ t('Name column', 'عمود الاسم') }} <em>*</em></span
-              ><select [(ngModel)]="nameColumn">
-                <option value="">{{ t('— Choose a column —', '— اختر عمودًا —') }}</option>
-                @for (col of nameOptions(); track col.index) {
-                  <option [value]="col.index">
-                    {{ columnLabel(col) }}
-                    @if (columnHint(col.index)) {
-                      — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }}
+            @if (activityMode === 'follow_up' || (activityMode === 'call' && !['not_interested', 'closed_outside', 'wrong_number'].includes(callOutcome))) {
+              <div class="cp-when">
+                <label
+                  ><span
+                    >{{ t('Next callback', 'المعاودة القادمة') }}
+                    @if (activityMode === 'call' && callOutcome === 'callback') {
+                      *
                     }
-                  </option>
-                }
-              </select></label
-            >
-            <label class="field"
-              ><span>{{ t('Phone number column', 'عمود رقم الهاتف') }} <em>*</em></span
-              ><select [(ngModel)]="phoneColumn">
-                <option value="">{{ t('— Choose a column —', '— اختر عمودًا —') }}</option>
-                @for (col of phoneOptions(); track col.index) {
-                  <option [value]="col.index">
-                    {{ columnLabel(col) }}
-                    @if (columnHint(col.index)) {
-                      — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }}
-                    }
-                  </option>
-                }
-              </select></label
-            >
-            <label class="field"
-              ><span>{{ t('Project column (optional)', 'عمود المشروع (اختياري)') }}</span
-              ><select [(ngModel)]="projectColumn">
-                <option value="">{{ t('— None —', '— بدون —') }}</option>
-                @for (col of projectOptions(); track col.index) {
-                  <option [value]="col.index">
-                    {{ columnLabel(col) }}
-                    @if (columnHint(col.index)) {
-                      — {{ t('e.g.', 'مثال') }} {{ columnHint(col.index) }}
-                    }
-                  </option>
-                }
-              </select></label
-            >
-          </div>
-          <div class="table-wrap">
-            <table class="tbl">
-              <thead>
-                <tr>
-                  @for (col of columns(); track col.index) {
-                    <th>{{ columnLabel(col) }}</th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of columnSample(); track $index) {
-                  <tr>
-                    @for (cell of row; track $index) {
-                      <td>{{ cell }}</td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-          }
-          @if (!chosenSheets().length) {
-            <p class="note note--bad">
-              {{ t('Choose at least one sheet to import.', 'اختر ورقة واحدة على الأقل للاستيراد.') }}
-            </p>
-          } @else if (unmappedSheets().length) {
-            <p class="note note--bad">
-              {{
-                sheets().length > 1
-                  ? t(
-                      'Choose the name and the phone number columns on: ' +
-                        unmappedSheets()
-                          .map((s) => s.name)
-                          .join(', '),
-                      'حدد عمود الاسم وعمود رقم الهاتف في: ' +
-                        unmappedSheets()
-                          .map((s) => s.name)
-                          .join('، ')
-                    )
-                  : t(
-                      'Choose both the name and the phone number columns to continue.',
-                      'حدد عمود الاسم وعمود رقم الهاتف للمتابعة.'
-                    )
-              }}
-            </p>
-          }
-          <div class="actions">
-            <button type="button" class="btn" (click)="backToFile()">
-              {{ t('Back', 'رجوع') }}</button
-            ><button
-              type="button"
-              class="btn btn--dark"
-              [disabled]="!canContinue()"
-              (click)="confirmMapping()"
-            >
-              {{ t('Continue', 'متابعة') }}
-            </button>
-          </div>
-        }
-
-        @if (importStep() === 3) {
-          <h2 id="cold-import-title">{{ t('Review and import', 'مراجعة واستيراد') }}</h2>
-          <p>
-            {{ t('Source', 'المصدر') }}: <b>{{ source.trim() }}</b>
-          </p>
-          <div class="actions">
-            <button type="button" class="btn" [disabled]="saving()" (click)="backToMapping()">
-              {{ t('Back', 'رجوع') }}</button
-            ><button type="button" class="btn" [disabled]="saving()" (click)="uploading.set(false)">
-              {{ t('Close', 'إغلاق') }}</button
-            ><button
-              type="button"
-              class="btn btn--dark"
-              [disabled]="!file || saving()"
-              (click)="upload(false)"
-            >
-              {{
-                saving()
-                  ? t('Processing…', 'جار المعالجة…')
-                  : t('Preview import', 'معاينة الاستيراد')
-              }}
-            </button>
-          </div>
-        }
-        @if (preview(); as p) {
-          <div class="summary">
-            <span
-              >{{ t('Ready', 'جاهز') }} <b>{{ p.valid }}</b></span
-            ><span
-              >{{ t('Duplicates skipped', 'مكرر يتم تجاهله') }} <b>{{ p.duplicates }}</b></span
-            ><span
-              >{{ t('Rejected', 'مرفوض') }} <b>{{ p.rejected }}</b></span
-            ><span
-              >{{ t('Empty rows', 'صفوف فارغة') }} <b>{{ p.empty }}</b></span
-            >
-          </div>
-          <div class="table-wrap">
-            <table class="tbl">
-              <thead>
-                <tr>
-                  @if (chosenSheets().length > 1) {
-                    <th>{{ t('Sheet', 'الورقة') }}</th>
-                  }
-                  <th>{{ t('Name', 'الاسم') }}</th>
-                  <th>{{ t('Phone', 'الهاتف') }}</th>
-                  <th>{{ t('Project', 'المشروع') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (r of p.sample; track $index) {
-                  <tr>
-                    @if (chosenSheets().length > 1) {
-                      <td>{{ r.sheet }}</td>
-                    }
-                    <td>{{ r.name }}</td>
-                    <td dir="ltr">{{ r.phone }}</td>
-                    <td>{{ r.project || '—' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-          <p class="muted">
-            {{
-              t(
-                'Preview shows the first 10 valid contacts. Numbers already in Cold calls or Leads are skipped.',
-                'المعاينة تعرض أول 10 سجلات صالحة. يتم تجاهل الأرقام الموجودة في الكولد كولز أو العملاء.'
-              )
-            }}
-          </p>
-          <button
-            type="button"
-            class="btn btn--dark"
-            [disabled]="saving() || !p.valid"
-            (click)="upload(true)"
-          >
-            {{ t('Import valid contacts', 'استيراد السجلات الصالحة') }} ({{ p.valid }})
-          </button>
-          @if (p.errors.length) {
-            <details>
-              <summary>{{ t('Validation errors', 'أخطاء التحقق') }} ({{ p.rejected }})</summary>
-              @for (e of p.errors.slice(0, 50); track $index) {
-                <p>
-                  @if (e.sheet) {
-                    {{ e.sheet }} ·
-                  }
-                  {{ t('Row', 'صف') }} {{ e.row }}: {{ e.reason }}
-                </p>
+                    <i class="cp-tz">{{ t('Cairo time', 'بتوقيت القاهرة') }}</i></span
+                  ><app-date-time-picker
+                    mode="datetime"
+                    [(ngModel)]="followUpAt"
+                    [disabled]="saving()"
+                    [label]="t('Next callback', 'المعاودة القادمة')"
+                  /></label>
+              </div>
+              @if (activityMode === 'follow_up' && d.item.followUpAt) {
+                <div class="cp-sched">
+                  <span>{{ t('Scheduled:', 'محدد:') }} {{ date(d.item.followUpAt) }}</span>
+                  <button type="button" class="cp-link-d" [disabled]="saving()" (click)="saveActivity(true)">
+                    {{ t('Cancel scheduled callback', 'إلغاء موعد المعاودة') }}
+                  </button>
+                </div>
               }
-            </details>
-          }
-        }
-        @if (result(); as r) {
-          <p class="note" role="status">
-            {{ t('Imported', 'تم استيراد') }} {{ r.imported }} ·
-            {{ t('Duplicates skipped', 'مكرر تم تجاهله') }} {{ r.duplicates }} ·
-            {{ t('Rejected', 'مرفوض') }} {{ r.rejected }}
-          </p>
-          @if (r.errors.length) {
-            <details>
-              <summary>{{ t('Validation errors', 'أخطاء التحقق') }}</summary>
-              @for (e of r.errors.slice(0, 50); track $index) {
-                <p>
-                  @if (e.sheet) {
-                    {{ e.sheet }} ·
-                  }
-                  {{ t('Row', 'صف') }} {{ e.row }}: {{ e.reason }}
-                </p>
-              }
-            </details>
-          }
-        }
-      </section>
-    }
-    <div class="toolbar">
-      @if (options().scope !== 'own') {
-        <label class="field"
-          ><span>{{ t('Visibility', 'نطاق العرض') }}</span
-          ><select [(ngModel)]="view" (ngModelChange)="apply()">
-            <option value="all">
-              {{ options().scope === 'team' ? t('My team', 'فريقي') : t('Company', 'الشركة') }}
-            </option>
-            <option value="mine">{{ t('My calls', 'مكالماتي') }}</option>
-          </select></label
-        >
-      }
-      @if (options().canAssign && view !== 'mine') {
-        <label class="field"
-          ><span>{{ t('Owner', 'المسؤول') }}</span
-          ><app-person-picker
-            [(ngModel)]="filterOwner"
-            (ngModelChange)="apply()"
-            [people]="owners()"
-            [choices]="
-              options().canDistribute
-                ? [
-                    { id: '', name: t('All permitted owners', 'كل المسؤولين المتاحين') },
-                    { id: 'unassigned', name: t('Unassigned', 'بدون إسناد') },
-                    {
-                      id: 'returned',
-                      name: t('Returned to managers', 'رجعت للمديرين'),
-                    },
-                  ]
-                : [{ id: '', name: t('All permitted owners', 'كل المسؤولين المتاحين') }]
-            "
-        /></label>
-      }
-      @if (view !== 'mine' && (options().filterTeams ?? []).length) {
-        <label class="field"
-          ><span>{{ t('Team', 'الفريق') }}</span
-          ><select [(ngModel)]="teamFilter" (ngModelChange)="apply()">
-            <option value="">{{ t('All teams', 'كل الفرق') }}</option>
-            @for (team of options().filterTeams ?? []; track team.id) {
-              <option [value]="team.id">{{ team.name }}</option>
             }
-          </select></label
-        >
-      }
-      <label class="field"
-        ><span>{{ t('Outcome', 'النتيجة') }}</span
-        ><select [(ngModel)]="outcomeFilter" (ngModelChange)="apply()">
-          <option value="">{{ t('All outcomes', 'كل النتائج') }}</option>
-          @for (o of outcomes; track o.key) {
-            <option [value]="o.key">{{ t(o.en, o.ar) }}</option>
-          }
-        </select></label
-      >
-
-      <label class="field"
-        ><span>{{ t('Source', 'المصدر') }}</span
-        ><select [(ngModel)]="sourceFilter" (ngModelChange)="apply()">
-          <option value="">{{ t('All sources', 'كل المصادر') }}</option>
-          @for (s of sources(); track s) {
-            <option [value]="s">{{ s }}</option>
-          }
-        </select></label
-      >
-      <label class="field"
-        ><span>{{ t('Search name, phone or project', 'البحث بالاسم أو الهاتف أو المشروع') }}</span
-        ><input
-          [(ngModel)]="search"
-          (keydown.enter)="apply()"
-          [placeholder]="t('e.g. Ahmed or 010…', 'مثال: أحمد أو 010...')" /></label
-      ><label class="field"
-        ><span>{{ t('Status', 'الحالة') }}</span
-        ><select [(ngModel)]="status" (ngModelChange)="apply()">
-          <option value="open">{{ t('Open', 'مفتوح') }}</option>
-          <option value="closed">
-            {{ t('Closed — no interest / wrong number', 'مغلق — غير مهتم أو رقم خاطئ') }}
-          </option>
-          <option value="pipeline">{{ t('On pipeline', 'في الـPipeline') }}</option>
-          <option value="all">{{ t('All', 'الكل') }}</option>
-        </select></label
-      ><button type="button" class="btn" (click)="apply()">{{ t('Search', 'بحث') }}</button>
-    </div>
-    <div class="table-wrap">
-      <table class="tbl">
-        <thead>
-          <tr>
-            @if (options().canAssign) {
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="Select page of cold calls"
-                  (change)="selectPage($any($event.target).checked)"
-                />
-              </th>
-            }
-            <th>{{ t('Name', 'الاسم') }}</th>
-            <th>{{ t('Phone', 'الهاتف') }}</th>
-            <th>{{ t('Project', 'المشروع') }}</th>
-            <th>{{ t('Source', 'المصدر') }}</th>
-            <th>{{ t('Owner', 'المسؤول') }}</th>
-            <th>{{ t('Last comment', 'آخر تعليق') }}</th>
-            <th>{{ t('Outcome', 'النتيجة') }}</th>
-            <th>{{ t('Next callback — Cairo', 'المتابعة القادمة — القاهرة') }}</th>
-            <th>{{ t('Actions', 'الإجراءات') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of rows(); track r.id) {
-            <tr
-              class="row"
-              [class.row--open]="detail()?.item.id === r.id"
-              [class.row--pipeline]="!!r.pipelineStatus"
-              (click)="openRow(r)"
-            >
-              @if (options().canAssign) {
-                <td (click)="$event.stopPropagation()">
-                  @if (!r.leadId && !r.pipelineStatus) {
-                    <input
-                      type="checkbox"
-                      [attr.aria-label]="t('Select ', 'تحديد ') + r.name"
-                      [checked]="selected().includes(r.id)"
-                      (change)="toggleSelected(r.id, $any($event.target).checked)"
-                    />
-                  }
-                </td>
+            @if (voice.recording()) {
+              <div class="cp-rec" role="status">
+                <span class="cp-rdot" aria-hidden="true"></span>
+                <span>{{ t('Recording', 'جار التسجيل') }} {{ clock(voice.seconds()) }}</span>
+                <button type="button" class="cp-lb" (click)="voice.cancel()">{{ t('Cancel', 'إلغاء') }}</button>
+                <button type="button" class="cp-b cp-b1 cp-sm" (click)="sendVoice()">{{ t('Send', 'إرسال') }}</button>
+              </div>
+            } @else {
+              <textarea
+                class="cp-ta"
+                rows="2"
+                maxlength="2000"
+                [(ngModel)]="notes"
+                [disabled]="saving()"
+                [attr.aria-label]="t('What happened?', 'إيه اللي حصل؟')"
+                [placeholder]="
+                  activityMode === 'call' && callOutcome === 'answered'
+                    ? t('What did the contact say? e.g. 2-bedroom in New Cairo, budget 5M', 'العميل قال إيه؟ مثلًا: شقة غرفتين في التجمع، ميزانية 5 مليون')
+                    : t('What happened?', 'إيه اللي حصل؟')
+                "
+              ></textarea>
+              @if ((activityMode === 'call' && callOutcome === 'answered') || activityMode === 'comment') {
+                <div class="cp-req">{{ t('A comment is required for this.', 'التعليق مطلوب هنا.') }}</div>
               }
-              <td>
-                {{ r.name }}
-                @if (r.pipelineStatus) {
-                  <span class="pipe-badge"
-                    >{{ t('On pipeline', 'في الـPipeline') }} ·
-                    {{ pipelineStatusLabel(r.pipelineStatus) }}</span
-                  >
-                }
-              </td>
-              <td dir="ltr">{{ r.phone }}</td>
-              <td>{{ r.project || '—' }}</td>
-              <td>{{ r.source || '—' }}</td>
-              <td>
-                {{ r.owner || t('Unassigned', 'بدون إسناد') }}
-                @if (r.assignmentExpiresAt) {
-                  <small class="until"
-                    >{{ t('Until', 'حتى') }} {{ date(r.assignmentExpiresAt) }}</small
-                  >
-                }
-              </td>
-              <td class="last-comment">
-                @if (r.lastComment) {
-                  <span class="last-comment__text" [title]="r.lastComment">{{
-                    r.lastComment
-                  }}</span>
-                  <small class="until"
-                    >{{ r.lastCommentBy ? r.lastCommentBy + ' · ' : ''
-                    }}{{ date(r.lastCommentAt) }}</small
-                  >
-                } @else {
-                  —
-                }
-              </td>
-              <td>
-                {{ outcomeLabel(r.outcome) }}
-                @if (r.returnedAt) {
-                  <span class="returned-tag">{{ t('Returned', 'راجعة') }}</span>
-                }
-              </td>
-              <td [class.callback-due]="r.callbackDue">
-                {{ date(r.followUpAt) }}
-                @if (r.callbackDue) {
-                  <small>{{ t('Due / overdue', 'مستحق أو متأخر') }}</small>
-                }
-              </td>
-              <td (click)="$event.stopPropagation()">
+            }
+            <div class="cp-cft">
+              @if (canRecord && !voice.recording()) {
                 <button
                   type="button"
-                  class="btn btn--sm"
-                  (click)="openDetail(r)"
-                  [disabled]="historyLoading() || saving()"
+                  class="cp-ib cp-micb"
+                  [disabled]="saving()"
+                  [attr.aria-label]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
+                  [title]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
+                  (click)="startVoice()"
                 >
-                  {{ t('History / log call', 'السجل والمتابعة') }}
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+                    <path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path>
+                  </svg>
                 </button>
-                @if (options().canAssign && !r.leadId && !r.pipelineStatus) {
-                  <button
-                    type="button"
-                    class="btn btn--sm"
-                    (click)="openAssignment(r)"
-                    [disabled]="saving()"
-                  >
-                    {{ t('Assign', 'إسناد') }}
-                  </button>
-                }
-                @if (options().canDistribute && r.ownerId && !r.leadId && !r.pipelineStatus) {
-                  <button
-                    type="button"
-                    class="btn btn--sm"
-                    [disabled]="saving()"
-                    (click)="revoke([r])"
-                  >
-                    {{ t('Revoke', 'سحب') }}
-                  </button>
-                }
-                @if (r.leadId && r.canOpenLead) {
-                  <a
-                    class="btn btn--sm"
-                    routerLink="/company/leads"
-                    [queryParams]="{ leadId: r.leadId }"
-                    >{{ t('Open lead', 'فتح العميل') }}</a
-                  >
-                } @else if (r.pipelineStatus) {
-                  <a class="btn btn--sm" routerLink="/company/pipeline">{{
-                    t('Open pipeline', 'فتح الـPipeline')
-                  }}</a>
-                } @else if (canManage() && r.canMarkPotential) {
-                  <button
-                    type="button"
-                    class="btn btn--sm"
-                    [disabled]="saving()"
-                    (click)="markPotential(r)"
-                  >
-                    {{ t('Mark as potential', 'وضعه كـ"محتمل"') }}
-                  </button>
-                }
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td [attr.colspan]="options().canAssign ? 10 : 9">
-                {{
-                  loading()
-                    ? t('Loading…', 'جار التحميل…')
-                    : options().canImport
-                      ? t(
-                          'No cold calls yet. Import a file to get started.',
-                          'لا توجد سجلات. استورد ملفًا للبدء.'
-                        )
-                      : t('No cold calls yet.', 'لا توجد سجلات بعد.')
-                }}
-              </td>
-            </tr>
+              }
+              <span class="cp-cnote">{{ t('Saved to Activity', 'بيتحفظ في النشاط') }}</span>
+              <button
+                type="button"
+                class="cp-log"
+                (click)="saveActivity()"
+                [disabled]="saving() || voice.recording() || (activityMode === 'follow_up' && !followUpAt) || (activityMode === 'comment' && !notes.trim())"
+              >
+                {{ activityMode === 'call' ? t('Log', 'تسجيل') : t('Save', 'حفظ') }}
+              </button>
+            </div>
           }
-        </tbody>
-      </table>
-    </div>
-    <div class="pagination">
-      <span>{{ total() }} · {{ t('Page', 'صفحة') }} {{ page() }}</span
-      ><button class="btn" type="button" [disabled]="page() === 1 || loading()" (click)="next(-1)">
-        {{ t('Previous', 'السابق') }}</button
-      ><button
-        class="btn"
-        type="button"
-        [disabled]="page() * pageSize >= total() || loading()"
-        (click)="next(1)"
-      >
-        {{ t('Next', 'التالي') }}
-      </button>
-    </div>
+        </div>
+      }
+    </aside>
   }
 </div>

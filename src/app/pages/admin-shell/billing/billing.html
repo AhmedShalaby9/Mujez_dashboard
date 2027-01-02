@@ -269,20 +269,7 @@
         ><span>{{ L().emptySub }}</span>
       </div>
     }
-    <div class="pager">
-      <span>{{ pagerText() }}</span>
-      <button type="button" class="btn btn--sm" [disabled]="page() <= 1" (click)="prevPage()">
-        {{ L().prev }}
-      </button>
-      <button
-        type="button"
-        class="btn btn--sm"
-        [disabled]="page() >= totalPages()"
-        (click)="nextPage()"
-      >
-        {{ L().next }}
-      </button>
-    </div>
+    <app-pager [page]="page()" [total]="sorted().length" [per]="pageSize" [ar]="lang() === 'ar'" (go)="page.set($event)" />
   </section>
 </div>
 
@@ -547,12 +534,14 @@
         /></label>
         <label class="field"
           ><span>{{ lang() === 'ar' ? 'تاريخ الدفع' : 'Paid at' }}</span
-          ><input
-            type="datetime-local"
-            dir="ltr"
+          ><app-date-time-picker
+            mode="datetime"
             [value]="recordPaidAt()"
-            (input)="recordPaidAt.set($any($event.target).value)"
-        /></label>
+            (valueChange)="recordPaidAt.set($event)"
+            [allowPast]="true"
+            [lang]="ui.lang()"
+            [label]="lang() === 'ar' ? 'تاريخ الدفع' : 'Paid at'"
+          /></label>
       </div>
       @if (error()) {
         <p class="note note--bad" role="alert">{{ error() }}</p>
@@ -741,12 +730,28 @@
       <div class="grid">
         <label class="field"
           ><span>{{ lang() === 'ar' ? 'تاريخ الإصدار' : 'Issue date' }}</span
-          ><input type="date" dir="ltr" name="issueDate" [(ngModel)]="draft.issueDate" required
-        /></label>
+          ><app-date-time-picker
+            mode="date"
+            name="issueDate"
+            [(ngModel)]="draft.issueDate"
+            required
+            [allowPast]="true"
+            [lang]="ui.lang()"
+            [clearable]="false"
+            [label]="lang() === 'ar' ? 'تاريخ الإصدار' : 'Issue date'"
+          /></label>
         <label class="field"
           ><span>{{ lang() === 'ar' ? 'تاريخ الاستحقاق' : 'Due date' }}</span
-          ><input type="date" dir="ltr" name="dueDate" [(ngModel)]="draft.dueDate" required
-        /></label>
+          ><app-date-time-picker
+            mode="date"
+            name="dueDate"
+            [(ngModel)]="draft.dueDate"
+            required
+            [allowPast]="true"
+            [lang]="ui.lang()"
+            [clearable]="false"
+            [label]="lang() === 'ar' ? 'تاريخ الاستحقاق' : 'Due date'"
+          /></label>
         <label class="field"
           ><span>{{ lang() === 'ar' ? 'المجموع الفرعي (ج.م)' : 'Subtotal (EGP)' }}</span
           ><input

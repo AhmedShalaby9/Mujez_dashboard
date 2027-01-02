@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -90,7 +91,7 @@ const COPY: Record<Lang, Copy> = {
 
 @Component({
   selector: 'app-documents',
-  imports: [FormsModule, RouterLink],
+  imports: [DateTimePicker, FormsModule, RouterLink],
   templateUrl: './documents.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

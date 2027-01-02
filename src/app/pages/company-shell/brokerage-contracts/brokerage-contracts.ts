@@ -1,3 +1,5 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
+import { Pager } from '../../../shared/pager';
 import { PersonPicker } from '../../../shared/person-picker';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -25,7 +27,7 @@ const emptyFilters = () => ({ search: '', agentId: '', leadId: '', from: '', to:
 /** A brokerage's contracts are the deals approved as contracted, with their documents. */
 @Component({
   selector: 'app-brokerage-contracts',
-  imports: [PersonPicker, FormsModule],
+  imports: [DateTimePicker, Pager, PersonPicker, FormsModule],
   templateUrl: './brokerage-contracts.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
@@ -35,6 +37,7 @@ const emptyFilters = () => ({ search: '', agentId: '', leadId: '', from: '', to:
   ],
 })
 export class BrokerageContracts {
+  readonly pageLimit = LIMIT;
   private readonly api = inject(BrokerageDealsApi);
   private readonly auth = inject(AuthService);
   private readonly config = inject(RUNTIME_CONFIG);

@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Component, computed, inject, signal, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -7,7 +8,7 @@ import { CompanyUiState } from '../company-ui-state';
 type CalendarHoliday = { date: string; name: string; localName?: string };
 @Component({
   selector: 'app-leave',
-  imports: [FormsModule],
+  imports: [DateTimePicker, FormsModule],
   templateUrl: './leave.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

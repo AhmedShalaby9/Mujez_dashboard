@@ -238,10 +238,10 @@ describe('convert to contract', () => {
     f.detectChanges();
     expect(c.form.status).toBe('contracted');
     expect(c.step()).toBe(4);
-    expect(el.querySelector('.contract-needed')).not.toBeNull();
     c.next();
+    f.detectChanges();
     expect(c.step()).toBe(4);
-    expect(c.error()).toContain('contract document');
+    expect(el.querySelector('.nd-rule--bad')?.textContent).toContain('Contract file');
     c.form.documents.push({
       kind: 'contract',
       fileName: 'c.pdf',
@@ -389,12 +389,14 @@ describe('deal from a cold call', () => {
     api.detail = vi.fn(async () => deal);
     c.newDeal();
     await new Promise((r) => setTimeout(r));
-    c.toggleLeadPicker();
     f.detectChanges();
-    const tags = [...el.querySelectorAll('.cold-tag')].map((x) =>
+    const rows = [...el.querySelectorAll('.nd-li')].map((x) =>
       x.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(tags).toEqual(['Cold call · Potential']);
+    expect(rows.length).toBe(2);
+    expect(rows[0]).toContain('Cold call');
+    expect(rows[0]).toContain('Potential');
+    expect(rows[1]).not.toContain('Cold call');
     c.pickLead('cc1');
     expect(c.pickedColdCall()).toBe(true);
     await c.save();
@@ -406,5 +408,64 @@ describe('deal from a cold call', () => {
     await c.save();
     expect(api.save.mock.calls[1][0].leadId).toBe('l1');
     expect(api.save.mock.calls[1][0].coldCallId).toBeUndefined();
+  });
+  it('shows the result screen with what happened, and maps save errors to their screens', async () => {
+    const { c, f, el } = await setup({});
+    const api = TestBed.inject(BrokerageDealsApi) as any;
+    api.leads = async () => [
+      { id: 'cc1', name: 'Cold Client', phone: '+201000000009', ownerId: 'u', kind: 'cold_call', pipelineStatus: 'potential' },
+    ];
+    api.detail = vi.fn(async () => deal);
+    c.newDeal();
+    await new Promise((r) => setTimeout(r));
+    c.pickLead('cc1');
+    c.step.set(5);
+    api.save = vi.fn(async () => {
+      throw new Error('Company storage limit reached');
+    });
+    await c.save();
+    f.detectChanges();
+    expect(c.serr()).toBe('storage');
+    expect(el.querySelector('.nd-serr')?.textContent).toContain('Company storage is full');
+    api.save = vi.fn(async () => {
+      throw new Error('Choose an active lead');
+    });
+    await c.save();
+    expect(c.serr()).toBe('archived');
+    api.save = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await c.save();
+    expect(c.serr()).toBe('offline');
+    api.save = vi.fn(async () => ({ ...deal, id: 'new', status: 'reservation', approvalStatus: 'approved' }));
+    await c.save();
+    f.detectChanges();
+    expect(c.serr()).toBeNull();
+    const text = el.querySelector('.nd-done')?.textContent ?? '';
+    expect(text).toContain('Deal saved and approved');
+    expect(text).toContain('Cold call became a lead');
+    expect(text).toContain('Lead status → Reserved');
+  });
+});
+
+describe('deals pager', () => {
+  it('pages like the design: range, numbers with gaps, next cue, rows per page', async () => {
+    const { c, f, el, list } = await setup({});
+    c.total.set(312);
+    c.rows.set(Array.from({ length: 25 }, (_, i) => ({ ...(c.rows()[0] as any), id: 'd' + i })));
+    c.page.set(4);
+    f.detectChanges();
+    expect(el.querySelector('.pg-info')?.textContent).toContain('76–100 of 312');
+    const nums = [...el.querySelectorAll('.pg-n, .pg-gap')].map((x) => x.textContent!.trim());
+    expect(nums).toEqual(['1', '·', '3', '4', '5', '·', '13']);
+    expect(el.querySelector('.pg-n[aria-current="page"]')?.textContent?.trim()).toBe('4');
+    expect(el.querySelector('.pg-endcue')?.textContent).toContain('End of page 4 · 212 more deals');
+    (el.querySelector('.pg-next') as HTMLButtonElement).click();
+    await f.whenStable();
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ page: '5', limit: '25' }));
+    (el.querySelector('.pg-per') as HTMLButtonElement).click();
+    await f.whenStable();
+    // 101st row stays on screen: 50 per page → page 3.
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ page: '3', limit: '50' }));
   });
 });

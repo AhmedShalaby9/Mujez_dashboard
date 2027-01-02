@@ -464,7 +464,7 @@
           </thead>
           <tbody>
             @for (l of leads(); track l.id) {
-              <tr [class.sel]="selected()?.id === l.id" (click)="open(l.id)">
+              <tr [attr.data-st]="rowSel.st(l.id)" (click)="open(l.id)">
                 <td (click)="$event.stopPropagation()">
                   <input
                     type="checkbox"
@@ -595,25 +595,7 @@
           <strong>{{ t('No leads match these filters.', 'لا يوجد عملاء مطابقون.') }}</strong>
         </div>
       }
-      <div class="pager">
-        <span>{{ leads().length }} / {{ total() }} · {{ t('Page', 'صفحة') }} {{ page() }}</span>
-        <button
-          type="button"
-          class="btn btn--sm"
-          [disabled]="loading() || page() === 1"
-          (click)="reload(page() - 1)"
-        >
-          {{ t('Previous', 'السابق') }}
-        </button>
-        <button
-          type="button"
-          class="btn btn--sm"
-          [disabled]="loading() || page() * pageSize >= total()"
-          (click)="reload(page() + 1)"
-        >
-          {{ t('Next', 'التالي') }}
-        </button>
-      </div>
+      <app-pager [page]="page()" [total]="total()" [per]="pageSize" [ar]="ar()" [disabled]="loading()" (go)="reload($event)" />
     </section>
     @if (loading()) {
       <p class="muted" role="status">{{ t('Loading leads…', 'جار تحميل العملاء…') }}</p>
@@ -628,310 +610,432 @@
 }
 
 @if (selected() || detailLoading() || (detailError() && !newOpen())) {
-  <div class="scrim scrim--light" (click)="closeDrawer()"></div>
   <aside
-    class="drawer panel"
+    class="cp"
+    [attr.dir]="ar() ? 'rtl' : 'ltr'"
     (click)="$event.stopPropagation()"
     role="dialog"
     aria-modal="true"
     aria-labelledby="overlay-company-shell-leads-1-title"
   >
     @if (selected(); as l) {
-      <div class="drawer__head">
-        <span class="avatar avatar--lg">{{ initials(l) }}</span>
-        <div class="drawer__title">
-          <span class="drawer__name" id="overlay-company-shell-leads-1-title">{{ name(l) }}</span>
-          <span class="muted"
-            >{{ stageNames()[leadStage(l)] }} · <span class="mono">{{ l.reference }}</span></span
-          >
+      <div class="cp-top">
+        <div class="cp-hd">
+          <span class="cp-av">{{ initials(l) }}</span>
+          <div class="cp-id">
+            <div class="cp-name">
+              <b id="overlay-company-shell-leads-1-title">{{ name(l) }}</b>
+              @if (l.sample) {
+                <i class="cp-tag">{{ t('Sample record', 'سجل تجريبي') }}</i>
+              }
+            </div>
+            <div class="cp-meta">
+              <span class="cp-mi mono" dir="ltr">{{ l.reference }}</span>
+              <span class="cp-mi">{{ stageNames()[leadStage(l)] }}</span>
+              <span class="cp-mi">{{ t('Added', 'أضيف') }} {{ date(l.createdAt) }}</span>
+            </div>
+          </div>
+          @if (canManage()) {
+            <div class="cp-menuw">
+              <button
+                type="button"
+                class="cp-ib"
+                [attr.aria-expanded]="menuOpen()"
+                [attr.aria-label]="t('More actions', 'إجراءات أخرى')"
+                (click)="menuOpen.set(!menuOpen())"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <circle cx="5" cy="12" r="2"></circle>
+                  <circle cx="12" cy="12" r="2"></circle>
+                  <circle cx="19" cy="12" r="2"></circle>
+                </svg>
+              </button>
+              @if (menuOpen()) {
+                <div class="cp-menu" role="menu">
+                  @if (!l.archivedAt) {
+                    <button type="button" role="menuitem" class="cp-mitem" (click)="menuOpen.set(false); openNew(l)">
+                      {{ t('Edit lead', 'تعديل العميل') }}
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="cp-mitem"
+                    [attr.data-tone]="l.archivedAt ? null : 'danger'"
+                    (click)="askArchive()"
+                  >
+                    {{ l.archivedAt ? t('Restore lead', 'استعادة العميل') : t('Archive lead', 'أرشفة العميل') }}
+                  </button>
+                </div>
+              }
+            </div>
+          }
+          <button type="button" class="cp-ib" (click)="closeDrawer()" [attr.aria-label]="t('Close', 'إغلاق')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18"></path>
+            </svg>
+          </button>
         </div>
-        <button
-          type="button"
-          class="x"
-          (click)="closeDrawer()"
-          [attr.aria-label]="t('Close', 'إغلاق')"
-        >
-          ×
-        </button>
-      </div>
-      <div class="drawer__body">
+
         @if (detailError()) {
-          <p class="note note--bad" role="alert">{{ detailError() }}</p>
+          <div class="cp-note" data-tone="err" role="alert"><span class="cp-dot"></span><span>{{ detailError() }}</span></div>
+        } @else if (l.archivedAt) {
+          <div class="cp-note" data-tone="muted" role="status">
+            <span class="cp-dot"></span><span>{{ t('Archived on', 'متأرشف في') }} {{ date(l.archivedAt) }}</span>
+            @if (canManage()) {
+              <button type="button" class="cp-nlink" (click)="askArchive()">{{ t('Restore', 'استعادة') }}</button>
+            }
+          </div>
+        } @else if (!canManage()) {
+          <div class="cp-note" data-tone="muted" role="status">
+            <span class="cp-dot"></span><span>{{ t('View only — you can’t change this lead.', 'عرض فقط — مش هتقدر تعدّل العميل ده.') }}</span>
+          </div>
         }
-        @if (l.sample) {
-          <p class="note">{{ t('Sample record', 'سجل تجريبي') }}</p>
+
+        @if (!l.archivedAt) {
+          <div class="cp-acts">
+            <a class="cp-b cp-b1" [href]="telLink(l.phone)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path>
+              </svg>
+              {{ t('Call', 'اتصال') }}
+            </a>
+            <a class="cp-b" [href]="waLink(l.phone)" target="_blank" rel="noopener">WhatsApp</a>
+            @if (canSchedule() || canManageTasks()) {
+              <button type="button" class="cp-b" (click)="scheduleMeeting()">{{ t('Schedule', 'موعد') }}</button>
+            }
+          </div>
         }
-        <div class="quick">
-          <a class="btn btn--dark" [href]="telLink(l.phone)">{{ t('Call', 'اتصال') }}</a>
-          <a class="btn" [href]="waLink(l.phone)" target="_blank" rel="noopener">WhatsApp</a>
-          @if (canManageTasks() && !l.archivedAt) {
-            <button type="button" class="btn" (click)="goTasks(true)">
-              {{ t('Schedule', 'جدولة') }}
+
+        <div class="cp-tabs" role="tablist">
+          <button type="button" role="tab" class="cp-tab" [attr.aria-selected]="panelTab() === 'overview'" (click)="panelTab.set('overview')">
+            {{ t('Overview', 'نظرة عامة') }}
+          </button>
+          <button type="button" role="tab" class="cp-tab" [attr.aria-selected]="panelTab() === 'activity'" (click)="panelTab.set('activity')">
+            {{ t('Activity', 'النشاط') }}<i class="cp-n">{{ activityTotal() }}</i>
+          </button>
+          @if (canReadTasks()) {
+            <button type="button" role="tab" class="cp-tab" [attr.aria-selected]="panelTab() === 'tasks'" (click)="panelTab.set('tasks')">
+              {{ t('Tasks', 'المهام') }}<i class="cp-n">{{ linkedTaskTotal() }}</i>
             </button>
           }
         </div>
+      </div>
 
-        <div class="sect">
-          <div class="sect__row">
-            <span class="sect__label">{{
-              isBrokerage() ? t('LEAD STATUS', 'حالة العميل') : t('STAGE', 'المرحلة')
-            }}</span>
-          </div>
-          <div class="steps">
-            @for (s of stages(); track s) {
-              <button
-                type="button"
-                class="step"
-                [class.cur]="s === leadStage(l)"
-                [disabled]="!canManage() || !!l.archivedAt || saving()"
-                (click)="setStage(s)"
-              >
-                {{ stageNames()[s] }}
-              </button>
-            }
-          </div>
-        </div>
+      <div class="cp-body">
+        @if (panelTab() === 'overview') {
+          <div class="cp-stack">
+            <section class="cp-sec">
+              <div class="cp-lbl">{{ isBrokerage() ? t('Lead status', 'حالة العميل') : t('Stage', 'المرحلة') }}</div>
+              <div class="cp-chips" role="radiogroup" [attr.aria-label]="isBrokerage() ? t('Lead status', 'حالة العميل') : t('Stage', 'المرحلة')">
+                @for (s of stages(); track s) {
+                  <button
+                    type="button"
+                    role="radio"
+                    class="cp-chip"
+                    [attr.aria-checked]="s === leadStage(l)"
+                    [disabled]="!canManage() || !!l.archivedAt || saving()"
+                    (click)="setStage(s)"
+                  >
+                    <span class="cp-cd" [style.background]="stageColor[s] || '#A1A1A6'"></span>{{ stageNames()[s] }}
+                  </button>
+                }
+              </div>
+            </section>
 
-        <div class="facts">
-          <span>{{ t('Wants', 'يبحث عن') }}</span
-          ><b>{{ want(l) || '—' }}</b> <span>{{ t('Budget', 'الميزانية') }}</span
-          ><b class="mono">{{ money(l.budgetMinor) }}</b> <span>{{ t('Phone', 'الهاتف') }}</span
-          ><b class="mono" dir="ltr">{{ l.phone }}</b> <span>{{ t('Email', 'البريد') }}</span
-          ><b>{{ l.email || '—' }}</b> <span>{{ t('Source', 'المصدر') }}</span
-          ><b
-            >{{ source(l.source) }}
-            @if (l.campaign) {
-              · {{ l.campaign.name[lang()] }}
+            @if (canReadTasks()) {
+              <section class="cp-sec cp-next" [attr.data-has]="!!nextTask()">
+                <div class="cp-lbl">{{ t('Next step', 'الخطوة التالية') }}</div>
+                @if (nextTask(); as nt) {
+                  <button type="button" class="cp-task" (click)="goTasks()">
+                    <span class="cp-chk"></span>
+                    <span
+                      ><b>{{ nt.title[lang()] }}</b
+                      ><small>{{ nt.assignee?.name || t('Unassigned', 'دون مسؤول') }}</small></span
+                    >
+                    <i class="cp-due" [attr.data-late]="nt.overdue">{{ taskDate(nt.dueDate) }}</i>
+                  </button>
+                } @else {
+                  <div class="cp-empty">{{ t('No open task for this lead.', 'لا توجد مهمة مفتوحة لهذا العميل.') }}</div>
+                }
+                <div class="cp-links">
+                  <button type="button" (click)="panelTab.set('tasks')">
+                    {{ t('Linked tasks', 'المهام المرتبطة') }} ({{ linkedTaskTotal() }})
+                  </button>
+                  @if (canManageTasks() && !l.archivedAt) {
+                    <button type="button" (click)="goTasks(true)">{{ t('Add task', 'إضافة مهمة') }}</button>
+                  }
+                </div>
+              </section>
             }
-          </b>
-          <span>{{ t('Owner', 'المسؤول') }}</span
-          ><b>{{ l.owner?.name || t('Unassigned', 'دون مسؤول') }}</b>
-          @if (l.opportunity) {
-            <span>{{ t('Pipeline deal', 'فرصة') }}</span
-            ><b
-              ><span class="mono">{{ l.opportunity.reference }}</span> ·
-              {{ money(l.opportunity.valueMinor) }}</b
-            >
-          }
-          @if (l.routingRule) {
-            <span>{{ t('Routing rule', 'قاعدة التوزيع') }}</span
-            ><b>{{ l.routingRule.name[lang()] }} · {{ l.routingAttempts ?? 0 }}/3</b>
-          }
-        </div>
 
-        @if (canReadTasks()) {
-          <div class="content-panel">
-            <span class="sect__label">{{ t('NEXT STEP', 'الخطوة التالية') }}</span>
-            @if (nextTask(); as nt) {
-              <span
-                >{{ nt.title[lang()] }} · {{ taskDate(nt.dueDate) }} ·
-                {{ nt.assignee?.name || t('Unassigned', 'دون مسؤول') }}</span
-              >
-            } @else {
-              <span class="muted">{{
-                t('No open task for this lead.', 'لا توجد مهمة مفتوحة لهذا العميل.')
-              }}</span>
+            <section class="cp-sec">
+              <div class="cp-lbl">{{ t('Details', 'البيانات') }}</div>
+              <dl class="cp-dl">
+                <div class="cp-f"><dt>{{ t('Wants', 'يبحث عن') }}</dt><dd>{{ want(l) || '—' }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Budget', 'الميزانية') }}</dt><dd class="mono">{{ money(l.budgetMinor) }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Phone', 'الهاتف') }}</dt><dd class="mono" dir="ltr">{{ l.phone }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Email', 'البريد') }}</dt><dd dir="ltr">{{ l.email || '—' }}</dd></div>
+                <div class="cp-f"><dt>{{ t('Source', 'المصدر') }}</dt><dd>{{ source(l.source) }}</dd></div>
+                @if (l.campaign) {
+                  <div class="cp-f"><dt>{{ t('Campaign', 'الحملة') }}</dt><dd>{{ l.campaign.name[lang()] }}</dd></div>
+                }
+                <div class="cp-f"><dt>{{ t('Owner', 'المسؤول') }}</dt><dd>{{ l.owner?.name || t('Unassigned', 'دون مسؤول') }}</dd></div>
+                @if (l.opportunity) {
+                  <div class="cp-f">
+                    <dt>{{ t('Pipeline deal', 'فرصة في الـ pipeline') }}</dt>
+                    <dd><span class="mono">{{ l.opportunity.reference }}</span> · {{ money(l.opportunity.valueMinor) }}</dd>
+                  </div>
+                }
+                @if (l.routingRule) {
+                  <div class="cp-f">
+                    <dt>{{ t('Routing rule', 'قاعدة التوزيع') }}</dt>
+                    <dd>{{ l.routingRule.name[lang()] }} · {{ l.routingAttempts ?? 0 }}/3</dd>
+                  </div>
+                }
+              </dl>
+            </section>
+
+            @if (latestNote(); as n) {
+              <section class="cp-sec cp-quote">
+                <div class="cp-lbl">{{ t('Latest comment', 'آخر تعليق') }}</div>
+                <div class="cp-lc">
+                  <span class="cp-lcq" aria-hidden="true"></span>
+                  <p dir="auto">{{ n.text }}</p>
+                  <div class="cp-lcf">
+                    <span class="cp-rav">{{ ini(n.by || '?') }}</span>
+                    <span class="cp-lcw"><b>{{ n.by || t('System', 'النظام') }}</b><small>{{ date(n.at) }}</small></span>
+                    <button type="button" class="cp-lcl" (click)="panelTab.set('activity')">
+                      {{ t('All activity', 'كل النشاط') }} <span class="cp-arw">{{ ar() ? '←' : '→' }}</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
             }
-            <div class="box__btns">
-              <button type="button" class="link" (click)="goTasks()">
-                {{ t('Linked tasks', 'المهام المرتبطة') }} ({{ linkedTaskTotal() }})
-              </button>
-              @if (canManageTasks() && !l.archivedAt) {
-                <button type="button" class="link" (click)="goTasks(true)">
-                  {{ t('Add task', 'إضافة مهمة') }}
-                </button>
+
+            @if (l.related?.length) {
+              <section class="cp-sec">
+                <div class="cp-lbl">{{ t('Related leads', 'عملاء مرتبطين') }}</div>
+                @for (r of l.related; track r.id) {
+                  <button type="button" class="cp-rel" (click)="open(r.id)">
+                    <span class="cp-rav">{{ ini(r.name[lang()]) }}</span>
+                    <span><b>{{ r.name[lang()] }}</b><small class="mono">{{ r.reference }}</small></span>
+                    <span class="cp-arw" aria-hidden="true">›</span>
+                  </button>
+                }
+              </section>
+            }
+
+            @if (canManage()) {
+              @if (archiveAsk()) {
+                <section class="cp-sec cp-ask">
+                  <div class="cp-lbl">{{ l.archivedAt ? t('Restore lead', 'استعادة العميل') : t('Archive lead', 'أرشفة العميل') }}</div>
+                  <textarea
+                    class="cp-ta"
+                    rows="2"
+                    maxlength="500"
+                    [placeholder]="t('Reason to archive or restore (10+ characters)', 'سبب الأرشفة أو الاستعادة (10 أحرف على الأقل)')"
+                    [(ngModel)]="reason"
+                  ></textarea>
+                  <div class="cp-manage">
+                    <button type="button" class="cp-lb" (click)="archiveAsk.set(false)">{{ t('Cancel', 'إلغاء') }}</button>
+                    <button
+                      type="button"
+                      class="cp-lb"
+                      [attr.data-tone]="l.archivedAt ? 'ok' : 'danger'"
+                      [disabled]="saving() || reason().trim().length < 10"
+                      (click)="mutate('archive', l.archivedAt ? 'restore' : 'archive')"
+                    >
+                      {{ l.archivedAt ? t('Restore lead', 'استعادة العميل') : t('Archive lead', 'أرشفة العميل') }}
+                    </button>
+                  </div>
+                </section>
+              } @else {
+                <section class="cp-manage">
+                  @if (!l.archivedAt) {
+                    <button type="button" class="cp-lb" [disabled]="saving()" (click)="openNew(l)">{{ t('Edit lead', 'تعديل العميل') }}</button>
+                  }
+                  <button type="button" class="cp-lb" [attr.data-tone]="l.archivedAt ? 'ok' : 'danger'" (click)="askArchive()">
+                    {{ l.archivedAt ? t('Restore lead', 'استعادة العميل') : t('Archive', 'أرشفة') }}
+                  </button>
+                </section>
               }
-            </div>
-          </div>
-        }
-        @if (latestNote(); as n) {
-          <div class="content-panel content-panel--note">
-            <span class="sect__label">{{ t('LATEST COMMENT', 'آخر تعليق') }}</span>
-            <span>{{ n.text }}</span>
-            <span class="sub">{{ n.by || t('System', 'النظام') }} · {{ date(n.at) }}</span>
+            }
           </div>
         }
 
-        <div class="sect">
-          <span class="sect__label">{{ t('ACTIVITY', 'النشاط') }}</span>
-          @if (canManage() && !l.archivedAt) {
-            <div class="chips">
-              @for (k of actKinds; track k[0]) {
-                <button
-                  type="button"
-                  class="chip"
-                  [class.on]="actKind() === k[0]"
-                  (click)="actKind.set(k[0])"
+        @if (panelTab() === 'activity') {
+          <div class="cp-tl">
+            @for (a of timeline(); track a.id) {
+              @let entry = activityParts(a);
+              <div class="cp-ev">
+                <span class="cp-evi" [attr.data-tone]="voiceId(a) ? 'voice' : tone(a.kind)" aria-hidden="true">{{
+                  evIcon(voiceId(a) ? 'voice' : tone(a.kind))
+                }}</span>
+                <div class="cp-evb">
+                  <div class="cp-evh">
+                    <b>{{ entry.title }}</b><time>{{ date(a.at) }}</time>
+                  </div>
+                  @for (line of entry.details; track $index) {
+                    <div class="cp-evd" dir="auto">{{ line }}</div>
+                  }
+                  @if (entry.note) {
+                    <p class="cp-evn" dir="auto">{{ entry.note }}</p>
+                  }
+                  @if (voiceId(a)) {
+                    <app-voice-note [path]="voicePath(a)" [durationMs]="$any(a).details?.durationMs" [ar]="ar()" />
+                  }
+                  <small class="cp-by">{{ a.actor || t('System', 'النظام') }}</small>
+                </div>
+              </div>
+            } @empty {
+              <p class="cp-empty">{{ t('No recorded activity', 'لا توجد أنشطة مسجلة') }}</p>
+            }
+            @if (timeline().length < activityTotal()) {
+              <button type="button" class="cp-more" [disabled]="detailLoading()" (click)="moreActivity()">
+                {{ t('Load more', 'تحميل المزيد') }}
+              </button>
+            }
+          </div>
+        }
+
+        @if (panelTab() === 'tasks') {
+          <div class="cp-stack">
+            @if (taskError()) {
+              <div class="cp-note" data-tone="err" role="alert"><span class="cp-dot"></span><span>{{ taskError() }}</span></div>
+            }
+            @for (tk of linkedTasks(); track tk.id) {
+              <button type="button" class="cp-task cp-task2" [attr.data-done]="tk.status !== 'open'" (click)="goTasks()">
+                <span class="cp-chk"></span>
+                <span
+                  ><b>{{ tk.title[lang()] }}</b
+                  ><small>{{ tk.status === 'open' ? (tk.assignee?.name || t('Unassigned', 'دون مسؤول')) : taskStatus(tk.status) }}</small></span
                 >
+                <i class="cp-due" [attr.data-late]="tk.status === 'open' && tk.overdue">{{ taskDate(tk.dueDate) }}</i>
+              </button>
+            } @empty {
+              @if (!taskLoading()) {
+                <p class="cp-empty">{{ t('No tasks for this lead yet.', 'مافيش مهام للعميل ده لسه.') }}</p>
+              }
+            }
+            @if (linkedTaskTotal() > linkedTasks().length) {
+              <button type="button" class="cp-more" (click)="goTasks()">
+                {{ t('See all tasks', 'كل المهام') }} ({{ linkedTaskTotal() }})
+              </button>
+            }
+            @if (canManageTasks() && !l.archivedAt) {
+              <button type="button" class="cp-add" (click)="goTasks(true)">+ {{ t('Add task', 'إضافة مهمة') }}</button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (canManage() && !l.archivedAt) {
+        <div class="cp-comp">
+          @if (!compOpen()) {
+            <button type="button" class="cp-cbar" (click)="compOpen.set(true)">
+              <span class="cp-plus">+</span>
+              <span>{{ t('Log a call, WhatsApp, viewing or comment…', 'سجّل مكالمة أو واتساب أو معاينة أو تعليق…') }}</span>
+              <span class="cp-mic" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path>
+                </svg>
+              </span>
+            </button>
+          } @else {
+            <div class="cp-modes" role="tablist">
+              @for (k of actKinds; track k[0]) {
+                <button type="button" role="tab" class="cp-mode" [attr.aria-selected]="actKind() === k[0]" (click)="actKind.set(k[0])">
                   {{ ar() ? k[2] : k[1] }}
                 </button>
               }
+              <button type="button" class="cp-ib cp-cx" (click)="closeComposer()" [attr.aria-label]="t('Close', 'إغلاق')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18"></path>
+                </svg>
+              </button>
             </div>
             @if (actKind() === 'call') {
-              <select
-                class="input"
-                [value]="callOutcome()"
-                (change)="callOutcome.set($any($event.target).value)"
-              >
-                <option value="">{{ t('Call outcome', 'نتيجة المكالمة') }}</option>
-                <option value="answered">{{ t('Answered', 'تم الرد') }}</option>
-                <option value="no_answer">{{ t('No answer', 'لا إجابة') }}</option>
-                <option value="busy">{{ t('Busy', 'مشغول') }}</option>
-                <option value="switched_off">{{ t('Switched off', 'مغلق') }}</option>
-                <option value="wrong_number">{{ t('Wrong number', 'رقم خاطئ') }}</option>
-                <option value="call_back">{{ t('Call back requested', 'طلب إعادة اتصال') }}</option>
-                <option value="interested">{{ t('Interested', 'مهتم') }}</option>
-                <option value="not_interested">{{ t('Not interested', 'غير مهتم') }}</option>
-                <option value="closed_outside">{{ t('Closed outside', 'اتقفل برّه') }}</option>
-              </select>
-            }
-            @if (voice.recording()) {
-              <div class="rec" role="status">
-                <span class="rec__dot" aria-hidden="true"></span>
-                <span class="rec__time"
-                  >{{ t('Recording', 'جار التسجيل') }} {{ clock(voice.seconds()) }}</span
-                >
-                <button type="button" class="btn btn--sm" (click)="voice.cancel()">
-                  {{ t('Cancel', 'إلغاء') }}
-                </button>
-                <button type="button" class="btn btn--sm btn--dark" (click)="sendVoice()">
-                  {{ t('Send', 'إرسال') }}
-                </button>
-              </div>
-            } @else {
-              <div class="composer">
-                <input
-                  [placeholder]="t('What happened?', 'ماذا حدث؟')"
-                  [(ngModel)]="note"
-                  maxlength="2000"
-                  (keydown.enter)="logActivity()"
-                />
-                <button
-                  type="button"
-                  class="btn btn--sm"
-                  [disabled]="saving() || !note().trim()"
-                  (click)="logActivity()"
-                >
-                  {{ t('Log', 'تسجيل') }}
-                </button>
-                @if (canRecord) {
+              <div class="cp-lbl cp-lbl2">{{ t('Call outcome', 'نتيجة المكالمة') }}</div>
+              <div class="cp-outs">
+                @for (o of leadOutcomes; track o.key) {
                   <button
                     type="button"
-                    class="mic"
-                    [disabled]="saving()"
-                    [attr.aria-label]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-                    [title]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
-                    (click)="startVoice()"
+                    class="cp-o"
+                    [attr.aria-pressed]="callOutcome() === o.key"
+                    (click)="callOutcome.set(callOutcome() === o.key ? '' : o.key)"
                   >
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <path
-                        fill="currentColor"
-                        d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"
-                      />
-                    </svg>
+                    <span class="cp-cd" [style.background]="o.color"></span>{{ ar() ? o.ar : o.en }}
                   </button>
                 }
               </div>
             }
-          }
-          <div class="tl">
-            @for (a of timeline(); track a.id) {
-              @let entry = activityParts(a);
-              <article class="tl__row" [class]="'tl__row tl__row--' + tone(a.kind)">
-                <span class="tl__icon" aria-hidden="true"></span>
-                <div class="tl__card">
-                  <div class="tl__head">
-                    <span class="tl__title">{{ entry.title }}</span>
-                    <time class="tl__time">{{ date(a.at) }}</time>
-                  </div>
-                  @if (entry.note) {
-                    <span class="tl__text">{{ entry.note }}</span>
-                  }
-                  @if (voiceId(a)) {
-                    <app-voice-note
-                      [path]="voicePath(a)"
-                      [durationMs]="$any(a).details?.durationMs"
-                      [ar]="ar()"
-                    />
-                  }
-                  @for (line of entry.details; track $index) {
-                    <span class="tl__meta">{{ line }}</span>
-                  }
-                  <span class="tl__by">{{ a.actor || t('System', 'النظام') }}</span>
-                </div>
-              </article>
-            } @empty {
-              <p class="muted">{{ t('No recorded activity', 'لا توجد أنشطة مسجلة') }}</p>
+            @if (voice.recording()) {
+              <div class="cp-rec" role="status">
+                <span class="cp-rdot" aria-hidden="true"></span>
+                <span>{{ t('Recording', 'جار التسجيل') }} {{ clock(voice.seconds()) }}</span>
+                <button type="button" class="cp-lb" (click)="voice.cancel()">{{ t('Cancel', 'إلغاء') }}</button>
+                <button type="button" class="cp-b cp-b1 cp-sm" (click)="sendVoice()">{{ t('Send', 'إرسال') }}</button>
+              </div>
+            } @else {
+              <textarea
+                class="cp-ta"
+                rows="2"
+                maxlength="2000"
+                [placeholder]="t('What happened?', 'إيه اللي حصل؟')"
+                [attr.aria-label]="t('What happened?', 'إيه اللي حصل؟')"
+                [(ngModel)]="note"
+                (keydown.enter)="composerEnter($any($event))"
+              ></textarea>
             }
-          </div>
-          @if (timeline().length < activityTotal()) {
-            <button
-              type="button"
-              class="link"
-              [disabled]="detailLoading()"
-              (click)="moreActivity()"
-            >
-              {{ t('Load more activity', 'تحميل المزيد') }}
-            </button>
+            <div class="cp-cft">
+              @if (canRecord && !voice.recording()) {
+                <button
+                  type="button"
+                  class="cp-ib cp-micb"
+                  [disabled]="saving()"
+                  [attr.aria-label]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
+                  [title]="t('Record a voice comment', 'تسجيل تعليق صوتي')"
+                  (click)="startVoice()"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+                    <path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path>
+                  </svg>
+                </button>
+              }
+              <span class="cp-cnote">{{ t('Saved to Activity', 'بيتحفظ في النشاط') }}</span>
+              <button type="button" class="cp-log" [disabled]="saving() || !note().trim()" (click)="logActivity()">
+                {{ t('Log', 'تسجيل') }}
+              </button>
+            </div>
           }
         </div>
-
-        @if (l.related?.length) {
-          <div class="sect">
-            <span class="sect__label">{{ t('RELATED LEADS', 'عملاء مرتبطون') }}</span>
-            @for (r of l.related; track r.id) {
-              <button type="button" class="link" (click)="open(r.id)">
-                {{ r.name[lang()] }} · {{ r.reference }}
-              </button>
-            }
-          </div>
-        }
-
-        @if (canManage()) {
-          <div class="sect">
-            <span class="sect__label">{{ t('MANAGE', 'إدارة') }}</span>
-            @if (!l.archivedAt) {
-              <button type="button" class="btn btn--sm" [disabled]="saving()" (click)="openNew(l)">
-                {{ t('Edit lead', 'تعديل العميل') }}
-              </button>
-            }
-            <textarea
-              rows="2"
-              maxlength="500"
-              [placeholder]="
-                t(
-                  'Reason to archive or restore (10+ characters)',
-                  'سبب الأرشفة أو الاستعادة (10 أحرف على الأقل)'
-                )
-              "
-              [(ngModel)]="reason"
-            ></textarea>
-            <button
-              type="button"
-              class="btn btn--sm btn--badText"
-              [disabled]="saving() || reason().trim().length < 10"
-              (click)="mutate('archive', l.archivedAt ? 'restore' : 'archive')"
-            >
-              {{
-                l.archivedAt
-                  ? t('Restore lead', 'استعادة العميل')
-                  : t('Archive lead', 'أرشفة العميل')
-              }}
-            </button>
-          </div>
-        }
-      </div>
+      }
     } @else {
-      <div class="drawer__body">
+      <div class="cp-top">
+        <div class="cp-hd">
+          <div class="cp-id"></div>
+          <button type="button" class="cp-ib" (click)="closeDrawer()" [attr.aria-label]="t('Close', 'إغلاق')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18"></path>
+            </svg>
+          </button>
+        </div>
+        <div style="height: 14px"></div>
+      </div>
+      <div class="cp-body">
         @if (detailError()) {
-          <p class="note note--bad" role="alert">{{ detailError() }}</p>
+          <div class="cp-note" data-tone="err" role="alert"><span class="cp-dot"></span><span>{{ detailError() }}</span></div>
         } @else {
-          <p class="muted" role="status">{{ t('Loading lead…', 'جار تحميل العميل…') }}</p>
+          <p class="cp-empty" role="status">{{ t('Loading lead…', 'جار تحميل العميل…') }}</p>
         }
       </div>
     }
   </aside>
 }
+
 
 @if (newOpen()) {
   <div class="scrim scrim--top" (click)="closeNew()"></div>

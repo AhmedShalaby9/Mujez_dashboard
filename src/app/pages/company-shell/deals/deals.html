@@ -563,6 +563,27 @@
               {{ t('No deals match these filters.', 'لا توجد صفقات مطابقة.') }}
             </div>
           }
+          @if (rows().length && page() < pages()) {
+            <button type="button" class="pg-endcue" (click)="goPage(page() + 1)">
+              <span>{{
+                t(
+                  'End of page ' + page() + ' · ' + fmtN(total() - to()) + ' more deals',
+                  'نهاية الصفحة ' + page() + ' · ' + fmtN(total() - to()) + ' صفقة أخرى'
+                )
+              }}</span>
+              <b
+                >{{ t('Show ', 'عرض ') + fmtN(to() + 1) + '–' + fmtN(nextTo()) }}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" class="pg-flip">
+                  <path d="M5 12h14M13 6l6 6-6 6"></path></svg
+              ></b>
+            </button>
+          }
+          @if (rows().length && page() === pages() && pages() > 1) {
+            <div class="pg-endcue pg-endlast">
+              <span>{{ t('That’s all ' + fmtN(total()) + ' deals', 'هذه كل الصفقات (' + fmtN(total()) + ')') }}</span>
+              <button type="button" class="pg-first" (click)="goPage(1)">{{ t('Back to page 1', 'العودة للصفحة 1') }}</button>
+            </div>
+          }
         </section>
       } @else {
         <section class="board">
@@ -584,475 +605,718 @@
           }
         </section>
       }
-      @if (total() > rows().length) {
-        <div class="pagination">
-          <button [disabled]="page() <= 1" (click)="page.set(page() - 1); reload()">
-            {{ t('Previous', 'السابق') }}</button
-          ><span>{{ page() }}</span
-          ><button [disabled]="page() * 30 >= total()" (click)="page.set(page() + 1); reload()">
-            {{ t('Next', 'التالي') }}
-          </button>
-        </div>
-      }
+      <app-pager
+        [page]="page()"
+        [total]="total()"
+        [per]="per()"
+        [ar]="ar()"
+        [disabled]="loading()"
+        [perOptions]="[25, 50, 100]"
+        (go)="goPage($event)"
+        (perChange)="setPer($event)"
+      />
     }
     @if (step() > 0) {
-      <div class="overlay wizard-overlay">
-        <section class="wizard panel">
-          <header>
-            <div>
-              <span class="eyebrow">{{
-                editing() ? t('EDIT DEAL', 'تعديل الصفقة') : t('NEW DEAL', 'صفقة جديدة')
-              }}</span>
-              <h2>{{ t('Client, unit and documents', 'المشتري والوحدة والمستندات') }}</h2>
+      <div class="nd-page" role="dialog" aria-modal="true" aria-labelledby="nd-title" [attr.dir]="ar() ? 'rtl' : 'ltr'">
+        <div class="nd-main">
+          <div class="nd-top">
+            <nav class="nd-crumb" [attr.aria-label]="t('Breadcrumb', 'المسار')">
+              <button type="button" class="nd-crumb__link" (click)="closeWizard()">{{ t('Deals', 'الصفقات') }}</button>
+              <span aria-hidden="true">/</span>
+              <span class="nd-crumb__cur">{{ editing() ? t('Edit deal', 'تعديل الصفقة') : t('New deal', 'صفقة جديدة') }}</span>
+            </nav>
+            <span class="nd-flex"></span>
+            <button type="button" class="dd-ghost" [disabled]="saving()" (click)="closeWizard()">
+              {{ done() ? t('Close', 'إغلاق') : t('Cancel', 'إلغاء') }}
+            </button>
+          </div>
+          <div>
+            <h1 id="nd-title" class="nd-h1">
+              {{ editing() ? t('Edit deal', 'تعديل الصفقة') : t('New deal', 'صفقة جديدة') }}
+            </h1>
+            <div class="dd-lbl nd-subtitle">
+              {{
+                approver()
+                  ? t('You’re an approver: deals you save are approved right away.', 'أنت معتمد: الصفقات التي تحفظها تُعتمد فورًا.')
+                  : t('Same fields and rules as the mobile app.', 'نفس الحقول والقواعد في تطبيق الموبايل.')
+              }}
             </div>
-            <button (click)="closeWizard()">✕</button>
-          </header>
-          <nav class="steps">
-            @for (s of stepDefs; track s.n) {
-              <button
-                type="button"
-                class="steps__item"
-                [class.steps__item--active]="step() === s.n"
-                [class.steps__item--done]="step() > s.n"
-                [disabled]="step() <= s.n"
-                (click)="goToStep(s.n)"
-              >
-                <span class="steps__dot">{{ step() > s.n ? '✓' : s.n }}</span>
-                <span class="steps__label">{{ t(s.en, s.ar) }}</span>
-              </button>
-              @if (s.n < stepDefs.length) {
-                <span class="steps__line" [class.steps__line--done]="step() > s.n"></span>
-              }
-            }
-          </nav>
-          <div class="wizard-body">
-            @if (step() === 1) {
-              <h3>{{ t('Client', 'المشتري') }}</h3>
-              <p class="hint">
-                {{
-                  t(
-                    'The buyer can be different from the lead.',
-                    'قد يكون المشتري شخصًا مختلفًا عن العميل المحتمل.'
-                  )
-                }}
-              </p>
-              <div class="grid two">
-                <label
-                  >{{ t('Client name *', 'اسم المشتري *')
-                  }}<input
-                    [(ngModel)]="form.clientName"
-                    [placeholder]="t('Full name as on ID', 'الاسم كما في البطاقة')"
-                  /><button class="text-button" (click)="copyLead()">
-                    {{ t('Copy name and phone from lead', 'نسخ الاسم والهاتف من العميل المحتمل') }}
-                  </button></label
-                ><label
-                  >{{ t('Mobile *', 'الهاتف *') }}
-                  <app-phone-input
-                    [(ngModel)]="form.clientPhone"
-                    [ngModelOptions]="{ standalone: true }"
-                    [ariaLabel]="t('Mobile', 'الهاتف')"
-                  ></app-phone-input
-                ></label>
+          </div>
+
+          @if (done(); as r) {
+            <div class="dd-card nd-done" role="status">
+              <span class="nd-donei" [class.nd-donei--wait]="r.approvalStatus === 'pending'">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#111113" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  @if (r.approvalStatus === 'pending') {
+                    <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" />
+                  } @else {
+                    <path d="M5 12.5l4.2 4.2L19 7" />
+                  }
+                </svg>
+              </span>
+              <h2>{{ doneTitle(r) }}</h2>
+              <div class="dd-lbl nd-done__sub">
+                {{ r.clientName }} · {{ r.project || projectName(r.projectId) }}{{ r.details['unitNumber'] ? ' · ' + r.details['unitNumber'] : '' }}
               </div>
-              <h3>{{ t('The deal', 'الصفقة') }}</h3>
-              <div class="choice-row">
-                <button
-                  [class.active]="form.sellingType === 'primary'"
-                  (click)="form.sellingType = 'primary'"
-                >
-                  {{ label('primary') }}</button
-                ><button
-                  [class.active]="form.sellingType === 'resale'"
-                  (click)="form.sellingType = 'resale'; form.status = 'reservation'"
-                >
-                  {{ label('resale') }}
-                </button>
+              <div class="nd-done__pills">
+                <span class="dd-pill nd-pill--lime">{{ label(r.status) }}</span>
+                <span class="dd-pill" [class.nd-pill--wait]="r.approvalStatus === 'pending'" [class.nd-pill--ok]="r.approvalStatus !== 'pending'">
+                  {{ r.approvalStatus === 'pending' ? t('Pending approval', 'بانتظار الاعتماد') : t('Approved', 'معتمدة') }}
+                </span>
               </div>
-              <div class="choice-row status-choice">
-                @for (s of availableStatuses(); track s) {
-                  <button
-                    [class.active]="form.status === s"
-                    [class.dim]="s === 'eoi' && form.sellingType === 'resale'"
-                    [disabled]="s === 'eoi' && form.sellingType === 'resale'"
-                    (click)="form.status = $any(s)"
-                  >
-                    {{ label(s) }}
-                  </button>
+              <div class="nd-happen">
+                <b class="nd-happen__h">{{ t('What happened', 'ما حدث') }}</b>
+                @for (x of happened(r); track x.t) {
+                  <div class="nd-hr">
+                    <span class="nd-hd" [style.background]="x.c"></span>
+                    <div><b>{{ x.t }}</b><span>{{ x.s }}</span></div>
+                  </div>
                 }
               </div>
-              <h3>{{ t('Lead & assignment', 'العميل المحتمل والإسناد') }}</h3>
-              <div class="grid two">
-                <label
-                  >{{ t('Lead or cold call *', 'العميل المحتمل أو الكولد كول *') }}
-                  <div class="search-pick" #leadPicker>
-                    <button type="button" (click)="toggleLeadPicker()">
-                      {{
-                        form.leadId
-                          ? leadName(form.leadId) + ' · ' + leadPhone(form.leadId)
-                          : t('Select a lead', 'اختر عميلًا محتملًا')
-                      }}
+              <div class="nd-done__acts">
+                <button type="button" class="dd-btn nd-btn--dark" (click)="viewDone()">{{ t('View deal', 'عرض الصفقة') }}</button>
+                <button type="button" class="dd-btn dd-ghost" (click)="closeWizard()">{{ t('Back to deals', 'العودة للصفقات') }}</button>
+              </div>
+            </div>
+          } @else {
+            <div class="nd-wrap">
+              <ol class="dd-card nd-steps" [attr.aria-label]="t('Steps', 'الخطوات')">
+                @for (s of stepDefs; track s.n) {
+                  <li>
+                    <button
+                      type="button"
+                      class="nd-step"
+                      [attr.aria-current]="step() === s.n ? 'step' : null"
+                      [disabled]="s.n >= step()"
+                      (click)="goToStep(s.n)"
+                    >
+                      <span class="nd-sn" [class.nd-sn--cur]="step() === s.n" [class.nd-sn--done]="step() > s.n">{{ step() > s.n ? '✓' : s.n }}</span>
+                      <span class="nd-st"><b [class.nd-st--off]="s.n > step()">{{ t(s.en, s.ar) }}</b><span>{{ t(s.subEn, s.subAr) }}</span></span>
                     </button>
-                    @if (leadOpen()) {
-                      <div class="pf-panel pf-panel--up">
-                        <div class="pf-search">
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="#8A8A90"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                          >
-                            <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" />
-                          </svg>
-                          <input
-                            type="search"
-                            [(ngModel)]="leadSearch"
-                            [ngModelOptions]="{ standalone: true }"
-                            (ngModelChange)="searchLeads($event)"
-                            [placeholder]="t('Search select a lead…', 'ابحث عن عميل محتمل…')"
-                          />
+                  </li>
+                }
+              </ol>
+
+              <section class="dd-card nd-form">
+                @if (editing() && selected()?.approvalStatus === 'rejected') {
+                  <div class="nd-rej">
+                    <b>{{ t('Rejected', 'مرفوضة') }}{{ selected()?.approvedBy ? ' · ' + personName(selected()!.approvedBy) : '' }}</b>
+                    @if (selected()?.rejectionReason) {
+                      <span class="nd-rejr">“{{ selected()?.rejectionReason }}”</span>
+                    }
+                    <span>{{ t('Fix it and resubmit. The deal goes back for approval.', 'عدّل وأعد الإرسال. ستعود الصفقة للاعتماد.') }}</span>
+                  </div>
+                }
+                <div class="nd-fh">
+                  <span class="dd-lbl">{{ t('Step ' + step() + ' of 5', 'الخطوة ' + step() + ' من 5') }}</span>
+                  <h2 class="nd-h2">{{ t(stepDefs[step() - 1].en, stepDefs[step() - 1].ar) }}</h2>
+                </div>
+                @if (tried() && stepBad(step())) {
+                  <div class="nd-ban nd-ban--bad" role="alert">{{ t('Fix the highlighted fields to continue.', 'صحّح الحقول المحددة للمتابعة.') }}</div>
+                }
+
+                <!-- STEP 1 -->
+                @if (step() === 1) {
+                  <div class="nd-f">
+                    <span class="nd-l">{{ t('Lead or cold call *', 'العميل أو المكالمة الباردة *') }}</span>
+                    @if (form.leadId) {
+                      <div class="nd-src">
+                        <span class="dd-av nd-av--dark">{{ initials(pickedLead()?.name ?? leadName(form.leadId)) }}</span>
+                        <div class="nd-src__t">
+                          <b>{{ pickedLead()?.name ?? leadName(form.leadId) }}</b>
+                          @if (pickedColdCall()) {
+                            <span class="dd-pill nd-pill--cc">{{ t('Cold call', 'مكالمة باردة') }}</span>
+                          }
+                          @if (pickedLead()?.phone) {
+                            <div class="dd-lbl mono nd-ltr" dir="ltr">{{ pickedLead()?.phone }}</div>
+                          }
                         </div>
-                        <div class="pf-list">
-                          @for (l of leadOptions(); track l.id) {
-                            <button type="button" class="pf-item" (click)="pickLead(l.id)">
-                              <span
-                                >{{ l.name }}
-                                @if (l.kind === 'cold_call') {
-                                  <small class="cold-tag"
-                                    >{{ t('Cold call', 'كولد كول') }} ·
-                                    {{ pipelineLabel(l.pipelineStatus) }}</small
-                                  >
-                                }</span
-                              >
-                              @if (l.phone) {
-                                <span class="pf-item__end"
-                                  ><span class="pf-count">{{ l.phone }}</span></span
-                                >
+                        <button type="button" class="dd-ghost" (click)="copyLead()">{{ t('Copy name and phone from lead', 'نسخ الاسم والهاتف من العميل') }}</button>
+                        @if (!editing()) {
+                          <button type="button" class="dd-ghost" (click)="clearSource()">{{ t('Change', 'تغيير') }}</button>
+                        }
+                      </div>
+                    } @else {
+                      <input
+                        class="nd-in"
+                        type="search"
+                        [(ngModel)]="leadSearch"
+                        (ngModelChange)="searchLeads($event)"
+                        [placeholder]="t('Search active leads and pipeline cold calls', 'ابحث في العملاء النشطين والمكالمات الباردة')"
+                        [attr.aria-invalid]="e(1, 'src')"
+                      />
+                      <div class="nd-list">
+                        @for (l of leadOptions(); track l.id) {
+                          <button type="button" class="nd-li" (click)="pickSource(l.id)">
+                            <span class="dd-av nd-av--sq">{{ initials(l.name) }}</span>
+                            <span class="nd-li__t">
+                              <b>{{ l.name }}</b>
+                              @if (l.kind === 'cold_call') {
+                                <span class="dd-pill nd-pill--cc">{{ t('Cold call', 'مكالمة باردة') }}</span>
                               }
-                            </button>
-                          }
-                          @if (!leadOptions().length) {
-                            <p class="pf-empty">{{ t('No matches', 'لا توجد نتائج') }}</p>
+                              <span class="dd-lbl mono nd-ltr" dir="ltr">{{ l.phone }}{{ l.kind === 'cold_call' && l.pipelineStatus ? ' · ' + pipelineLabel(l.pipelineStatus) : '' }}</span>
+                            </span>
+                            @if (l.ownerId) {
+                              <span class="dd-lbl">{{ agentName(l.ownerId) }}</span>
+                            }
+                          </button>
+                        } @empty {
+                          <p class="dd-lbl nd-empty">{{ t('No matches', 'لا توجد نتائج') }}</p>
+                        }
+                      </div>
+                      <div class="dd-lbl">{{ t('Up to 50 results you can see · type to narrow down', 'حتى 50 نتيجة مما تراه · اكتب للتضييق') }}</div>
+                    }
+                    @if (e(1, 'src')) {
+                      <span class="nd-err">{{ t('Pick a lead or cold call', 'اختر عميلًا أو مكالمة') }}</span>
+                    }
+                  </div>
+                  @if (pickedColdCall()) {
+                    <div class="nd-ban" [class.nd-ban--warn]="pickedExistingLead()" [class.nd-ban--info]="!pickedExistingLead()">
+                      @if (pickedExistingLead(); as lead) {
+                        {{ t('A lead with this phone already exists (' + lead.name + '). The deal will be added to that lead.', 'يوجد عميل بنفس الرقم (' + lead.name + '). ستُضاف الصفقة إليه.') }}
+                      } @else {
+                        {{ t('When you save, this cold call quietly becomes a lead. It keeps its owner and status, and its tasks move with it.', 'عند الحفظ تتحول المكالمة إلى عميل بهدوء، بنفس المسؤول والحالة، وتنتقل مهامها معها.') }}
+                      }
+                    </div>
+                  }
+                  <div class="nd-grid">
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('Client name *', 'اسم العميل *') }}</span>
+                      <input class="nd-in" maxlength="200" [(ngModel)]="form.clientName" [placeholder]="t('Full name as on ID', 'الاسم كما في البطاقة')" [attr.aria-invalid]="e(1, 'c')" />
+                      @if (e(1, 'c')) {
+                        <span class="nd-err">{{ t('Full name as on ID, 2–200 characters', 'الاسم كما في البطاقة، 2–200 حرف') }}</span>
+                      }
+                    </label>
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('Mobile *', 'الموبايل *') }}</span>
+                      <app-phone-input [(ngModel)]="form.clientPhone" [ariaLabel]="t('Mobile', 'الموبايل')"></app-phone-input>
+                      @if (e(1, 'ph')) {
+                        <span class="nd-err">{{ t('International format, e.g. +20 100 123 4567', 'صيغة دولية مثل +20 100 123 4567') }}</span>
+                      }
+                    </label>
+                  </div>
+                  @if (!isSales()) {
+                    <div class="nd-f">
+                      <span class="nd-l">{{ t('Agent * · defaults to the lead’s owner', 'الاستشاري * · افتراضيًا مسؤول العميل') }}</span>
+                      @if ((options()?.agents?.length ?? 0) <= 12) {
+                        <div class="nd-chips">
+                          @for (a of options()?.agents ?? []; track a.id) {
+                            <button type="button" class="nd-chip" [attr.aria-pressed]="form.agentId === a.id" (click)="form.agentId = a.id">{{ a.name }}</button>
                           }
                         </div>
+                      } @else {
+                        <app-person-picker [(ngModel)]="form.agentId" [people]="options()?.agents ?? []" [placeholder]="t('Select an agent', 'اختر استشاريًا')" />
+                      }
+                      @if (e(1, 'ag')) {
+                        <span class="nd-err">{{ t('Required', 'مطلوب') }}</span>
+                      }
+                    </div>
+                  }
+                  <div class="nd-grid">
+                    <div class="nd-f">
+                      <span class="nd-l">{{ t('Selling type', 'نوع البيع') }}</span>
+                      <div class="nd-seg" role="group">
+                        <button type="button" [attr.aria-pressed]="form.sellingType === 'primary'" (click)="setSelling('primary')">{{ t('Primary', 'أولي') }}</button>
+                        <button type="button" [attr.aria-pressed]="form.sellingType === 'resale'" (click)="setSelling('resale')">{{ t('Resale', 'إعادة بيع') }}</button>
+                      </div>
+                    </div>
+                    <div class="nd-f">
+                      <span class="nd-l">{{ t('Deal status', 'حالة الصفقة') }}</span>
+                      <div class="nd-seg" role="group">
+                        @for (s of availableStatuses(); track s) {
+                          @if (!(s === 'eoi' && form.sellingType === 'resale')) {
+                            <button type="button" [attr.aria-pressed]="form.status === s" (click)="setStatus($any(s))">{{ s === 'eoi' ? 'EOI' : label(s) }}</button>
+                          }
+                        }
+                      </div>
+                      <span class="dd-lbl">
+                        {{
+                          form.sellingType === 'resale'
+                            ? t('EOI isn’t used for resale.', 'إبداء الاهتمام غير متاح لإعادة البيع.')
+                            : form.status === 'contracted'
+                              ? approver()
+                                ? t('Approved when you save.', 'تُعتمد عند الحفظ.')
+                                : t('Contracts wait for the owner or a Sales Admin.', 'العقود تنتظر المالك أو مسؤول المبيعات.')
+                              : t('Approved right away.', 'تُعتمد فورًا.')
+                        }}
+                      </span>
+                    </div>
+                  </div>
+                  <div class="nd-buyer">
+                    <button type="button" class="nd-bh" [attr.aria-expanded]="buyerOpen()" (click)="buyerOpen.set(!buyerOpen())">
+                      <span><b>{{ t('Buyer details', 'بيانات المشتري') }}</b><span class="dd-lbl">{{ t('National ID, birth date, addresses and more', 'الرقم القومي وتاريخ الميلاد والعناوين وغيرها') }}</span></span>
+                      <span class="dd-pill nd-pill--grey">{{ t('Optional', 'اختياري') }}</span>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [style.transform]="buyerOpen() ? 'rotate(180deg)' : null" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                    </button>
+                    @if (buyerOpen()) {
+                      <div class="nd-grid3">
+                        @for (f of fields; track f[0]) {
+                          <label class="nd-f" [class.nd-span3]="f[0].endsWith('Address')">
+                            <span class="nd-l">{{ t(f[1], f[2]) }}</span>
+                            <input class="nd-in" [attr.dir]="['nationalId', 'birthDate', 'email'].includes(f[0]) ? 'ltr' : null" [(ngModel)]="form.details[f[0]]" [placeholder]="t(f[3], f[4])" />
+                          </label>
+                        }
+                      </div>
+                      <div class="dd-lbl nd-lock">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" /></svg>
+                        {{ t('Visible only to the agent, their managers and Sales Admins.', 'تظهر للاستشاري ومديريه ومسؤولي المبيعات فقط.') }}
                       </div>
                     }
-                  </div></label
-                ><label
-                  >{{ t('Agent *', 'المندوب *') }}
-                  <app-person-picker
-                    [(ngModel)]="form.agentId"
-                    [ngModelOptions]="{ standalone: true }"
-                    [disabled]="isSales()"
-                    [people]="options()?.agents ?? []"
-                    [placeholder]="t('Select an agent', 'اختر مندوبًا')"
-                /></label>
-              </div>
-              @if (pickedExistingLead(); as lead) {
-                <p class="hint" role="status">
-                  {{
-                    t(
-                      'This number already has a lead: ' + lead.name + '. The deal will be added to it.',
-                      'هذا الرقم له عميل محتمل بالفعل: ' + lead.name + '. ستُضاف الصفقة إليه.'
-                    )
-                  }}
-                </p>
-              }
-            }
-            @if (step() === 2) {
-              <h3>{{ t('Project', 'المشروع') }}</h3>
-              <div class="grid two">
-                <label
-                  >{{ t('Developer *', 'المطوّر *')
-                  }}<select [(ngModel)]="form.developerId" (ngModelChange)="chooseDeveloper()">
-                    <option value="">{{ t('Select developer', 'اختر مطوّرًا') }}</option>
-                    @for (d of options()?.developers ?? []; track d.id) {
-                      <option [value]="d.id">{{ d.name }}</option>
+                  </div>
+                }
+
+                <!-- STEP 2 -->
+                @if (step() === 2) {
+                  <div class="nd-f">
+                    <span class="nd-l">{{ t('Developer *', 'المطور *') }}</span>
+                    <div class="nd-chips">
+                      @for (d of options()?.developers ?? []; track d.id) {
+                        <button type="button" class="nd-chip" [attr.aria-pressed]="form.developerId === d.id" (click)="pickDeveloper(d.id)">{{ d.name }}</button>
+                      }
+                      @if (options()?.canManageInventory) {
+                        <button type="button" class="nd-chip nd-add" (click)="startAdd('dev')">{{ t('+ New developer', '+ مطور جديد') }}</button>
+                      }
+                    </div>
+                    @if (adding() === 'dev') {
+                      <div class="nd-addf">
+                        <input class="nd-in" maxlength="160" [(ngModel)]="newName" [placeholder]="t('Developer name', 'اسم المطور')" (keydown.enter)="saveNew()" />
+                        <button type="button" class="dd-btn nd-btn--dark" [disabled]="saving() || newName.trim().length < 2" (click)="saveNew()">{{ t('Add', 'إضافة') }}</button>
+                        <button type="button" class="dd-ghost" (click)="adding.set(null)">{{ t('Cancel', 'إلغاء') }}</button>
+                      </div>
                     }
-                  </select></label
-                ><label
-                  >{{ t('Project *', 'المشروع *')
-                  }}<select [(ngModel)]="form.projectId">
-                    <option value="">{{ t('Select project', 'اختر مشروعًا') }}</option>
-                    @for (p of projects(); track p.id) {
-                      <option [value]="p.id">{{ p.name }}</option>
+                    @if (e(2, 'dev')) {
+                      <span class="nd-err">{{ t('Required', 'مطلوب') }}</span>
                     }
-                  </select></label
-                >
-              </div>
-              @if (options()?.canManageInventory) {
-                <div class="inline-actions">
-                  <button (click)="inventoryOpen.set('developer')">
-                    ＋ {{ t('Developer', 'مطوّر') }}</button
-                  ><button (click)="inventoryOpen.set('project')">
-                    ＋ {{ t('Project', 'مشروع') }}
-                  </button>
-                </div>
-              }
-              <div class="grid two">
-                <label
-                  >{{ t('Unit number', 'رقم الوحدة')
-                  }}<input
-                    [(ngModel)]="form.details['unitNumber']"
-                    [placeholder]="t('e.g. B2-304', 'مثال: B2-304')" /></label
-                ><label
-                  >{{ t('Unit type', 'نوع الوحدة')
-                  }}<select [(ngModel)]="form.details['unitType']">
-                    <option value="">{{ t('Not set', 'غير محدد') }}</option>
-                    @for (u of options()?.unitTypes ?? []; track u) {
-                      <option [value]="u">{{ u }}</option>
+                  </div>
+                  <div class="nd-f">
+                    <span class="nd-l">{{ t('Project *', 'المشروع *') }}</span>
+                    @if (!form.developerId) {
+                      <span class="dd-lbl">{{ t('Pick a developer to see its projects.', 'اختر المطور لعرض مشاريعه.') }}</span>
+                    } @else {
+                      <div class="nd-chips">
+                        @for (p of projects(); track p.id) {
+                          <button type="button" class="nd-chip" [attr.aria-pressed]="form.projectId === p.id" (click)="form.projectId = p.id">{{ p.name }}</button>
+                        }
+                        @if (options()?.canManageInventory) {
+                          <button type="button" class="nd-chip nd-add" (click)="startAdd('proj')">{{ t('+ New project', '+ مشروع جديد') }}</button>
+                        }
+                      </div>
+                      @if (!projects().length && adding() !== 'proj') {
+                        <span class="nd-warn">
+                          {{
+                            options()?.canManageInventory
+                              ? t('No projects for this developer yet. Add one with + New project.', 'لا مشاريع لهذا المطور بعد. أضف واحدًا من + مشروع جديد.')
+                              : t('No projects for this developer yet. Ask the company owner to add one.', 'لا مشاريع لهذا المطور بعد. اطلب من مالك الشركة إضافته.')
+                          }}
+                        </span>
+                      }
+                      @if (adding() === 'proj') {
+                        <div class="nd-addf">
+                          <input class="nd-in" maxlength="160" [(ngModel)]="newName" [placeholder]="t('Project name', 'اسم المشروع')" />
+                          <input class="nd-in" maxlength="160" [(ngModel)]="newLoc" [placeholder]="t('Area, e.g. New Cairo', 'المنطقة، مثال: القاهرة الجديدة')" (keydown.enter)="saveNew()" />
+                          <button type="button" class="dd-btn nd-btn--dark" [disabled]="saving() || newName.trim().length < 2 || newLoc.trim().length < 2" (click)="saveNew()">{{ t('Add', 'إضافة') }}</button>
+                          <button type="button" class="dd-ghost" (click)="adding.set(null)">{{ t('Cancel', 'إلغاء') }}</button>
+                        </div>
+                      }
                     }
-                  </select></label
-                ><label
-                  >{{ t('Developer salesperson *', 'مندوب المطوّر *')
-                  }}<input
-                    [(ngModel)]="form.details['developerSalesperson']"
-                    [placeholder]="t('Full name', 'الاسم الكامل')" /></label
-                ><label
-                  >{{ t('Salesperson mobile *', 'هاتف مندوب المطوّر *') }}
-                  <app-phone-input
-                    [(ngModel)]="form.details['developerSalespersonMobile']"
-                    [ngModelOptions]="{ standalone: true }"
-                    [ariaLabel]="t('Salesperson mobile', 'هاتف مندوب المطوّر')"
-                  ></app-phone-input
-                ></label>
-              </div>
-            }
-            @if (step() === 3) {
-              <h3>{{ t('Unit & money', 'الوحدة والبيانات المالية') }}</h3>
-              <div class="grid three">
-                <label
-                  >{{ t('Unit total sale price (EGP) *', 'سعر بيع الوحدة الإجمالي (جنيه) *')
-                  }}<input
-                    type="number"
-                    min="0"
-                    [(ngModel)]="unitValueEgp"
-                    [placeholder]="t('e.g. 5000000', 'مثال: 5000000')"
-                /></label>
-                @if (needsDevPct()) {
-                  <label
-                    >{{ t('Developer commission (%) *', 'نسبة عمولة المطوّر (%) *')
-                    }}<input
-                      type="number"
-                      min="0.01"
-                      max="100"
-                      step="0.01"
-                      inputmode="decimal"
-                      [(ngModel)]="devPct"
-                      [placeholder]="t('e.g. 2.5', 'مثال: 2.5')"
-                    />
-                    @if (devPctSuggestionNote(); as note) {
-                      <small class="hint">{{ note }}</small>
+                    @if (e(2, 'proj')) {
+                      <span class="nd-err">{{ t('Required', 'مطلوب') }}</span>
                     }
+                    <span class="dd-lbl">{{ t('Changing the developer clears the project.', 'تغيير المطور يمسح المشروع.') }}</span>
+                  </div>
+                  <div class="nd-grid nd-grid--unit">
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('Unit number', 'رقم الوحدة') }}</span>
+                      <input class="nd-in mono" dir="ltr" maxlength="40" [(ngModel)]="form.details['unitNumber']" placeholder="B2-304" />
+                    </label>
+                    <div class="nd-f">
+                      <span class="nd-l" id="nd-ut-l">{{ t('Unit type', 'نوع الوحدة') }}</span>
+                      <div class="nd-combo">
+                        <button type="button" class="nd-in nd-cb" aria-labelledby="nd-ut-l" [attr.aria-expanded]="utOpen()" (click)="utOpen.set(!utOpen())">
+                          <span class="nd-cb__v" [class.nd-cb__v--empty]="!form.details['unitType']">{{ form.details['unitType'] || t('Choose a unit type', 'اختر نوع الوحدة') }}</span>
+                          <span class="dd-lbl">{{ t((options()?.unitTypes?.length ?? 0) + ' types', (options()?.unitTypes?.length ?? 0) + ' نوعًا') }}</span>
+                        </button>
+                        @if (utOpen()) {
+                          <div class="nd-pop">
+                            <input class="nd-in" type="search" [(ngModel)]="utq" [placeholder]="t('Search unit types', 'ابحث في أنواع الوحدات')" />
+                            <div class="nd-popl" role="listbox">
+                              @if (form.details['unitType']) {
+                                <button type="button" class="nd-opt nd-opt--clear" (click)="pickUnitType('')">{{ t('Not set', 'غير محدد') }}</button>
+                              }
+                              @for (u of unitTypes(); track u) {
+                                <button type="button" class="nd-opt" role="option" [attr.aria-selected]="form.details['unitType'] === u" (click)="pickUnitType(u)">{{ u }}</button>
+                              } @empty {
+                                <p class="dd-lbl nd-empty">{{ t('No matches', 'لا توجد نتائج') }}</p>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                  <div class="nd-sub">{{ t('Developer salesperson', 'مندوب المطور') }}</div>
+                  <div class="nd-grid">
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('Name *', 'الاسم *') }}</span>
+                      <input class="nd-in" maxlength="120" [(ngModel)]="form.details['developerSalesperson']" [placeholder]="t('e.g. Mariam Fouad', 'مثال: مريم فؤاد')" [attr.aria-invalid]="e(2, 'dsn')" />
+                      @if (e(2, 'dsn')) {
+                        <span class="nd-err">{{ t('Required', 'مطلوب') }}</span>
+                      }
+                    </label>
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('Mobile *', 'الموبايل *') }}</span>
+                      <app-phone-input [(ngModel)]="form.details['developerSalespersonMobile']" [ariaLabel]="t('Developer salesperson mobile', 'موبايل مندوب المطور')"></app-phone-input>
+                      @if (e(2, 'dsp')) {
+                        <span class="nd-err">{{ t('International format, e.g. +20 100 123 4567', 'صيغة دولية مثل +20 100 123 4567') }}</span>
+                      }
+                    </label>
+                  </div>
+                }
+
+                <!-- STEP 3 -->
+                @if (step() === 3) {
+                  <div class="nd-grid">
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('Unit total sale price · EGP *', 'السعر الإجمالي للوحدة · ج.م *') }}</span>
+                      <input class="nd-in mono nd-big" dir="ltr" inputmode="numeric" [(ngModel)]="priceText" placeholder="8,500,000" [attr.aria-invalid]="e(3, 'pr')" />
+                      @if (e(3, 'pr')) {
+                        <span class="nd-err">{{ t('Must be above 0', 'يجب أن يكون أكبر من صفر') }}</span>
+                      }
+                      <span class="dd-lbl">{{ t('Basis for the developer claim and sales commissions.', 'أساس مطالبة المطور وعمولات المبيعات.') }}</span>
+                    </label>
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('Area · m² *', 'المساحة · م² *') }}</span>
+                      <input class="nd-in mono nd-big" dir="ltr" inputmode="decimal" [(ngModel)]="form.details['area']" placeholder="165" [attr.aria-invalid]="e(3, 'area')" />
+                      @if (e(3, 'area')) {
+                        <span class="nd-err">{{ t('Must be above 0', 'يجب أن يكون أكبر من صفر') }}</span>
+                      }
+                    </label>
+                  </div>
+                  <div class="nd-f">
+                    <span class="nd-l">{{ t('Finishing *', 'التشطيب *') }}</span>
+                    <div class="nd-chips">
+                      @for (f of options()?.finishingTypes ?? []; track f) {
+                        <button type="button" class="nd-chip" [attr.aria-pressed]="form.details['finishing'] === f" (click)="form.details['finishing'] = f">{{ f }}</button>
+                      }
+                    </div>
+                    @if (e(3, 'fin')) {
+                      <span class="nd-err">{{ t('Required', 'مطلوب') }}</span>
+                    }
+                  </div>
+                  <div class="nd-grid3">
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('Delivery in · years *', 'التسليم خلال · سنوات *') }}</span>
+                      <input class="nd-in mono" dir="ltr" inputmode="numeric" [(ngModel)]="form.details['deliveryYears']" placeholder="3" />
+                      @if (readyToMove(form.details['deliveryYears'])) {
+                        <span class="nd-ok">{{ t('0 means ready to move', '0 يعني جاهز للسكن') }}</span>
+                      }
+                      @if (e(3, 'dly')) {
+                        <span class="nd-err">{{ t('0 or more', '0 أو أكثر') }}</span>
+                      }
+                    </label>
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('Payment plan · years *', 'خطة السداد · سنوات *') }}</span>
+                      <input class="nd-in mono" dir="ltr" inputmode="numeric" [(ngModel)]="form.details['paymentPlanYears']" placeholder="8" />
+                      @if (e(3, 'ply')) {
+                        <span class="nd-err">{{ t('0 or more', '0 أو أكثر') }}</span>
+                      }
+                    </label>
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('Down payment · % *', 'المقدم · % *') }}</span>
+                      <input class="nd-in mono" dir="ltr" inputmode="decimal" [(ngModel)]="form.details['downPaymentPercent']" placeholder="10" />
+                      @if (e(3, 'dp')) {
+                        <span class="nd-err">{{ t('Between 0 and 100', 'بين 0 و100') }}</span>
+                      }
+                    </label>
+                  </div>
+                  @if (needsDevPct()) {
+                    <div class="nd-dc">
+                      <div class="nd-dc__h">
+                        <b>{{ t('Developer commission · % *', 'عمولة المطور · % *') }}</b>
+                        <span class="nd-lockp">{{ t('Only approvers and Finance see this', 'يراها المعتمدون والمالية فقط') }}</span>
+                      </div>
+                      <div class="nd-dc__row">
+                        <input class="nd-dci mono" dir="ltr" inputmode="decimal" [(ngModel)]="devPct" [attr.aria-label]="t('Developer commission percent', 'نسبة عمولة المطور')" placeholder="2.5" />
+                        <b class="nd-dc__pct">%</b>
+                        <div class="nd-claim">{{ claimLine() }}</div>
+                      </div>
+                      @if (devPctSuggestionNote(); as note) {
+                        <span class="nd-dc__src">{{ t('Prefilled · ', 'معبأ · ') }}{{ note }}</span>
+                      }
+                      @if (e(3, 'dc')) {
+                        <span class="nd-err nd-err--dark">{{ t('Between 0.01% and 100%', 'بين 0.01% و100%') }}</span>
+                      }
+                    </div>
+                  }
+                  <div class="nd-sub">{{ t('Reservation', 'الحجز') }}</div>
+                  <div class="nd-grid">
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('Expected contract date *', 'تاريخ العقد المتوقع *') }}</span>
+                      <app-date-time-picker
+                        mode="date"
+                        [(ngModel)]="form.details['expectedContractDate']"
+                        [allowPast]="true"
+                        [label]="t('Expected contract date', 'تاريخ العقد المتوقع')"
+                      />
+                      @if (e(3, 'ecd')) {
+                        <span class="nd-err">{{ t('Required', 'مطلوب') }}</span>
+                      }
+                    </label>
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('Reservation price · EGP *', 'قيمة الحجز · ج.م *') }}</span>
+                      <input class="nd-in mono" dir="ltr" inputmode="numeric" [(ngModel)]="resPriceText" placeholder="100,000" />
+                      @if (e(3, 'resP')) {
+                        <span class="nd-err">{{ t('Must be above 0', 'يجب أن يكون أكبر من صفر') }}</span>
+                      }
+                    </label>
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('Reservation date *', 'تاريخ الحجز *') }}</span>
+                      <app-date-time-picker
+                        mode="date"
+                        [(ngModel)]="form.details['reservationDate']"
+                        [allowPast]="true"
+                        [label]="t('Reservation date', 'تاريخ الحجز')"
+                      />
+                      @if (e(3, 'resD')) {
+                        <span class="nd-err">{{ t('Required', 'مطلوب') }}</span>
+                      }
+                    </label>
+                    <label class="nd-f">
+                      <span class="nd-l">{{ t('10% date · optional', 'تاريخ الـ10% · اختياري') }}</span>
+                      <app-date-time-picker
+                        mode="date"
+                        [(ngModel)]="form.details['tenPercentDate']"
+                        [allowPast]="true"
+                        [label]="t('10% date', 'تاريخ الـ10%')"
+                      />
+                    </label>
+                    @if (form.sellingType === 'resale') {
+                      <label class="nd-f">
+                        <span class="nd-l">{{ t('Seller / owner *', 'البائع / المالك *') }}</span>
+                        <input class="nd-in" maxlength="160" [(ngModel)]="form.details['sellerOwner']" [placeholder]="t('Current owner’s full name', 'اسم المالك الحالي')" />
+                        @if (e(3, 'seller')) {
+                          <span class="nd-err">{{ t('Required', 'مطلوب') }}</span>
+                        }
+                      </label>
+                    }
+                  </div>
+                  <label class="nd-f">
+                    <span class="nd-l">{{ t('Comment · optional', 'تعليق · اختياري') }}</span>
+                    <textarea class="nd-in" rows="3" maxlength="2000" [(ngModel)]="form.details['comment']"></textarea>
                   </label>
                 }
-                <label
-                  >{{ t('Area (m²) *', 'المساحة (م²) *')
-                  }}<input
-                    type="number"
-                    min="0"
-                    [(ngModel)]="form.details['area']"
-                    [placeholder]="t('e.g. 120', 'مثال: 120')"
-                /></label>
-                <label
-                  >{{ t('Finishing *', 'التشطيب *')
-                  }}<select [(ngModel)]="form.details['finishing']">
-                    <option value="">{{ t('Select finishing', 'اختر التشطيب') }}</option>
-                    @for (f of options()?.finishingTypes ?? []; track f) {
-                      <option [value]="f">{{ f }}</option>
+
+                <!-- STEP 4 -->
+                @if (step() === 4) {
+                  <label
+                    class="nd-drop"
+                    [class.nd-drop--over]="dragging()"
+                    (dragover)="$event.preventDefault(); dragging.set(true)"
+                    (dragleave)="dragging.set(false)"
+                    (drop)="dropFiles($event)"
+                  >
+                    <span class="nd-upi">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111113" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16" /></svg>
+                    </span>
+                    <b>{{ t('Drop files here or click to upload', 'اسحب الملفات هنا أو اضغط للرفع') }}</b>
+                    <span class="dd-lbl">{{ t('PDF, Word, PNG or JPG · 5 MB each · up to 10 files and 10 MB per save', 'PDF أو Word أو PNG أو JPG · 5 ميجا لكل ملف · حتى 10 ملفات و10 ميجا للحفظ') }}</span>
+                    <input class="nd-file" type="file" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" (change)="addFiles($event, nextKind())" />
+                  </label>
+                  <div class="nd-kinds">
+                    <span class="dd-lbl">{{ t('Next file kind:', 'نوع الملف التالي:') }}</span>
+                    @for (k of kinds; track k) {
+                      <button type="button" class="nd-chip" [attr.aria-pressed]="nextKind() === k" (click)="nextKind.set(k)">{{ kindName(k) }}</button>
                     }
-                  </select></label
-                >
-                <label
-                  >{{ t('Delivery in (years) *', 'التسليم خلال (سنوات) *')
-                  }}<input
-                    type="number"
-                    min="0"
-                    [(ngModel)]="form.details['deliveryYears']"
-                    [placeholder]="t('e.g. 3', 'مثال: 3')"
-                  />
-                  @if (readyToMove(form.details['deliveryYears'])) {
-                    <small class="hint">{{
-                      t('0 means ready to move', '0 يعني استلام فوري (جاهز للسكن)')
-                    }}</small>
-                  }</label
-                >
-                <label
-                  >{{ t('Payment plan (years) *', 'خطة السداد (سنوات) *')
-                  }}<input
-                    type="number"
-                    min="0"
-                    [(ngModel)]="form.details['paymentPlanYears']"
-                    [placeholder]="t('e.g. 5', 'مثال: 5')"
-                /></label>
-                <label
-                  >{{ t('Down payment (%) *', 'المقدم (%) *')
-                  }}<input
-                    type="number"
-                    min="0"
-                    max="100"
-                    [(ngModel)]="form.details['downPaymentPercent']"
-                    [placeholder]="t('e.g. 10', 'مثال: 10')"
-                /></label>
-              </div>
-              <h3>{{ t('Reservation', 'الحجز') }}</h3>
-              <div class="grid two">
-                <label
-                  >{{ t('Expected contract date *', 'تاريخ التعاقد المتوقع *')
-                  }}<input type="date" [(ngModel)]="form.details['expectedContractDate']" /></label
-                ><label
-                  >{{ t('Reservation price (EGP) *', 'سعر الحجز (جنيه) *')
-                  }}<input
-                    type="number"
-                    min="0"
-                    [(ngModel)]="form.details['reservationPrice']"
-                    [placeholder]="t('e.g. 500000', 'مثال: 500000')"
-                /></label>
-                <label
-                  >{{ t('Reservation date *', 'تاريخ الحجز *')
-                  }}<input type="date" [(ngModel)]="form.details['reservationDate']" /></label
-                ><label
-                  >{{ t('10% date', 'تاريخ 10%')
-                  }}<input type="date" [(ngModel)]="form.details['tenPercentDate']"
-                /></label>
-              </div>
-              @if (form.sellingType === 'resale') {
-                <h3>{{ t('Resale', 'إعادة البيع') }}</h3>
-                <label
-                  >{{ t('Seller / owner *', 'البائع / المالك *')
-                  }}<input
-                    [(ngModel)]="form.details['sellerOwner']"
-                    [placeholder]="t('Full name', 'الاسم الكامل')"
-                /></label>
-              }
-              <h3>{{ t('Client details · optional', 'بيانات المشتري · اختيارية') }}</h3>
-              <div class="grid three">
-                @for (f of fields; track f[0]) {
-                  <label
-                    >{{ t(f[1], f[2])
-                    }}<input [(ngModel)]="form.details[f[0]]" [placeholder]="t(f[3], f[4])"
-                  /></label>
+                  </div>
+                  @if (oldDocs().length || form.documents.length || rejected().length || reading().length) {
+                    <div class="nd-tablew">
+                      <table class="nd-table">
+                        <thead>
+                          <tr>
+                            <th>{{ t('File', 'الملف') }}</th>
+                            <th>{{ t('Kind', 'النوع') }}</th>
+                            <th>{{ t('Size', 'الحجم') }}</th>
+                            <th><span class="nd-sr">{{ t('Actions', 'إجراءات') }}</span></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (x of oldDocs(); track x.id) {
+                            <tr>
+                              <td><span class="nd-fn"><span class="nd-ext" [class.nd-ext--c]="x.kind === 'contract'">{{ ext(x.fileName) }}</span><b>{{ x.fileName }}</b></span></td>
+                              <td><span class="dd-pill nd-pill--grey">{{ kindName(x.kind) }}</span></td>
+                              <td><span class="dd-pill nd-pill--ok">{{ t('Already uploaded', 'مرفوع مسبقًا') }}</span></td>
+                              <td></td>
+                            </tr>
+                          }
+                          @for (x of form.documents; track $index) {
+                            <tr>
+                              <td><span class="nd-fn"><span class="nd-ext" [class.nd-ext--c]="x.kind === 'contract'">{{ ext(x.fileName) }}</span><b>{{ x.fileName }}</b></span></td>
+                              <td><span class="dd-pill nd-pill--grey">{{ kindName(x.kind) }}</span></td>
+                              <td class="dd-lbl">{{ mb(x.size) }}</td>
+                              <td class="nd-end"><button type="button" class="dd-ghost" (click)="removeFile($index)">{{ t('Remove', 'إزالة') }}</button></td>
+                            </tr>
+                          }
+                          @for (x of reading(); track $index) {
+                            <tr class="nd-reading" aria-busy="true">
+                              <td><span class="nd-fn"><span class="nd-ext">{{ ext(x.fileName) }}</span><b>{{ x.fileName }}</b></span></td>
+                              <td><span class="dd-pill nd-pill--grey">{{ kindName(x.kind) }}</span></td>
+                              <td>
+                                <span class="nd-loading"><span class="nd-spin" aria-hidden="true"></span>{{ t('Uploading…', 'جارٍ الرفع…') }}</span>
+                              </td>
+                              <td></td>
+                            </tr>
+                          }
+                          @for (x of rejected(); track $index) {
+                            <tr>
+                              <td><span class="nd-fn"><span class="nd-ext nd-ext--bad">{{ ext(x.fileName) }}</span><b>{{ x.fileName }}</b></span></td>
+                              <td><span class="dd-pill nd-pill--grey">{{ kindName(x.kind) }}</span></td>
+                              <td class="nd-bad">
+                                {{
+                                  x.err === 'type'
+                                    ? t('This type isn’t allowed · use PDF, Word, PNG or JPG', 'هذه الصيغة غير مسموحة · استخدم PDF أو Word أو PNG أو JPG')
+                                    : x.err === 'read'
+                                      ? t('Couldn’t read this file · try again', 'تعذّرت قراءة الملف · حاول مجددًا')
+                                      : t('Too large · 5 MB max', 'كبير جدًا · الحد 5 ميجا')
+                                }}
+                              </td>
+                              <td class="nd-end"><button type="button" class="dd-ghost" (click)="removeRejected($index)">{{ t('Remove', 'إزالة') }}</button></td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                  <div class="nd-rules">
+                    @for (x of fileRules(); track x.t) {
+                      <span [class.nd-rule--ok]="x.ok" [class.nd-rule--bad]="!x.ok && tried()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                          <path [attr.d]="x.ok ? 'M5 12.5l4.2 4.2L19 7' : 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'" />
+                        </svg>
+                        {{ x.t }}
+                      </span>
+                    }
+                  </div>
+                  @if (reading().length) {
+                    <div class="nd-ban">{{ t('Wait for the files to finish uploading.', 'انتظر حتى ينتهي رفع الملفات.') }}</div>
+                  }
+                  @if (tried() && rejected().length) {
+                    <div class="nd-ban nd-ban--bad">{{ t('Remove the file that failed before you continue.', 'أزل الملف المرفوض قبل المتابعة.') }}</div>
+                  }
                 }
-              </div>
-            }
-            @if (step() === 4) {
-              <h3>{{ t('Documents', 'المستندات') }}</h3>
-              <p class="hint">
-                {{
-                  t(
-                    'At least one document is required. PDF, Word, PNG or JPG, up to 5 MB each.',
-                    'مطلوب مستند واحد على الأقل. PDF أو Word أو PNG أو JPG بحد أقصى 5 ميجابايت لكل ملف.'
-                  )
-                }}
-              </p>
-              @if (contractMissing()) {
-                <p class="contract-needed" role="status">
-                  {{
-                    t(
-                      'A contract document is required to mark this deal as contracted.',
-                      'مستند العقد مطلوب لتحويل الصفقة إلى متعاقدة.'
-                    )
-                  }}
-                </p>
-              }
-              <div class="upload-grid">
-                @for (k of kinds; track k) {
-                  <label
-                    class="upload-card"
-                    [class.upload-card--required]="k === 'contract' && contractMissing()"
-                    ><strong>{{ k === 'id_copy' ? t('ID Copy', 'صورة البطاقة') : label(k) }}</strong
-                    ><span>＋ {{ t('Browse files', 'اختيار ملفات') }}</span
-                    ><input
-                      type="file"
-                      multiple
-                      accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
-                      (change)="addFiles($event, k)"
-                  /></label>
+
+                <!-- STEP 5 -->
+                @if (step() === 5) {
+                  @if (serrText(); as se) {
+                    <div class="nd-serr" role="alert">
+                      <b>{{ se[0] }}</b><span>{{ se[1] }}</span>
+                      <button type="button" class="dd-btn nd-btn--err" [disabled]="saving()" (click)="serrGo()">{{ se[2] }}</button>
+                    </div>
+                  }
+                  @if (saving()) {
+                    <div class="nd-prog" role="status">
+                      <div class="nd-prog__h">
+                        <span class="nd-spin" aria-hidden="true"></span>
+                        <b>{{ savingPhase() === 'upload' ? t('Uploading files', 'جارٍ رفع الملفات') : t('Saving the deal…', 'جارٍ حفظ الصفقة…') }}</b>
+                        <span class="dd-lbl nd-prog__s">
+                          {{
+                            savingPhase() === 'upload'
+                              ? t(newMb().toFixed(1) + ' MB · keep this tab open', newMb().toFixed(1) + ' ميجا · أبقِ الصفحة مفتوحة')
+                              : t('Checking everything, then saving in one go', 'التحقق ثم الحفظ دفعة واحدة')
+                          }}
+                        </span>
+                      </div>
+                      <div class="nd-progb"><i [style.width]="savingPhase() === 'upload' ? '45%' : '92%'"></i></div>
+                    </div>
+                  }
+                  <div class="nd-ban nd-ban--row" [class.nd-ban--warn]="willWait()" [class.nd-ban--ok]="!willWait()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                      <path [attr.d]="willWait() ? 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2' : 'M5 12.5l4.2 4.2L19 7'" />
+                    </svg>
+                    <div>
+                      <b>{{ willWait() ? t('An admin will review this deal', 'سيراجع المسؤول هذه الصفقة') : t('Approved automatically', 'تُعتمد تلقائيًا') }}</b>
+                      <span>
+                        {{
+                          willWait()
+                            ? t('The owner or a Sales Admin approves contracts. You’ll be notified either way.', 'المالك أو مسؤول المبيعات يعتمد العقود. سيصلك إشعار.')
+                            : approver()
+                              ? t('You’re an approver.', 'أنت معتمد.')
+                              : t('EOI and reservations don’t need approval.', 'إبداء الاهتمام والحجز لا يحتاجان اعتمادًا.')
+                        }}
+                      </span>
+                    </div>
+                  </div>
+                  <div class="nd-revs">
+                    @for (r of reviewSections(); track r.n) {
+                      <div class="nd-rev">
+                        <div class="nd-revh">
+                          <b>{{ r.t }}</b>
+                          <button type="button" class="nd-link" [disabled]="saving()" (click)="goToStep(r.n)">{{ t('Change', 'تغيير') }}</button>
+                        </div>
+                        <dl class="nd-revb">
+                          @for (x of r.rows; track $index) {
+                            <div><dt>{{ x[0] }}</dt><dd>{{ x[1] }}</dd></div>
+                          }
+                        </dl>
+                      </div>
+                    }
+                  </div>
                 }
-              </div>
-              @for (f of form.documents; track $index) {
-                <div class="file-row">
-                  <span>{{ f.fileName }} · {{ f.kind }}</span
-                  ><button (click)="removeFile($index)">✕</button>
+
+                @if (error()) {
+                  <p class="nd-ban nd-ban--bad" role="alert">{{ error() }}</p>
+                }
+                <div class="nd-foot">
+                  @if (step() > 1) {
+                    <button type="button" class="dd-btn dd-ghost" [disabled]="saving()" (click)="back()">{{ t('Back', 'رجوع') }}</button>
+                  }
+                  <span class="nd-flex"></span>
+                  @if (step() === 5) {
+                    <span class="dd-lbl">{{ t('Saved in one go: if anything fails, nothing is saved.', 'يُحفظ دفعة واحدة: لو فشل شيء لا يُحفظ أي شيء.') }}</span>
+                  }
+                  <button
+                    type="button"
+                    class="dd-btn nd-next"
+                    [class.nd-next--go]="step() === 5"
+                    [disabled]="saving()"
+                    [attr.aria-busy]="saving()"
+                    (click)="step() < 5 ? next() : save()"
+                  >
+                    {{ nextLabel() }}
+                  </button>
                 </div>
-              }
-              @for (f of selected()?.documents ?? []; track f.id) {
-                <div class="file-row">{{ f.fileName }} · {{ f.kind }}</div>
-              }
-            }
-            @if (step() === 5) {
-              <h3>{{ t('Review deal', 'مراجعة الصفقة') }}</h3>
-              <div class="review">
-                <div>
-                  <h4>
-                    {{ t('Client & deal', 'المشتري والصفقة') }}
-                    <button (click)="goToStep(1)">{{ t('Change', 'تعديل') }}</button>
-                  </h4>
-                  <p>{{ form.clientName }} · {{ form.clientPhone }}</p>
-                  <p>{{ leadName(form.leadId) }} · {{ agentName(form.agentId) }}</p>
-                  <p>{{ label(form.sellingType) }} · {{ label(form.status) }}</p>
+              </section>
+
+              <aside class="nd-side">
+                <div class="nd-sum">
+                  <div class="nd-sum__pills">
+                    <span class="dd-pill nd-pill--lime">{{ form.status === 'eoi' ? 'EOI' : label(form.status) }}</span>
+                    <span class="dd-pill nd-pill--glass">{{ label(form.sellingType) }}</span>
+                  </div>
+                  <b class="nd-sum__n">{{ form.clientName || t('New client', 'عميل جديد') }}</b>
+                  <span class="nd-sum__p">
+                    {{ form.projectId ? projectName(form.projectId) : t('No project yet', 'لم يُحدد المشروع') }}{{ form.details['unitNumber'] ? ' · ' + form.details['unitNumber'] : '' }}
+                  </span>
+                  <div class="nd-sum__v">{{ priceEgp() ? egpFull(priceEgp()) : '—' }}</div>
+                  <div class="nd-sumr">
+                    @for (x of summaryRows(); track x[0]) {
+                      <div><span>{{ x[0] }}</span><b>{{ x[1] }}</b></div>
+                    }
+                  </div>
                 </div>
-                <div>
-                  <h4>
-                    {{ t('Project & unit', 'المشروع والوحدة') }}
-                    <button (click)="goToStep(2)">{{ t('Change', 'تعديل') }}</button>
-                  </h4>
-                  <p>{{ projectName(form.projectId) }} · {{ form.details['unitNumber'] || '—' }}</p>
-                  <p>
-                    {{ form.details['unitType'] || t('No unit type set', 'نوع الوحدة غير محدد') }}
-                  </p>
+                <div class="dd-card nd-apc">
+                  <b>{{ willWait() ? t('Needs approval', 'يحتاج اعتمادًا') : t('No approval needed', 'لا يحتاج اعتمادًا') }}</b>
+                  <span class="dd-lbl">
+                    {{
+                      willWait()
+                        ? t('Contracts go to the owner or a Sales Admin. If rejected, the reason comes back to you and editing resubmits it.', 'العقود تذهب للمالك أو مسؤول المبيعات. عند الرفض يصلك السبب والتعديل يعيد الإرسال.')
+                        : t('The lead’s status follows this deal once saved.', 'حالة العميل تتبع هذه الصفقة بعد الحفظ.')
+                    }}
+                  </span>
                 </div>
-                <div>
-                  <h4>
-                    {{ t('Financials & reservation', 'البيانات المالية والحجز') }}
-                    <button (click)="goToStep(3)">{{ t('Change', 'تعديل') }}</button>
-                  </h4>
-                  <p>{{ unitValueEgp || '—' }} EGP · {{ form.details['area'] }} m²</p>
-                  <p>
-                    {{ t('Reservation', 'الحجز') }}: {{ form.details['reservationPrice'] }} EGP ·
-                    {{ form.details['expectedContractDate'] }}
-                  </p>
-                </div>
-                <div>
-                  <h4>
-                    {{ t('Documents', 'المستندات') }}
-                    <button (click)="goToStep(4)">{{ t('Change', 'تعديل') }}</button>
-                  </h4>
-                  <p>
-                    {{ form.documents.length + (selected()?.documents?.length ?? 0) }}
-                    {{ t('files', 'ملفات') }}
-                  </p>
-                </div>
-              </div>
-              <p class="hint">
-                {{
-                  options()?.canApprove
-                    ? t('Your deal will be approved automatically.', 'ستُعتمد الصفقة تلقائيًا.')
-                    : t('An admin will review this deal.', 'سيراجع المسؤول هذه الصفقة.')
-                }}
-              </p>
-            }
-            @if (error()) {
-              <p class="error" role="alert">{{ error() }}</p>
-            }
-          </div>
-          <footer>
-            <button (click)="step() === 1 ? closeWizard() : back()">
-              {{ step() === 1 ? t('Cancel', 'إلغاء') : t('Back', 'رجوع') }}</button
-            ><span>{{ t('Step', 'خطوة') }} {{ step() }} / 5</span>
-            @if (step() < 5) {
-              <button class="primary" (click)="next()">{{ t('Next', 'التالي') }} →</button>
-            } @else {
-              <button class="primary" [disabled]="saving()" (click)="save()">
-                {{
-                  editing() ? t('Save changes', 'حفظ التغييرات') : t('Create deal', 'إنشاء الصفقة')
-                }}
-              </button>
-            }
-          </footer>
-        </section>
+              </aside>
+            </div>
+          }
+        </div>
       </div>
     }
     @if (inventoryOpen()) {

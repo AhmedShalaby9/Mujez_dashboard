@@ -1,3 +1,5 @@
+import { RowSelection } from '../../../shared/row-selection';
+import { Pager } from '../../../shared/pager';
 import { EMBEDDED_PANEL } from '../embedded-panel';
 import { PersonPicker } from '../../../shared/person-picker';
 import { CompactAmountDirective } from '../../../compact-amount.directive';
@@ -38,7 +40,7 @@ import { VoiceNote } from '../../../shared/voice-note';
 import { VoiceRecorder, clock } from '../../../shared/voice-recorder';
 @Component({
   selector: 'app-leads',
-  imports: [PersonPicker, CompactAmountDirective, PhoneInput, FormsModule, VoiceNote],
+  imports: [Pager, PersonPicker, CompactAmountDirective, PhoneInput, FormsModule, VoiceNote],
   templateUrl: './leads.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
@@ -62,6 +64,16 @@ export class Leads {
   readonly canManageTasks = computed(
     () => this.auth.user()?.permissions.includes('tasks.manage') ?? false,
   );
+  readonly canSchedule = computed(
+    () => this.auth.user()?.permissions.includes('calendar.manage') ?? false,
+  );
+  /** Schedule: a new calendar meeting with this lead already picked (a task if no calendar access). */
+  scheduleMeeting() {
+    const id = this.selected()?.id;
+    if (!id) return;
+    if (!this.canSchedule()) return this.goTasks(true);
+    void this.router?.navigate(['/company/calendar'], { queryParams: { new: 'meeting', leadId: id } });
+  }
   readonly canMarketing = computed(
     () => this.auth.user()?.permissions.includes('marketing.read') ?? false,
   );
@@ -212,6 +224,8 @@ export class Leads {
   @HostListener('document:keydown.escape')
   onEscapeForTagAdd() {
     if (this.tagAddOpenId()) this.closeTagAdd();
+    else if (this.menuOpen()) this.menuOpen.set(false);
+    else if ((this.selected() || this.detailLoading()) && !this.newOpen() && !this.bulkPanel()) this.closeDrawer();
   }
   async addTag(l: SalesLead, raw: string) {
     const tag = raw.trim();
@@ -269,6 +283,8 @@ export class Leads {
     void this.reload();
   }
   readonly selected = signal<SalesLead | null>(null);
+  /** The lime row the drawer belongs to, and the fade after it closes. */
+  readonly rowSel = new RowSelection();
   readonly timeline = signal<SalesActivity[]>([]);
   readonly activityTotal = signal(0);
   readonly activityPage = signal(1);
@@ -448,6 +464,13 @@ export class Leads {
   }
   async open(id: string) {
     const serial = ++this.detailSerial;
+    if (this.rowSel.open() !== id) {
+      this.panelTab.set('overview');
+      this.compOpen.set(false);
+      this.archiveAsk.set(false);
+    }
+    this.menuOpen.set(false);
+    this.rowSel.select(id);
     this.selected.set(null);
     this.detailLoading.set(true);
     this.detailError.set('');
@@ -516,6 +539,7 @@ export class Leads {
   }
   closeDrawer() {
     this.detailSerial++;
+    this.rowSel.clear();
     this.selected.set(null);
     this.detailLoading.set(false);
     this.detailError.set('');
@@ -778,6 +802,10 @@ export class Leads {
               }
             : { action, reason: this.reason().trim() }),
       });
+      if (kind === 'archive') {
+        this.archiveAsk.set(false);
+        this.reason.set('');
+      }
       await this.reload(this.page());
       await this.open(l.id);
     } catch (e) {
@@ -859,6 +887,53 @@ export class Leads {
   }
   /** Activity composer: the API stores notes, so the chosen kind is prefixed to the note text. */
   readonly actKind = signal<'call' | 'whatsapp' | 'meeting' | 'note'>('note');
+  // ---- side panel v2: tabs, docked composer, ⋯ menu, archive step ----
+  readonly panelTab = signal<'overview' | 'activity' | 'tasks'>('overview');
+  readonly compOpen = signal(false);
+  readonly menuOpen = signal(false);
+  readonly archiveAsk = signal(false);
+  readonly leadOutcomes: { key: string; en: string; ar: string; color: string }[] = [
+    { key: 'answered', en: 'Answered', ar: 'تم الرد', color: '#8DBA2E' },
+    { key: 'no_answer', en: 'No answer', ar: 'لا إجابة', color: '#A1A1A6' },
+    { key: 'busy', en: 'Busy', ar: 'مشغول', color: '#E0A23B' },
+    { key: 'switched_off', en: 'Switched off', ar: 'مغلق', color: '#7A7A80' },
+    { key: 'wrong_number', en: 'Wrong number', ar: 'رقم خاطئ', color: '#E5533D' },
+    { key: 'call_back', en: 'Call back requested', ar: 'طلب إعادة اتصال', color: '#E0A23B' },
+    { key: 'interested', en: 'Interested', ar: 'مهتم', color: '#4A7BE0' },
+    { key: 'not_interested', en: 'Not interested', ar: 'غير مهتم', color: '#B4321F' },
+    { key: 'closed_outside', en: 'Closed outside', ar: 'اتقفل برّه', color: '#6B4A10' },
+  ];
+  /** Glyph in the timeline dot, by activity tone. */
+  evIcon(tone: string) {
+    return (
+      ({ call: '✆', comment: '“', voice: '♪', callback: '◷', assign: '↻', status: '↻', task: '✓' } as Record<string, string>)[tone] ?? '•'
+    );
+  }
+  ini(name: string) {
+    return name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase();
+  }
+  askArchive() {
+    this.menuOpen.set(false);
+    this.panelTab.set('overview');
+    this.reason.set('');
+    this.archiveAsk.set(true);
+  }
+  closeComposer() {
+    if (this.voice.recording()) this.voice.cancel();
+    this.compOpen.set(false);
+  }
+  /** Enter logs; Shift+Enter adds a new line. */
+  composerEnter(e: KeyboardEvent) {
+    if (e.shiftKey) return;
+    e.preventDefault();
+    void this.logActivity();
+  }
   readonly actKinds: Array<['call' | 'whatsapp' | 'meeting' | 'note', string, string]> = [
     ['call', 'Call', 'مكالمة'],
     ['whatsapp', 'WhatsApp', 'واتساب'],
@@ -894,6 +969,8 @@ export class Leads {
       b.append('file', r.blob, r.fileName);
       await this.auth.request('/api/v1/leads/' + l.id + '/voice-notes', b);
       this.showToast(this.t('Voice note saved', 'تم حفظ الرسالة الصوتية'));
+      this.compOpen.set(false);
+      this.panelTab.set('activity');
       await this.reload(this.page());
       await this.open(l.id);
     } catch (e) {
@@ -915,7 +992,12 @@ export class Leads {
 
     await this.mutate('notes');
     if (this.detailError()) this.note.set(text);
-    else this.note.set('');
+    else {
+      this.note.set('');
+      this.callOutcome.set('');
+      this.compOpen.set(false);
+      this.panelTab.set('activity');
+    }
   }
   leadStage(l: SalesLead) {
     return this.isBrokerage() ? (l.brokerageStatus ?? 'new_lead') : l.stage;

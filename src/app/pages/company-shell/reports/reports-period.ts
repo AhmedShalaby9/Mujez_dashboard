@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -284,7 +285,7 @@ const tabOf = (p: string | null | undefined): PeriodTab =>
 
 @Component({
   selector: 'app-reports-period',
-  imports: [FormsModule, RouterLink],
+  imports: [DateTimePicker, FormsModule, RouterLink],
   templateUrl: './reports-period.html',
   styleUrls: ['../company-ui.scss', './reports-daily.scss', './reports-period.scss'],
 })

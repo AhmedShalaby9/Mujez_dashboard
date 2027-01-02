@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Component, inject, signal, computed, ElementRef, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -24,7 +25,7 @@ type Column = {
 };
 @Component({
   selector: 'app-accounting',
-  imports: [FormsModule, RouterLink, CompactAmountDirective],
+  imports: [DateTimePicker, FormsModule, RouterLink, CompactAmountDirective],
   templateUrl: './accounting.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

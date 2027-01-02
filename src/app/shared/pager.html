@@ -1,0 +1,81 @@
+@if (total() > 0) {
+  <div class="pg-dockwrap">
+    <nav
+      class="pg-dock"
+      [attr.aria-label]="t('Pages', 'الصفحات')"
+      [attr.dir]="ar() ? 'rtl' : 'ltr'"
+    >
+      <span class="pg-info"
+        ><b>{{ fmt(from()) }}–{{ fmt(to()) }} {{ t('of', 'من') }} {{ fmt(total()) }}</b></span
+      >
+      <span class="pg-sep" aria-hidden="true"></span>
+      <button
+        type="button"
+        class="pg-arrow"
+        [attr.aria-disabled]="cur() <= 1 || disabled()"
+        [attr.aria-label]="t('Previous page', 'الصفحة السابقة')"
+        (click)="to_(cur() - 1)"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          class="pg-flip"
+        >
+          <path d="M15 18l-6-6 6-6"></path>
+        </svg>
+      </button>
+      @for (n of nums(); track $index) {
+        @if (n === null) {
+          <span class="pg-gap" aria-hidden="true">·</span>
+        } @else {
+          <button
+            type="button"
+            class="pg-n"
+            [attr.aria-current]="n === cur() ? 'page' : null"
+            (click)="to_(n)"
+          >
+            {{ n }}
+          </button>
+        }
+      }
+      <button
+        type="button"
+        class="pg-next"
+        [attr.aria-disabled]="cur() >= pages() || disabled()"
+        [attr.aria-label]="t('Next page', 'الصفحة التالية')"
+        (click)="to_(cur() + 1)"
+      >
+        <span>{{ t('Next', 'التالي') }}</span>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          class="pg-flip"
+        >
+          <path d="M9 18l6-6-6-6"></path>
+        </svg>
+      </button>
+      @if (perOptions().length) {
+        <span class="pg-sep" aria-hidden="true"></span>
+        <button
+          type="button"
+          class="pg-per"
+          [attr.aria-label]="t('Rows per page, click to change', 'صفوف لكل صفحة، اضغط للتغيير')"
+          (click)="cyclePer()"
+        >
+          {{ per() }} / {{ t('page', 'صفحة') }}
+        </button>
+      }
+      <i class="pg-line" aria-hidden="true" [style.width.%]="(cur() / pages()) * 100"></i>
+    </nav>
+  </div>
+}

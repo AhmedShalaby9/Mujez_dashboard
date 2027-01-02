@@ -16,9 +16,18 @@ for (const key of allowed) {
   }
   values[key] = value;
 }
+// A Sentry DSN carries a public key and project path, unlike API_URL/DASHBOARD_URL
+// above, and is optional: error tracking is simply off without it.
+let sentryDsn;
+if (process.env.SENTRY_DSN) {
+  const url = new URL(process.env.SENTRY_DSN);
+  if (url.protocol !== 'https:') throw new Error('SENTRY_DSN must be an HTTPS URL');
+  sentryDsn = process.env.SENTRY_DSN;
+}
 mkdirSync('public', { recursive: true });
 writeFileSync('public/runtime-config.json', JSON.stringify({
   apiUrl: values.API_URL,
   dashboardUrl: values.DASHBOARD_URL,
+  ...(sentryDsn ? { sentryDsn } : {}),
 }, null, 2) + '\n');
 console.log('Public dashboard runtime configuration generated');

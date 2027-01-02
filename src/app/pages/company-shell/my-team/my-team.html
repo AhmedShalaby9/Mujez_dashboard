@@ -449,27 +449,7 @@
         @if (!listLoading() && !total()) {
           <p class="empty">{{ t('No matching records.', 'لا توجد سجلات مطابقة.') }}</p>
         }
-        <div class="team-pagination">
-          <span
-            >{{ total() }} {{ t('records', 'سجل') }} · {{ t('Page', 'صفحة') }} {{ page() }} /
-            {{ pages() }}</span
-          >
-          <div>
-            <button
-              class="btn btn--sm"
-              [disabled]="listLoading() || busy() || page() <= 1"
-              (click)="paginate(-1)"
-            >
-              {{ t('Previous', 'السابق') }}</button
-            ><button
-              class="btn btn--sm"
-              [disabled]="listLoading() || busy() || page() >= pages()"
-              (click)="paginate(1)"
-            >
-              {{ t('Next', 'التالي') }}
-            </button>
-          </div>
-        </div>
+        <app-pager [page]="page()" [total]="total()" [per]="limit" [ar]="ar()" [disabled]="listLoading() || busy()" (go)="paginate($event - page())" />
       </section>
     }
   }
@@ -597,12 +577,15 @@
           <div class="task-fields">
             <label class="field"
               ><span>{{ t('Due date · Cairo', 'تاريخ الاستحقاق · القاهرة') }}</span
-              ><input
-                type="date"
+              ><app-date-time-picker
+                mode="date"
                 name="taskDue"
                 [(ngModel)]="taskDue"
                 required
-                [disabled]="busy()" /></label
+                [disabled]="busy()"
+                [clearable]="false"
+                [label]="t('Due date', 'تاريخ الاستحقاق')"
+              /></label
             ><label class="field"
               ><span>{{ t('Priority', 'الأولوية') }}</span
               ><select name="taskPriority" [(ngModel)]="taskPriority" [disabled]="busy()">

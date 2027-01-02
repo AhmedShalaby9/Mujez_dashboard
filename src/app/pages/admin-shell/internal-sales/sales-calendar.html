@@ -161,6 +161,26 @@
     </section>
 
     <div class="side">
+      <section class="card upnext">
+        <h2>{{ t('Up next', 'القادم') }}</h2>
+        @for (u of upNext(); track u.id) {
+          <button type="button" class="un" (click)="open(u)">
+            <span class="un__when"
+              ><b class="mono">{{ time(u.startsAt) }}</b
+              ><span>{{ dayShort(u.startsAt) }}</span></span
+            >
+            <span class="un__bar" [style.background]="typeColor[u.kind]"></span>
+            <span class="un__text"
+              ><b>{{ u.leadName }}</b
+              ><span>{{ u.title }}</span></span
+            >
+          </button>
+        } @empty {
+          <p class="muted">
+            {{ t('Nothing scheduled in the coming weeks.', 'لا شيء مجدول في الأسابيع القادمة.') }}
+          </p>
+        }
+      </section>
       @if (selected(); as e) {
         <section class="card evcard">
           <div class="evcard__head">
@@ -237,26 +257,6 @@
           }
         </section>
       }
-      <section class="card upnext">
-        <h2>{{ t('Up next', 'القادم') }}</h2>
-        @for (u of upNext(); track u.id) {
-          <button type="button" class="un" (click)="open(u)">
-            <span class="un__when"
-              ><b class="mono">{{ time(u.startsAt) }}</b
-              ><span>{{ dayShort(u.startsAt) }}</span></span
-            >
-            <span class="un__bar" [style.background]="typeColor[u.kind]"></span>
-            <span class="un__text"
-              ><b>{{ u.leadName }}</b
-              ><span>{{ u.title }}</span></span
-            >
-          </button>
-        } @empty {
-          <p class="muted">
-            {{ t('Nothing else scheduled this week.', 'لا شيء آخر مجدول هذا الأسبوع.') }}
-          </p>
-        }
-      </section>
     </div>
   </div>
 </div>
@@ -328,16 +328,42 @@
       <div class="grid3">
         <label class="field"
           ><span>{{ t('Day', 'اليوم') }}</span
-          ><input type="date" dir="ltr" name="date" [(ngModel)]="draft.date" required
-        /></label>
+          ><app-date-time-picker
+            mode="date"
+            name="date"
+            [(ngModel)]="draft.date"
+            required
+            [allowPast]="true"
+            [lang]="ui.lang()"
+            [clearable]="false"
+            [label]="t('Day', 'اليوم')"
+          /></label>
         <label class="field"
           ><span>{{ t('Start', 'البداية') }}</span
-          ><input type="time" dir="ltr" name="startTime" [(ngModel)]="draft.startTime" required
-        /></label>
+          ><app-date-time-picker
+            mode="time"
+            name="startTime"
+            [(ngModel)]="draft.startTime"
+            required
+            [allowPast]="true"
+            [lang]="ui.lang()"
+            [clearable]="false"
+            [day]="draft.date"
+            [label]="t('Start', 'البداية')"
+          /></label>
         <label class="field"
           ><span>{{ t('End', 'النهاية') }}</span
-          ><input type="time" dir="ltr" name="endTime" [(ngModel)]="draft.endTime" required
-        /></label>
+          ><app-date-time-picker
+            mode="time"
+            name="endTime"
+            [(ngModel)]="draft.endTime"
+            required
+            [allowPast]="true"
+            [lang]="ui.lang()"
+            [clearable]="false"
+            [day]="draft.date"
+            [label]="t('End', 'النهاية')"
+          /></label>
       </div>
       <div class="grid">
         @if (options()?.canSeeAll && !editing()) {

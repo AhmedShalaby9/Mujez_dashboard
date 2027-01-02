@@ -1,3 +1,5 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
+import { Pager } from '../../../shared/pager';
 import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -13,7 +15,7 @@ import {
 /** Internal sales tasks: the company Tasks screen (board / list, drawer, form) on the sales team's work. */
 @Component({
   selector: 'app-sales-tasks',
-  imports: [FormsModule, PersonPicker, RouterLink],
+  imports: [DateTimePicker, Pager, FormsModule, PersonPicker, RouterLink],
   templateUrl: './sales-tasks.html',
   styleUrls: [
     '../admin-ui.scss',

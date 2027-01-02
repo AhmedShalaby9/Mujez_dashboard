@@ -1,0 +1,39 @@
+/* Deals pager (design: Deals - Web · Pagination) */
+.pg-endcue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #ecece7;
+  background: #fafaf8;
+  padding: 16px 20px;
+  font: inherit;
+  color: #45454a;
+  cursor: pointer;
+  text-align: start;
+}
+.pg-endcue b {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #111113;
+  font-weight: 600;
+  background: #c8f169;
+  border-radius: 10px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+.pg-endlast {
+  cursor: default;
+}
+.pg-first {
+  border: 1px solid #e2e2dc;
+  background: #fff;
+  border-radius: 10px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}

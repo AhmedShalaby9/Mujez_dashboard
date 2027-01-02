@@ -231,18 +231,7 @@
             </tbody>
           </table>
         </div>
-        <div class="office-team-paging">
-          <span>{{ total() }} · {{ page() }} / {{ pages() }}</span
-          ><button class="btn" [disabled]="listLoading() || page() <= 1" (click)="load(page() - 1)">
-            {{ t('Previous', 'السابق') }}</button
-          ><button
-            class="btn"
-            [disabled]="listLoading() || page() >= pages()"
-            (click)="load(page() + 1)"
-          >
-            {{ t('Next', 'التالي') }}
-          </button>
-        </div>
+        <app-pager [page]="page()" [total]="total()" [per]="25" [ar]="ar()" [disabled]="listLoading()" (go)="load($event)" />
       </section>
     }
   }

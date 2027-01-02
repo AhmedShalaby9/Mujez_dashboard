@@ -1,3 +1,4 @@
+import { Pager } from '../../../shared/pager';
 import { CompactAmountDirective } from '../../../compact-amount.directive';
 import { compactMoney, compactAmountInput, parseCompactAmount } from '../../../compact-numbers';
 import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
@@ -50,7 +51,7 @@ interface Draft {
 }
 @Component({
   selector: 'app-inventory',
-  imports: [CompactAmountDirective, FormsModule, PhoneInput, RouterLink],
+  imports: [Pager, CompactAmountDirective, FormsModule, PhoneInput, RouterLink],
   templateUrl: './inventory.html',
   styleUrls: ['./inventory.scss', '../../admin-shell/admin-ui.scss'],
 })

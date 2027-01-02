@@ -1,3 +1,4 @@
+import { Pager } from '../../../shared/pager';
 import { PersonPicker } from '../../../shared/person-picker';
 import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -23,7 +24,7 @@ interface Activity {
 
 @Component({
   selector: 'app-contacts',
-  imports: [PersonPicker, FormsModule, PhoneInput],
+  imports: [Pager, PersonPicker, FormsModule, PhoneInput],
   templateUrl: './contacts.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

@@ -367,24 +367,7 @@
         </div>
       }
     </div>
-    <div class="iv-pagination">
-      <button
-        class="iv-btn"
-        type="button"
-        [disabled]="page() <= 1 || loading()"
-        (click)="turn(-1)"
-      >
-        {{ X('Previous', 'السابق') }}</button
-      ><span>{{ X('Page', 'صفحة') }} {{ page() }} · {{ total() }} {{ X('records', 'سجل') }}</span
-      ><button
-        class="iv-btn"
-        type="button"
-        [disabled]="page() * limit >= total() || loading()"
-        (click)="turn(1)"
-      >
-        {{ X('Next', 'التالي') }}
-      </button>
-    </div>
+    <app-pager [page]="page()" [total]="total()" [per]="limit" [ar]="ar()" [disabled]="loading()" (go)="turn($event - page())" />
   } @else if (item(); as i) {
     <div class="iv-cover">
       @if (image(i); as src) {

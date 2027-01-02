@@ -231,12 +231,27 @@
       @if (period === 'daily') {
         <label class="field"
           ><span>{{ t('Date', 'التاريخ') }}</span
-          ><input type="date" [(ngModel)]="date" (change)="reload(true)"
-        /></label>
+          ><app-date-time-picker
+            mode="date"
+            [(ngModel)]="date"
+            (valueChange)="reload(true)"
+            [allowPast]="true"
+            look="compact"
+            [clearable]="false"
+            [label]="t('Date', 'التاريخ')"
+          /></label>
       } @else {
         <label class="field"
           ><span>{{ t('Month', 'الشهر') }}</span
-          ><input type="month" [(ngModel)]="month" (change)="reload(true)" /></label
+          ><app-date-time-picker
+            mode="month"
+            [(ngModel)]="month"
+            (valueChange)="reload(true)"
+            [allowPast]="true"
+            look="compact"
+            [clearable]="false"
+            [label]="t('Month', 'الشهر')"
+          /></label
         ><button
           type="button"
           class="btn"
@@ -695,10 +710,26 @@
           </div>
           <label class="field"
             ><span>{{ t('Start time', 'وقت البداية') }} *</span
-            ><input name="startTime" type="time" [(ngModel)]="form.start" required /></label
+            ><app-date-time-picker
+              mode="time"
+              name="startTime"
+              [(ngModel)]="form.start"
+              required
+              [clearable]="false"
+              [relative]="false"
+              [label]="t('Start time', 'وقت البداية')"
+            /></label
           ><label class="field"
             ><span>{{ t('End time', 'وقت النهاية') }} *</span
-            ><input name="endTime" type="time" [(ngModel)]="form.end" required /></label
+            ><app-date-time-picker
+              mode="time"
+              name="endTime"
+              [(ngModel)]="form.end"
+              required
+              [clearable]="false"
+              [relative]="false"
+              [label]="t('End time', 'وقت النهاية')"
+            /></label
           ><label class="field"
             ><span>{{ t('Grace period (minutes)', 'فترة السماح (دقيقة)') }}</span
             ><input
@@ -765,13 +796,15 @@
           }
           <label class="field"
             ><span>{{ t('Effective from', 'يسري من') }} *</span
-            ><input
+            ><app-date-time-picker
+              mode="date"
               name="effectiveFrom"
-              type="date"
               [min]="context()?.today"
               [(ngModel)]="form.effectiveFrom"
               required
-          /></label>
+              [clearable]="false"
+              [label]="t('Effective from', 'يسري من')"
+            /></label>
           <p class="muted wide">
             {{
               t(
@@ -792,26 +825,37 @@
           </p>
           <label class="field"
             ><span>{{ t('Workday', 'يوم العمل') }} *</span
-            ><input
+            ><app-date-time-picker
+              mode="date"
               name="workDate"
-              type="date"
               [max]="context()?.today"
               [(ngModel)]="form.workDate"
-              required /></label
+              required
+              [allowPast]="true"
+              [clearable]="false"
+              [label]="t('Workday', 'يوم العمل')"
+            /></label
           ><label class="field"
             ><span>{{ t('Check-in', 'وقت الحضور') }} *</span
-            ><input
+            ><app-date-time-picker
+              mode="datetime"
               name="checkIn"
-              type="datetime-local"
               [(ngModel)]="form.checkIn"
-              required /></label
+              required
+              [allowPast]="true"
+              [clearable]="false"
+              [label]="t('Check-in', 'وقت الحضور')"
+            /></label
           ><label class="field"
             ><span>{{ t('Check-out', 'وقت الانصراف') }}</span
-            ><input
+            ><app-date-time-picker
+              mode="datetime"
               name="checkOut"
-              type="datetime-local"
               [(ngModel)]="form.checkOut"
-              [required]="form.workDate < context()?.today" /></label
+              [required]="form.workDate < context()?.today"
+              [allowPast]="true"
+              [label]="t('Check-out', 'وقت الانصراف')"
+            /></label
           ><label class="field wide"
             ><span>{{ t('Reason', 'السبب') }} *</span
             ><textarea

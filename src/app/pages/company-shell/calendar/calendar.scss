@@ -1,8 +1,13 @@
 .bar {
+  /* The toolbar, not admin-ui's 4px progress .bar */
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 16px;
+  height: auto;
+  overflow: visible;
+  background: none;
+  border-radius: 0;
 }
 .nav {
   display: flex;

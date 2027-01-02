@@ -56,12 +56,26 @@
     >
     <label class="field"
       ><span>{{ t('Contract date from', 'تاريخ العقد من') }}</span
-      ><input type="date" name="from" [(ngModel)]="filters.from" (change)="apply()"
-    /></label>
+      ><app-date-time-picker
+        mode="date"
+        name="from"
+        [(ngModel)]="filters.from"
+        (valueChange)="apply()"
+        [allowPast]="true"
+        look="compact"
+        [label]="t('Contract date from', 'تاريخ العقد من')"
+      /></label>
     <label class="field"
       ><span>{{ t('Contract date to', 'تاريخ العقد إلى') }}</span
-      ><input type="date" name="to" [(ngModel)]="filters.to" (change)="apply()"
-    /></label>
+      ><app-date-time-picker
+        mode="date"
+        name="to"
+        [(ngModel)]="filters.to"
+        (valueChange)="apply()"
+        [allowPast]="true"
+        look="compact"
+        [label]="t('Contract date to', 'تاريخ العقد إلى')"
+      /></label>
     <div class="bar__actions">
       <button type="submit" class="btn btn--dark">{{ t('Search', 'بحث') }}</button>
       <button type="button" class="btn" (click)="clear()">{{ t('Clear', 'مسح') }}</button>
@@ -121,20 +135,7 @@
       </tbody>
     </table>
   </div>
-  <div class="pagination">
-    <span>{{ total() }} · {{ t('Page', 'صفحة') }} {{ page() }}</span>
-    <button type="button" class="btn" [disabled]="page() === 1 || loading()" (click)="paginate(-1)">
-      {{ t('Previous', 'السابق') }}
-    </button>
-    <button
-      type="button"
-      class="btn"
-      [disabled]="page() * 30 >= total() || loading()"
-      (click)="paginate(1)"
-    >
-      {{ t('Next', 'التالي') }}
-    </button>
-  </div>
+  <app-pager [page]="page()" [total]="total()" [per]="pageLimit" [ar]="ar()" [disabled]="loading()" (go)="paginate($event - page())" />
 </div>
 
 @if (selected(); as c) {

@@ -8,6 +8,8 @@ import { CompanyUiState } from './pages/company-shell/company-ui-state';
 import { RUNTIME_CONFIG } from './runtime-config';
 afterEach(() => TestBed.resetTestingModule());
 async function setup(manage = true, tasks = false) {
+  const importJob = { id: 'job-1', fileName: 'contacts.csv', status: 'queued', progress: 0 };
+  let importQueued = false;
   const request = vi.fn(async (path: string, body?: any): Promise<any> => {
     if (path.includes('/columns'))
       return {
@@ -26,7 +28,24 @@ async function setup(manage = true, tasks = false) {
         errors: [],
         sample: [{ row: 2, name: 'Old contact', phone: '+12025550199' }],
       };
-    if (path.includes('/import')) return { imported: 1, duplicates: 1, rejected: 1, errors: [] };
+    if (path.endsWith('/import-jobs')) {
+      if (body) {
+        importQueued = true;
+        return importJob;
+      }
+      return {
+        items: importQueued
+          ? [
+              {
+                ...importJob,
+                status: 'completed',
+                progress: 100,
+                result: { imported: 1, duplicates: 1, rejected: 1, errors: [] },
+              },
+            ]
+          : [],
+      };
+    }
     if (path.includes('/pipeline-status')) return { id: 'cold-1', pipelineStatus: 'potential' };
     if (path.includes('options'))
       return {
@@ -106,7 +125,11 @@ describe('Cold calls', () => {
     const { f, c, request } = await setup();
     expect(f.nativeElement.textContent).toContain('Old contact');
     // The list asks for 100 per request (the API's maximum).
-    expect(request.mock.calls.some(([p]) => p.startsWith('/api/v1/cold-calls?') && p.includes('limit=100'))).toBe(true);
+    expect(
+      request.mock.calls.some(
+        ([p]) => p.startsWith('/api/v1/cold-calls?') && p.includes('limit=100'),
+      ),
+    ).toBe(true);
     await c.openImport();
     await c.fileChanged({
       target: { files: [new File(['name,phone\nOld contact,+12025550199'], 'contacts.csv')] },
@@ -122,11 +145,22 @@ describe('Cold calls', () => {
     expect(c.importStep()).toBe(3);
     await c.upload();
     expect(c.preview().valid).toBe(1);
-    expect(request.mock.calls.some(([p]) => p.endsWith('/import'))).toBe(false);
+    expect(
+      request.mock.calls.some(
+        ([p, body]) => p.endsWith('/import-jobs') && body instanceof FormData,
+      ),
+    ).toBe(false);
     await c.upload(true);
-    expect(c.result().imported).toBe(1);
+    expect(c.importJobs()[0].status).toBe('queued');
+    expect(c.uploading()).toBe(false);
+    await c.refreshImportJobs();
+    f.detectChanges();
+    expect(c.importJobs()[0].result?.imported).toBe(1);
+    expect(f.nativeElement.textContent).toContain('Imported 1');
     expect(request.mock.calls.some(([p]) => p === '/api/v1/leads')).toBe(false);
-    const form = request.mock.calls.find(([p]) => p.endsWith('/import'))![1] as FormData;
+    const form = request.mock.calls.find(
+      ([p, body]) => p.endsWith('/import-jobs') && body instanceof FormData,
+    )![1] as FormData;
     expect(form.get('requestId')).toBeTruthy();
     expect(JSON.parse(form.get('sheets') as string)).toEqual([
       { sheet: 1, nameColumn: 1, phoneColumn: 2 },
@@ -213,7 +247,9 @@ describe('Cold calls', () => {
 
     c.confirmMapping();
     await c.upload(true);
-    const form = request.mock.calls.find(([p]) => p.endsWith('/import'))![1] as FormData;
+    const form = request.mock.calls.find(
+      ([p, body]) => p.endsWith('/import-jobs') && body instanceof FormData,
+    )![1] as FormData;
     expect(JSON.parse(form.get('sheets') as string)).toEqual([
       { sheet: 1, nameColumn: 1, phoneColumn: 2, projectColumn: 3 },
       { sheet: 2, nameColumn: 2, phoneColumn: 1 },
@@ -250,7 +286,10 @@ describe('Cold calls', () => {
     expect(c.potentialFor()).toBeNull();
   });
   it('keeps read-only access free of import and pipeline-placement controls', async () => {
-    const { f } = await setup(false);
+    const { f, c } = await setup(false);
+    c.rowMenu.set(c.rows()[0].id);
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.cc-rmenu')).toBeTruthy();
     const labels = [...f.nativeElement.querySelectorAll('button')].map((b: any) => b.textContent);
     expect(labels.some((x) => x.includes('Import file'))).toBe(false);
     expect(labels.some((x) => x.includes('Mark as potential'))).toBe(false);
@@ -263,7 +302,10 @@ describe('Cold calls', () => {
     c.options.set({ scope: 'own', canAssign: false, canImport: false });
     f.detectChanges();
     expect(labels().some((x) => x.includes('Import file'))).toBe(false);
-    expect(labels().some((x) => x.includes('Download Excel template'))).toBe(false);
+    expect(labels().some((x) => x.includes('Excel template'))).toBe(false);
+    // Mark as potential lives in the row's ⋯ menu.
+    c.rowMenu.set(c.rows()[0].id);
+    f.detectChanges();
     expect(labels().some((x) => x.includes('Mark as potential'))).toBe(true);
   });
 });
@@ -360,6 +402,10 @@ describe('Cold call follow-ups and team assignment', () => {
     await c.openDetail(c.rows()[0]);
     f.detectChanges();
     const panel = f.nativeElement.querySelector('.cold-drawer');
+    // The composer is docked closed; opening it shows the one comment box.
+    expect(panel.querySelectorAll('textarea').length).toBe(0);
+    panel.querySelector('.cp-cbar').click();
+    f.detectChanges();
     expect(panel.querySelectorAll('textarea').length).toBe(1);
     expect(panel.querySelector('.composer')).toBeNull();
     c.setActivityMode('comment');
@@ -403,11 +449,22 @@ describe('Cold call follow-ups and team assignment', () => {
     f.detectChanges();
     expect(panel()).toBeNull();
   });
+  it('panel uses the list row for owner and Mark as potential (the history item lacks them)', async () => {
+    const { f, c } = await setup();
+    c.rows.set([{ ...c.rows()[0], owner: 'Salma Fathy', ownerId: 'self', canMarkPotential: true }]);
+    await c.openDetail(c.rows()[0]);
+    f.detectChanges();
+    const panel = f.nativeElement.querySelector('.cold-drawer');
+    expect(panel.querySelector('.cp-dl').textContent).toContain('Salma Fathy');
+    expect(panel.querySelector('.cp-acts').textContent).toContain('Mark as potential');
+  });
   it('shows the next step and links to its tasks, like a lead', async () => {
     const { f, c, request } = await setup(true, true);
     await c.openDetail(c.rows()[0]);
     await vi.waitFor(() => expect(c.coldTaskTotal()).toBe(2));
-    expect(request.mock.calls.some(([p]) => p.includes('/api/v1/tasks?coldCallId=cold-1'))).toBe(true);
+    expect(request.mock.calls.some(([p]) => p.includes('/api/v1/tasks?coldCallId=cold-1'))).toBe(
+      true,
+    );
     f.detectChanges();
     const box = f.nativeElement.querySelector('.next-step');
     expect(box.textContent).toContain('Call back after 5');
@@ -513,6 +570,7 @@ describe('Cold calls that go back to their manager', () => {
       return { items: [], total: 0 };
     });
     await c.openDetail({ id: 'cold-1' } as any);
+    c.panelTab.set('activity');
     f.detectChanges();
     const text = f.nativeElement.textContent;
     expect(text).toContain('Before it came back');
@@ -571,7 +629,9 @@ describe('Pulling cold calls from the Team Leader', () => {
     expect(c.notice()).toContain('Pulled 25 cold calls from Ali Ayman');
     f.detectChanges();
     expect(text()).toContain('25 of 25 not called yet');
-    expect(bar().querySelector('button').disabled).toBe(true);
+    // Waiting: the bar explains why and offers no Pull button.
+    expect(bar().getAttribute('data-wait')).toBe('true');
+    expect(bar().querySelector('button')).toBeNull();
   });
   it('hides the pull bar when the company does not pull', async () => {
     const { f, c, request } = await setup();
@@ -582,5 +642,74 @@ describe('Pulling cold calls from the Team Leader', () => {
     await c.load();
     f.detectChanges();
     expect(f.nativeElement.querySelector('.pull-bar')).toBeNull();
+  });
+});
+
+describe('Cold calls list v2', () => {
+  it('filters from the bar: owner popover, chips and clear', async () => {
+    const { f, c, request } = await setup();
+    await vi.waitFor(() => expect(c.options().canAssign).toBe(true));
+    c.options.update((o) => ({ ...o, canDistribute: true }));
+    f.detectChanges();
+    const btn = (label: string) =>
+      [...f.nativeElement.querySelectorAll('button')].find((b: any) => b.textContent.includes(label)) as HTMLButtonElement;
+    btn('All permitted owners').click();
+    f.detectChanges();
+    expect(c.pop()).toBe('owner');
+    btn('Unassigned').click();
+    await vi.waitFor(() =>
+      expect(request.mock.calls.some(([p]) => p.startsWith('/api/v1/cold-calls?') && p.includes('assignment=unassigned'))).toBe(true),
+    );
+    f.detectChanges();
+    expect(c.pop()).toBeNull();
+    expect(f.nativeElement.querySelector('.cc-active').textContent).toContain('Owner: Unassigned');
+    c.setStatus('closed');
+    f.detectChanges();
+    expect(c.activeChips().map((x) => x.key)).toEqual(['owner', 'status']);
+    btn('Clear filters').click();
+    expect(c.filterOwner).toBe('');
+    expect(c.status).toBe('open');
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.cc-active')).toBeNull();
+  });
+  it('row ⋯ menu follows the same rules as before', async () => {
+    const { c } = await setup();
+    await vi.waitFor(() => expect(c.options().canAssign).toBe(true));
+    c.options.update((o) => ({ ...o, canDistribute: true }));
+    const open = { id: 'a', ownerId: 'u1', canMarkPotential: true };
+    expect(c.rowMenuItems(open)).toEqual(['history', 'potential', 'assign', 'revoke']);
+    expect(c.rowMenuItems({ id: 'b', leadId: 'l1', canOpenLead: true })).toEqual(['history', 'lead']);
+    expect(c.rowMenuItems({ id: 'c', pipelineStatus: 'potential', ownerId: 'u1' })).toEqual(['history', 'pipeline']);
+  });
+  it('labels callbacks in Cairo time: today, overdue, due now', async () => {
+    const { c } = await setup();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-06T10:00:00Z')); // Wed 12:00 Cairo
+    expect(c.nextLabel('2027-01-06T13:00:00Z')).toBe('Today, 15:00');
+    expect(c.nextLabel('2027-01-07T07:00:00Z')).toBe('Tomorrow, 09:00');
+    expect(c.nextLabel('2027-01-04T07:00:00Z')).toBe('Mon, 09:00');
+    expect(c.nextLabel('2027-01-25T07:00:00Z')).toBe('Mon 25 Jan, 09:00');
+    expect(c.dueLabel('2027-01-05T07:00:00Z')).toBe('Overdue');
+    expect(c.dueLabel('2027-01-06T08:00:00Z')).toBe('Due now');
+    vi.useRealTimers();
+  });
+  it('queues the import from the dialog without requiring a preview', async () => {
+    const { f, c } = await setup();
+    await c.openImport();
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('[role="dialog"]').textContent).toContain('Import cold calls');
+    await c.fileChanged({ target: { files: [new File(['x'], 'old.xlsx')] } } as any);
+    c.source = 'Expo';
+    c.confirmMapping();
+    f.detectChanges();
+    const submit = Array.from<HTMLButtonElement>(
+      f.nativeElement.querySelectorAll('[role="dialog"] button'),
+    ).find((button) => button.textContent?.trim() === 'Start background import')!;
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    await f.whenStable();
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+    expect(f.nativeElement.querySelector('.import-jobs').textContent).toContain('Queued');
   });
 });

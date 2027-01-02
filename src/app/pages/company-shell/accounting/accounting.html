@@ -82,12 +82,28 @@
       <form class="tools" (ngSubmit)="load(true)">
         <label class="field"
           ><span>{{ t('From', 'من') }}</span
-          ><input name="statementFrom" type="date" [(ngModel)]="from" required
-        /></label>
+          ><app-date-time-picker
+            mode="date"
+            name="statementFrom"
+            [(ngModel)]="from"
+            required
+            [allowPast]="true"
+            look="compact"
+            [clearable]="false"
+            [label]="t('From', 'من')"
+          /></label>
         <label class="field"
           ><span>{{ t('As of', 'حتى تاريخ') }}</span
-          ><input name="statementTo" type="date" [(ngModel)]="to" required
-        /></label>
+          ><app-date-time-picker
+            mode="date"
+            name="statementTo"
+            [(ngModel)]="to"
+            required
+            [allowPast]="true"
+            look="compact"
+            [clearable]="false"
+            [label]="t('As of', 'حتى تاريخ')"
+          /></label>
         <button type="submit" class="btn">{{ t('Apply period', 'تطبيق الفترة') }}</button>
       </form>
       <p class="note">
@@ -220,11 +236,28 @@
         }
         <label class="field"
           ><span>{{ t('From', 'من') }}</span
-          ><input type="date" name="from" [(ngModel)]="from" required /></label
+          ><app-date-time-picker
+            mode="date"
+            name="from"
+            [(ngModel)]="from"
+            required
+            [allowPast]="true"
+            look="compact"
+            [clearable]="false"
+            [label]="t('From', 'من')"
+          /></label
         ><label class="field"
           ><span>{{ t('To / as of', 'إلى / كما في') }}</span
-          ><input type="date" name="to" [(ngModel)]="to" required
-        /></label>
+          ><app-date-time-picker
+            mode="date"
+            name="to"
+            [(ngModel)]="to"
+            required
+            [allowPast]="true"
+            look="compact"
+            [clearable]="false"
+            [label]="t('To / as of', 'إلى / كما في')"
+          /></label>
         @if (mode === 'reports' && reportKind === 'account_statement') {
           <label class="field"
             ><span>{{ t('Account', 'الحساب') }}</span

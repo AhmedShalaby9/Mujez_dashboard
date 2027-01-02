@@ -1,3 +1,4 @@
+import { Pager } from '../../../shared/pager';
 import { CompactAmountDirective } from '../../../compact-amount.directive';
 import { compactMajor, compactAmountInput } from '../../../compact-numbers';
 import { BillingApi, toMinor } from '../../../billing-api.service';
@@ -240,10 +241,12 @@ const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-payments',
+  imports: [Pager],
   templateUrl: './payments.html',
   styleUrls: ['../admin-ui.scss', '../admin-table.scss', './payments.scss'],
 })
 export class Payments {
+  readonly pageSize = PAGE_SIZE;
   readonly compactAmount = compactMajor;
 
   readonly NumberValue = Number;
@@ -395,14 +398,6 @@ export class Payments {
     return this.sorted().slice(start, start + PAGE_SIZE);
   });
 
-  readonly pagerText = computed(() => {
-    const total = this.sorted().length;
-    if (total === 0) return this.L().pager(0, 0, 0);
-    const p = Math.min(this.page(), this.totalPages());
-    const from = (p - 1) * PAGE_SIZE + 1;
-    const to = Math.min(p * PAGE_SIZE, total);
-    return this.L().pager(from, to, total);
-  });
 
   methodLabel(m: PaymentMethod): string {
     return METHOD_LABEL[this.lang()][m];
@@ -555,13 +550,7 @@ export class Payments {
     }
   }
 
-  prevPage(): void {
-    this.page.set(Math.max(1, this.page() - 1));
-  }
 
-  nextPage(): void {
-    this.page.set(Math.min(this.totalPages(), this.page() + 1));
-  }
 
   async openView(p: Payment) {
     this.kebabFor.set(null);

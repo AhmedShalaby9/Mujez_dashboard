@@ -439,3 +439,29 @@ details {
   font-size: 14px;
   font-weight: 600;
 }
+
+.import-jobs {
+  padding: 1rem;
+  margin-block: 1rem;
+  border: 1px solid var(--line, #ddd);
+  border-radius: 0.75rem;
+}
+.import-jobs h2 {
+  margin-block: 0 0.5rem;
+  font-size: 1rem;
+}
+.import-job {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  padding-block: 0.45rem;
+  overflow-wrap: anywhere;
+}
+.import-job + .import-job {
+  border-top: 1px solid var(--line, #ddd);
+}
+.import-job progress {
+  inline-size: 8rem;
+  accent-color: currentColor;
+}

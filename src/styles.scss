@@ -1,4 +1,5 @@
 /* You can add global styles to this file, and also import other style files */
+@use './app/shared/side-panel';
 
 :root {
   /* ink */
@@ -72,4 +73,77 @@ html,
 body {
   margin: 0;
   background: var(--bg);
+}
+
+/* The floating pager (app-pager) is position: sticky. A card with overflow: hidden becomes its
+   own scroll box and stops it sticking; clip trims the corners the same way without that. */
+.card.card:has(> app-pager) {
+  overflow: clip;
+}
+
+/* Selected list row while its side panel is open (RowSelection): lime row, edge bar and avatar;
+   after closing, the colour fades out over 0.9 s. */
+tr[data-st] > td {
+  transition: none;
+}
+tr[data-st='on'] > td {
+  background: #eef9d3;
+}
+tr[data-st] > td:first-child {
+  position: relative;
+}
+tr[data-st] > td:first-child::before {
+  content: '';
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: 0;
+  width: 4px;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+  background: #c8f169;
+}
+tr[data-st='on'] .avatar {
+  background: #c8f169;
+  border-color: #c8f169;
+  color: #111113;
+}
+tr[data-st='fade'] > td {
+  animation: rowSelFade 0.9s ease-out forwards;
+}
+tr[data-st='fade'] > td:first-child::before {
+  animation: rowSelBar 0.9s ease-out forwards;
+}
+tr[data-st='fade'] .avatar {
+  animation: rowSelAv 0.9s ease-out forwards;
+}
+@keyframes rowSelFade {
+  from {
+    background: #eef9d3;
+  }
+  to {
+    background: transparent;
+  }
+}
+@keyframes rowSelBar {
+  from {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  to {
+    transform: scaleY(0.3);
+    opacity: 0;
+  }
+}
+@keyframes rowSelAv {
+  from {
+    background: #c8f169;
+    border-color: #c8f169;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  tr[data-st='fade'] > td,
+  tr[data-st='fade'] > td:first-child::before,
+  tr[data-st='fade'] .avatar {
+    animation-duration: 0.01s;
+  }
 }

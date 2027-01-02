@@ -1,3 +1,5 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
+import { Pager } from '../../../shared/pager';
 import { CompactAmountDirective } from '../../../compact-amount.directive';
 import { compactMajor, compactAmountInput } from '../../../compact-numbers';
 import { AuthService } from '../../../auth.service';
@@ -291,11 +293,12 @@ const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-billing',
-  imports: [CompactAmountDirective, FormsModule],
+  imports: [DateTimePicker, Pager, CompactAmountDirective, FormsModule],
   templateUrl: './billing.html',
   styleUrls: ['../admin-ui.scss', '../admin-table.scss', './billing.scss'],
 })
 export class Billing {
+  readonly pageSize = PAGE_SIZE;
   readonly compactAmount = compactMajor;
 
   private readonly auth = inject(AuthService);
@@ -531,14 +534,6 @@ export class Billing {
     return this.sorted().slice(start, start + PAGE_SIZE);
   });
 
-  readonly pagerText = computed(() => {
-    const total = this.sorted().length;
-    if (total === 0) return this.L().pager(0, 0, 0);
-    const p = Math.min(this.page(), this.totalPages());
-    const from = (p - 1) * PAGE_SIZE + 1;
-    const to = Math.min(p * PAGE_SIZE, total);
-    return this.L().pager(from, to, total);
-  });
 
   tax(i: Invoice): number {
     return Number(i.taxMinor) / 100;
@@ -596,13 +591,7 @@ export class Billing {
     }
   }
 
-  prevPage(): void {
-    this.page.set(Math.max(1, this.page() - 1));
-  }
 
-  nextPage(): void {
-    this.page.set(Math.min(this.totalPages(), this.page() + 1));
-  }
 
   async openView(i: Invoice) {
     this.kebabFor.set(null);

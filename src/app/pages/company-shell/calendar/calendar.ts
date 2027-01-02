@@ -1,6 +1,7 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { PersonPicker } from '../../../shared/person-picker';
 import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CompanyUiState } from '../company-ui-state';
 import { AuthService, officeWorkspace } from '../../../auth.service';
@@ -35,7 +36,7 @@ function dateKey(d: Date): string {
 
 @Component({
   selector: 'app-calendar',
-  imports: [PersonPicker, FormsModule],
+  imports: [DateTimePicker, PersonPicker, FormsModule],
   templateUrl: './calendar.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',
@@ -50,6 +51,7 @@ export class Calendar {
   readonly api = inject(CalendarApi);
   private readonly destroy = inject(DestroyRef);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   readonly lang = this.ui.lang;
   readonly ar = computed(() => this.lang() === 'ar');
   t(en: string, ar: string) {
@@ -156,8 +158,33 @@ export class Calendar {
 
   constructor() {
     void this.reload();
-    void this.loadOptions();
+    void this.loadOptions().then(() => this.openFromLink());
     this.destroy.onDestroy(() => this.serial++);
+  }
+
+  /** ?new=meeting&leadId=… (Schedule on a lead): open a new meeting with that lead picked. */
+  private async openFromLink() {
+    const q = this.route?.snapshot.queryParamMap;
+    const leadId = q?.get('leadId');
+    if (q?.get('new') !== 'meeting' || !leadId || !this.canManage()) return;
+    let lead = this.leadOptions().find((l) => l.id === leadId);
+    if (!lead) {
+      try {
+        const l = await this.auth.request('/api/v1/leads/' + leadId);
+        lead = { id: l.id, reference: l.reference, name: l.name };
+        this.leadOptions.update((o) => [lead!, ...o]);
+      } catch {
+        /* not visible to this user: open the form without a lead */
+      }
+    }
+    this.openNew();
+    this.draft.type = 'meeting';
+    if (lead) {
+      this.draft.leadId = lead.id;
+      this.draft.title = 'Meeting · ' + lead.name.en;
+      this.draft.titleAr = 'اجتماع · ' + (lead.name.ar || lead.name.en);
+    }
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
   }
 
   async loadOptions() {
@@ -179,8 +206,16 @@ export class Calendar {
       const start = this.weekStart();
       const end = new Date(start);
       end.setDate(end.getDate() + 7);
-      const r = await this.api.list({ from: start.toISOString(), to: end.toISOString() });
-      if (serial === this.serial) this.events.set(r.items);
+      const now = new Date();
+      const later = new Date(now.getTime() + 44 * 86400000);
+      const [r, u] = await Promise.all([
+        this.api.list({ from: start.toISOString(), to: end.toISOString() }),
+        this.api.list({ from: now.toISOString(), to: later.toISOString() }),
+      ]);
+      if (serial === this.serial) {
+        this.events.set(r.items);
+        this.upcoming.set(u.items);
+      }
     } catch (e) {
       if (serial === this.serial) this.error.set((e as Error).message);
     } finally {
@@ -287,9 +322,11 @@ export class Calendar {
     this.draft.startTime = hh + ':00';
     this.draft.endTime = String(Math.min(23, h + 1)).padStart(2, '0') + ':00';
   }
+  /** What's next from now (the coming weeks), whatever week is on screen. */
+  readonly upcoming = signal<CalendarEvent[]>([]);
   readonly upNext = computed(() => {
     const now = Date.now();
-    return this.events()
+    return this.upcoming()
       .filter((e) => e.status === 'scheduled' && new Date(e.endsAt).getTime() >= now)
       .filter((e) => this.typeFilter() === 'all' || e.type === this.typeFilter())
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt))

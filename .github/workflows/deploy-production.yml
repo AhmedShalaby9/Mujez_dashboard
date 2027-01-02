@@ -30,6 +30,7 @@ jobs:
         env:
           API_URL: https://api.mujez.net
           DASHBOARD_URL: https://app.mujez.net
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
       - run: npm run build
       - name: Configure SSH
         env:

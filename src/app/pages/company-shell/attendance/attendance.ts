@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Component, inject, signal, computed, HostListener, ElementRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -6,7 +7,7 @@ import { CompanyUiState } from '../company-ui-state';
 
 @Component({
   selector: 'app-attendance',
-  imports: [FormsModule, RouterLink],
+  imports: [DateTimePicker, FormsModule, RouterLink],
   templateUrl: './attendance.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

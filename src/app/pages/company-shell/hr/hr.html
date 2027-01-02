@@ -418,10 +418,22 @@
               /></label>
             }<label class="field"
               ><span>{{ t('Joining date', 'تاريخ الانضمام') }}</span
-              ><input name="joiningDate" [(ngModel)]="form.joiningDate" type="date" /></label
+              ><app-date-time-picker
+                mode="date"
+                name="joiningDate"
+                [(ngModel)]="form.joiningDate"
+                [allowPast]="true"
+                [label]="t('Joining date', 'تاريخ الانضمام')"
+              /></label
             ><label class="field"
               ><span>{{ t('End date', 'تاريخ انتهاء الخدمة') }}</span
-              ><input name="endDate" [(ngModel)]="form.endDate" type="date" /></label
+              ><app-date-time-picker
+                mode="date"
+                name="endDate"
+                [(ngModel)]="form.endDate"
+                [allowPast]="true"
+                [label]="t('End date', 'تاريخ انتهاء الخدمة')"
+              /></label
             ><label class="field"
               ><span>{{
                 t('Link existing CRM account (optional)', 'ربط حساب نظام موجود (اختياري)')
@@ -499,7 +511,13 @@
               </select></label
             ><label class="field"
               ><span>{{ t('Expiry date', 'تاريخ الانتهاء') }}</span
-              ><input name="expiresDate" [(ngModel)]="form.expiresDate" type="date" /></label
+              ><app-date-time-picker
+                mode="date"
+                name="expiresDate"
+                [(ngModel)]="form.expiresDate"
+                [allowPast]="true"
+                [label]="t('Expiry date', 'تاريخ الانتهاء')"
+              /></label
             ><label class="field wide"
               ><span>{{
                 t(

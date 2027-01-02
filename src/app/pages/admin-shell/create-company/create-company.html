@@ -316,11 +316,13 @@
                 } @else {
                   <label class="field"
                     ><span>{{ t('Last day of access', 'آخر يوم للاشتراك') }}</span
-                    ><input
-                      type="date"
+                    ><app-date-time-picker
+                      mode="date"
                       [value]="x().endsOn"
-                      (input)="setX('endsOn', $any($event.target).value)"
-                  /></label>
+                      (valueChange)="setX('endsOn', $event)"
+                      [lang]="ui.lang()"
+                      [label]="t('Last day of access', 'آخر يوم للاشتراك')"
+                    /></label>
                 }
                 <small class="err">{{ err(2, 'duration') }}</small>
               </div>

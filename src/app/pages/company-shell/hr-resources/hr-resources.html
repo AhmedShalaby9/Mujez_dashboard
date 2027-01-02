@@ -521,11 +521,22 @@
             }
             <label class="field"
               ><span>{{ t('Purchase date', 'تاريخ الشراء') }}</span
-              ><input name="purchase" type="date" [(ngModel)]="form.details.purchaseDate" /></label
+              ><app-date-time-picker
+                mode="date"
+                name="purchase"
+                [(ngModel)]="form.details.purchaseDate"
+                [allowPast]="true"
+                [label]="t('Purchase date', 'تاريخ الشراء')"
+              /></label
             ><label class="field"
               ><span>{{ t('Warranty until', 'انتهاء الضمان') }}</span
-              ><input name="warranty" type="date" [(ngModel)]="form.details.warrantyUntil"
-            /></label>
+              ><app-date-time-picker
+                mode="date"
+                name="warranty"
+                [(ngModel)]="form.details.warrantyUntil"
+                [allowPast]="true"
+                [label]="t('Warranty until', 'انتهاء الضمان')"
+              /></label>
             @if (form.status !== 'assigned') {
               <label class="field wide"
                 ><span>{{ t('Availability', 'الإتاحة') }}</span
@@ -584,12 +595,15 @@
             }
             <label class="field"
               ><span>{{ t('First repayment date', 'أول موعد للسداد') }} *</span
-              ><input
+              ><app-date-time-picker
+                mode="date"
                 name="firstDue"
-                type="date"
                 [(ngModel)]="form.firstDue"
                 [min]="context()?.today"
-                required /></label
+                required
+                [clearable]="false"
+                [label]="t('First repayment date', 'أول موعد للسداد')"
+              /></label
             ><label class="field wide"
               ><span>{{ t('Request reason', 'سبب الطلب') }} *</span
               ><textarea
@@ -629,13 +643,16 @@
             @if (['assign', 'return', 'payout', 'repay'].includes(action)) {
               <label class="field"
                 ><span>{{ t('Date', 'التاريخ') }} *</span
-                ><input
+                ><app-date-time-picker
+                  mode="date"
                   name="date"
-                  type="date"
                   [(ngModel)]="form.date"
                   [max]="context()?.today"
                   required
-              /></label>
+                  [allowPast]="true"
+                  [clearable]="false"
+                  [label]="t('Date', 'التاريخ')"
+                /></label>
             }
             @if (action === 'repay') {
               <label class="field"

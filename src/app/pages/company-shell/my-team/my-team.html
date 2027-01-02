@@ -577,12 +577,15 @@
           <div class="task-fields">
             <label class="field"
               ><span>{{ t('Due date · Cairo', 'تاريخ الاستحقاق · القاهرة') }}</span
-              ><input
-                type="date"
+              ><app-date-time-picker
+                mode="date"
                 name="taskDue"
                 [(ngModel)]="taskDue"
                 required
-                [disabled]="busy()" /></label
+                [disabled]="busy()"
+                [clearable]="false"
+                [label]="t('Due date', 'تاريخ الاستحقاق')"
+              /></label
             ><label class="field"
               ><span>{{ t('Priority', 'الأولوية') }}</span
               ><select name="taskPriority" [(ngModel)]="taskPriority" [disabled]="busy()">

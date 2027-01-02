@@ -76,11 +76,25 @@
   @if (range() === 'custom') {
     <div class="custom">
       <label
-        >{{ lang() === 'ar' ? 'من' : 'From' }} <input type="date" [(ngModel)]="from" name="from"
-      /></label>
+        >{{ lang() === 'ar' ? 'من' : 'From' }} <app-date-time-picker
+          mode="date"
+          [(ngModel)]="from"
+          name="from"
+          [allowPast]="true"
+          look="compact"
+          [lang]="ui.lang()"
+          [label]="lang() === 'ar' ? 'من' : 'From'"
+        /></label>
       <label
-        >{{ lang() === 'ar' ? 'إلى' : 'To' }} <input type="date" [(ngModel)]="to" name="to"
-      /></label>
+        >{{ lang() === 'ar' ? 'إلى' : 'To' }} <app-date-time-picker
+          mode="date"
+          [(ngModel)]="to"
+          name="to"
+          [allowPast]="true"
+          look="compact"
+          [lang]="ui.lang()"
+          [label]="lang() === 'ar' ? 'إلى' : 'To'"
+        /></label>
       <button type="button" class="ghostBtn" (click)="reload()" [disabled]="loading()">
         {{ lang() === 'ar' ? 'تطبيق الفترة' : 'Apply dates' }}
       </button>

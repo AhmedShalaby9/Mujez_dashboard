@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Component, computed, inject, signal, HostListener, ElementRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -8,7 +9,7 @@ import { CompanyUiState } from '../company-ui-state';
 type View = 'employees' | 'departments' | 'documents';
 @Component({
   selector: 'app-hr',
-  imports: [FormsModule, RouterLink],
+  imports: [DateTimePicker, FormsModule, RouterLink],
   templateUrl: './hr.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

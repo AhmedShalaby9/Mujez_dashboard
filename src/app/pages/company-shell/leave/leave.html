@@ -490,8 +490,15 @@
   @if (tab() === 'calendar') {
     <label class="filter"
       >{{ t('Calendar month', 'شهر التقويم')
-      }}<input type="month" [(ngModel)]="month" (change)="reload()"
-    /></label>
+      }}<app-date-time-picker
+        mode="month"
+        [(ngModel)]="month"
+        (valueChange)="reload()"
+        [allowPast]="true"
+        look="compact"
+        [clearable]="false"
+        [label]="t('Calendar month', 'شهر التقويم')"
+      /></label>
     <p class="muted">
       {{
         t(
@@ -708,21 +715,27 @@
               </select></label
             ><label class="field"
               ><span>{{ t('Start date', 'تاريخ البداية') }}</span
-              ><input
-                type="date"
+              ><app-date-time-picker
+                mode="date"
                 name="startDate"
                 [(ngModel)]="form.startDate"
-                (change)="loadRequestHolidays()"
+                (valueChange)="loadRequestHolidays()"
                 [min]="context()?.today"
-                required /></label
+                required
+                [clearable]="false"
+                [label]="t('Start date', 'تاريخ البداية')"
+              /></label
             ><label class="field"
               ><span>{{ t('End date', 'تاريخ النهاية') }}</span
-              ><input
-                type="date"
+              ><app-date-time-picker
+                mode="date"
                 name="endDate"
                 [(ngModel)]="form.endDate"
                 [min]="form.startDate || context()?.today"
-                required /></label
+                required
+                [clearable]="false"
+                [label]="t('End date', 'تاريخ النهاية')"
+              /></label
             ><label class="field"
               ><span>{{ t('Duration', 'المدة') }}</span
               ><select name="half" [(ngModel)]="form.half">

@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Pager } from '../../../shared/pager';
 import { CompactAmountDirective } from '../../../compact-amount.directive';
 import { compactMajor, compactAmountInput } from '../../../compact-numbers';
@@ -292,7 +293,7 @@ const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-billing',
-  imports: [Pager, CompactAmountDirective, FormsModule],
+  imports: [DateTimePicker, Pager, CompactAmountDirective, FormsModule],
   templateUrl: './billing.html',
   styleUrls: ['../admin-ui.scss', '../admin-table.scss', './billing.scss'],
 })

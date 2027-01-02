@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SalesApi } from '../../../sales-api.service';
@@ -153,7 +154,7 @@ const cairoDay = (shift = 0) => {
 
 @Component({
   selector: 'app-reports-daily',
-  imports: [FormsModule],
+  imports: [DateTimePicker, FormsModule],
   templateUrl: './reports-daily.html',
   styleUrls: ['../company-ui.scss', './reports-daily.scss'],
 })

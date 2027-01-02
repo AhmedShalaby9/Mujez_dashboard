@@ -9,7 +9,16 @@
       </button>
       <label class="rd-pick" [class.on]="date() !== today && date() !== yesterday">
         <span class="sr">{{ t('Pick a date', 'اختار تاريخ') }}</span>
-        <input type="date" [max]="today" [ngModel]="date()" (ngModelChange)="setDate($event)" />
+        <app-date-time-picker
+          mode="date"
+          [max]="today"
+          [ngModel]="date()"
+          (ngModelChange)="setDate($event)"
+          [allowPast]="true"
+          look="compact"
+          [clearable]="false"
+          [label]="t('Pick a date', 'اختار تاريخ')"
+        />
       </label>
     </div>
     @if (data(); as d) {

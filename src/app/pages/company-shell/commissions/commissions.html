@@ -518,7 +518,13 @@
         <div class="grid">
           <label class="field">
             <span>{{ t('Payment date', 'تاريخ الدفعة') }}</span>
-            <input type="date" [(ngModel)]="paidDate" (ngModelChange)="changed()" />
+            <app-date-time-picker
+              mode="date"
+              [(ngModel)]="paidDate"
+              (ngModelChange)="changed()"
+              [allowPast]="true"
+              [label]="t('Payment date', 'تاريخ الدفعة')"
+            />
           </label>
           <label class="field">
             <span>{{ t('Payment reference', 'مرجع الدفعة') }}</span>

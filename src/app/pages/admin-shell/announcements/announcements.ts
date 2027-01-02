@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../auth.service';
 import { FormsModule } from '@angular/forms';
@@ -161,7 +162,7 @@ const EMPTY_DRAFT: Draft = {
 
 @Component({
   selector: 'app-announcements',
-  imports: [FormsModule],
+  imports: [DateTimePicker, FormsModule],
   templateUrl: './announcements.html',
   styleUrls: ['../admin-ui.scss', '../admin-table.scss', './announcements.scss'],
 })

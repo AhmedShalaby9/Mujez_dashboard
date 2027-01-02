@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Pager } from '../../../shared/pager';
 import { PersonPicker } from '../../../shared/person-picker';
 import { AuthService, aiModuleEnabled } from '../../../auth.service';
@@ -16,7 +17,7 @@ import { salesMoney, STAGE_NAMES } from '../../../sales-api.service';
 import { CompanyUiState } from '../company-ui-state';
 @Component({
   selector: 'app-my-team',
-  imports: [Pager, PersonPicker, FormsModule, TeamAiInsights],
+  imports: [DateTimePicker, Pager, PersonPicker, FormsModule, TeamAiInsights],
   templateUrl: './my-team.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

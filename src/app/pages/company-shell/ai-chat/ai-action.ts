@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -39,7 +40,7 @@ const SOURCES: [string, string, string][] = [
 
 @Component({
   selector: 'app-ai-action',
-  imports: [FormsModule, RouterLink, PhoneInput],
+  imports: [DateTimePicker, FormsModule, RouterLink, PhoneInput],
   templateUrl: './ai-action.html',
   styleUrl: './ai-action.scss',
 })

@@ -361,7 +361,13 @@
       }
       <label class="field">
         <span>{{ t('Expiry date (optional)', 'تاريخ الانتهاء (اختياري)') }}</span>
-        <input type="date" [(ngModel)]="expiresDate" (ngModelChange)="changed()" />
+        <app-date-time-picker
+          mode="date"
+          [(ngModel)]="expiresDate"
+          (ngModelChange)="changed()"
+          [allowPast]="true"
+          [label]="t('Expiry date', 'تاريخ الانتهاء')"
+        />
       </label>
     </div>
     <div class="dialog__foot">

@@ -1052,7 +1052,12 @@
                   <div class="nd-grid">
                     <label class="nd-f">
                       <span class="nd-l">{{ t('Expected contract date *', 'تاريخ العقد المتوقع *') }}</span>
-                      <input class="nd-in" type="date" [(ngModel)]="form.details['expectedContractDate']" />
+                      <app-date-time-picker
+                        mode="date"
+                        [(ngModel)]="form.details['expectedContractDate']"
+                        [allowPast]="true"
+                        [label]="t('Expected contract date', 'تاريخ العقد المتوقع')"
+                      />
                       @if (e(3, 'ecd')) {
                         <span class="nd-err">{{ t('Required', 'مطلوب') }}</span>
                       }
@@ -1066,14 +1071,24 @@
                     </label>
                     <label class="nd-f">
                       <span class="nd-l">{{ t('Reservation date *', 'تاريخ الحجز *') }}</span>
-                      <input class="nd-in" type="date" [(ngModel)]="form.details['reservationDate']" />
+                      <app-date-time-picker
+                        mode="date"
+                        [(ngModel)]="form.details['reservationDate']"
+                        [allowPast]="true"
+                        [label]="t('Reservation date', 'تاريخ الحجز')"
+                      />
                       @if (e(3, 'resD')) {
                         <span class="nd-err">{{ t('Required', 'مطلوب') }}</span>
                       }
                     </label>
                     <label class="nd-f">
                       <span class="nd-l">{{ t('10% date · optional', 'تاريخ الـ10% · اختياري') }}</span>
-                      <input class="nd-in" type="date" [(ngModel)]="form.details['tenPercentDate']" />
+                      <app-date-time-picker
+                        mode="date"
+                        [(ngModel)]="form.details['tenPercentDate']"
+                        [allowPast]="true"
+                        [label]="t('10% date', 'تاريخ الـ10%')"
+                      />
                     </label>
                     @if (form.sellingType === 'resale') {
                       <label class="nd-f">

@@ -1,4 +1,5 @@
 import { Pager } from '../../../shared/pager';
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { PersonPicker } from '../../../shared/person-picker';
 import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +9,7 @@ import { AuthService, officeWorkspace } from '../../../auth.service';
 import { TasksApi, TASK_GROUPS, type CompanyTask } from '../../../tasks-api.service';
 @Component({
   selector: 'app-tasks',
-  imports: [Pager, PersonPicker, FormsModule, RouterLink],
+  imports: [Pager, PersonPicker, DateTimePicker, FormsModule, RouterLink],
   templateUrl: './tasks.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

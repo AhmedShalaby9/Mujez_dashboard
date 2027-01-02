@@ -464,8 +464,15 @@
         /></label>
         <label class="field"
           ><span>{{ t('Due date', 'تاريخ الاستحقاق') }}</span
-          ><input type="date" dir="ltr" name="dueDate" [(ngModel)]="draft.dueDate" required
-        /></label>
+          ><app-date-time-picker
+            mode="date"
+            name="dueDate"
+            [(ngModel)]="draft.dueDate"
+            required
+            [lang]="ui.lang()"
+            [clearable]="false"
+            [label]="t('Due date', 'تاريخ الاستحقاق')"
+          /></label>
         <div class="field">
           <span>{{ t('Priority', 'الأولوية') }}</span>
           <div class="segs">

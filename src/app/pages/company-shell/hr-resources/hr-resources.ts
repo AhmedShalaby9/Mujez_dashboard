@@ -1,3 +1,4 @@
+import { DateTimePicker } from '../../../shared/date-time-picker';
 import { Component, inject, signal, computed, HostListener, ElementRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -7,7 +8,7 @@ import { compactMoney, parseCompactAmount } from '../../../compact-numbers';
 import { CompanyUiState } from '../company-ui-state';
 @Component({
   selector: 'app-hr-resources',
-  imports: [FormsModule, CompactAmountDirective],
+  imports: [DateTimePicker, FormsModule, CompactAmountDirective],
   templateUrl: './hr-resources.html',
   styleUrls: [
     '../../admin-shell/admin-ui.scss',

@@ -107,14 +107,16 @@
         ></label>
         <label class="field"
           ><span>{{ t('Birth date', 'تاريخ الميلاد') }}</span
-          ><input
+          ><app-date-time-picker
+            mode="date"
             name="birthDate"
-            type="date"
             [max]="today"
             min="1900-01-01"
             [(ngModel)]="form.birthDate"
             [disabled]="!me.canEdit"
-        /></label>
+            [allowPast]="true"
+            [label]="t('Birth date', 'تاريخ الميلاد')"
+          /></label>
         <label class="field"
           ><span>{{ t('Gender', 'النوع') }}</span
           ><select name="gender" [(ngModel)]="form.gender" [disabled]="!me.canEdit">
